@@ -1,0 +1,20 @@
+# Local services that the Supabase CLI stack does not provide.
+# Postgres (+pgvector), Auth and Storage come from:  pnpm supabase:start   (see README)
+name: c2c
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"   # bound to localhost only
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  redis-data:

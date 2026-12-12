@@ -1,0 +1,102 @@
+"""Request dependencies: authenticated actor, verified organisation context, permission guards."""
+
+from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass
+from uuid import UUID
+
+from fastapi import Depends, Request
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
+from c2c_api.core.errors import Forbidden, NotFound
+from c2c_api.core.security import AuthenticatedUser, get_current_user
+from c2c_api.db.models import Organization, OrganizationMember, Permission, Role, RolePermission
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    """One session per request. Writes must call `await session.commit()` explicitly at the end;
+    anything not committed is rolled back when the session closes."""
+    async with get_sessionmaker()() as session:
+        try:
+            yield session
+        except BaseException:
+            await session.rollback()
+            raise
+
+
+@dataclass(slots=True)
+class Actor:
+    user: AuthenticatedUser
+    session: AsyncSession
+    request: Request
+
+
+async def get_actor(
+    request: Request,
+    user: AuthenticatedUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> Actor:
+    await set_user_context(session, user.id)
+    return Actor(user=user, session=session, request=request)
+
+
+@dataclass(slots=True)
+class OrgContext:
+    actor: Actor
+    org_id: UUID
+    member_id: UUID
+    role_key: str
+    permissions: frozenset[str]
+
+    @property
+    def session(self) -> AsyncSession:
+        return self.actor.session
+
+
+async def load_permissions(session: AsyncSession, role_id: UUID) -> frozenset[str]:
+    rows = await session.execute(
+        select(Permission.key)
+        .join(RolePermission, RolePermission.permission_id == Permission.id)
+        .where(RolePermission.role_id == role_id)
+    )
+    return frozenset(rows.scalars().all())
+
+
+async def get_org_context(org_id: UUID, actor: Actor = Depends(get_actor)) -> OrgContext:
+    """Never trusts the org id from the client: it must match an active membership of the
+    authenticated user. Non-members get 404 so the organisation's existence is not disclosed."""
+    session = actor.session
+    await set_org_context(session, org_id)
+    row = (
+        await session.execute(
+            select(OrganizationMember.id, OrganizationMember.role_id, Role.key)
+            .join(Role, Role.id == OrganizationMember.role_id)
+            .join(Organization, Organization.id == OrganizationMember.org_id)
+            .where(
+                OrganizationMember.org_id == org_id,
+                OrganizationMember.user_id == actor.user.id,
+                OrganizationMember.status == "active",
+                Organization.deleted_at.is_(None),
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        raise NotFound("Organization not found")
+    member_id, role_id, role_key = row
+    return OrgContext(
+        actor=actor,
+        org_id=org_id,
+        member_id=member_id,
+        role_key=role_key,
+        permissions=await load_permissions(session, role_id),
+    )
+
+
+def require(permission: str) -> Callable[..., Awaitable[OrgContext]]:
+    async def _guard(ctx: OrgContext = Depends(get_org_context)) -> OrgContext:
+        if permission not in ctx.permissions:
+            raise Forbidden(f"Missing permission: {permission}")
+        return ctx
+
+    return _guard

@@ -1,0 +1,47 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Client / financial data guard (D-17): real data never enters the repo ---
+*.xlsx
+*.xls
+*.csv
+*.qbo
+*.ofx
+!tests/fixtures/**
+!apps/*/tests/fixtures/**
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+
+# --- Local infrastructure ---
+infrastructure/supabase/.temp/
+*.local
+data/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/

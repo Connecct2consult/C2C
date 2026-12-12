@@ -1,0 +1,51 @@
+"""Application settings, loaded from environment variables (never hard-coded secrets)."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    environment: Literal["development", "test", "staging", "production"] = "development"
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
+    log_level: str = "INFO"
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+
+    # Runtime connection: a NON-owner role without BYPASSRLS (see DECISION_LOG D-06).
+    database_url: SecretStr = SecretStr("postgresql+asyncpg://c2c_api:change-me@127.0.0.1:54322/postgres")
+
+    # Supabase Auth. Either a JWKS endpoint (asymmetric keys, preferred) or the legacy HS256 secret.
+    supabase_url: str = "http://127.0.0.1:54321"
+    supabase_jwt_secret: SecretStr | None = None
+    supabase_jwt_audience: str = "authenticated"
+
+    invitation_ttl_hours: int = 168
+    web_base_url: str = "http://localhost:3000"
+
+    @property
+    def supabase_issuer(self) -> str:
+        return f"{self.supabase_url.rstrip('/')}/auth/v1"
+
+    @property
+    def supabase_jwks_url(self) -> str:
+        return f"{self.supabase_issuer}/.well-known/jwks.json"
+
+    @model_validator(mode="after")
+    def _no_defaults_in_production(self) -> "Settings":
+        if self.environment == "production" and "change-me" in self.database_url.get_secret_value():
+            raise ValueError("DATABASE_URL must be set explicitly in production")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

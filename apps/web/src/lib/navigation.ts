@@ -1,0 +1,29 @@
+export type NavItem = { label: string; href: string; requires?: string };
+
+/** Only screens that actually exist are listed (spec Part 4.3: no decorative navigation).
+ *  Later phases add Command Center, Tasks, Approvals, Knowledge, Billing, etc. */
+export function orgNav(orgId: string): NavItem[] {
+  return [
+    { label: "Overview", href: "/app" },
+    { label: "Members", href: `/app/orgs/${orgId}/members`, requires: "members.read" },
+  ];
+}
+
+/** Hides items the role cannot use. Display only — the API enforces permissions regardless. */
+export function visibleNav(items: NavItem[], permissions: ReadonlySet<string>): NavItem[] {
+  return items.filter((i) => !i.requires || permissions.has(i.requires));
+}
+
+/** Read permissions by role, for showing/hiding UI only (mirrors the backend seed). */
+const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
+  org_owner: ["members.read", "members.invite", "members.manage_roles", "members.remove"],
+  org_admin: ["members.read", "members.invite", "members.manage_roles", "members.remove"],
+  finance_manager: ["members.read"],
+  department_manager: ["members.read"],
+  standard_employee: ["members.read"],
+  read_only_viewer: ["members.read"],
+};
+
+export function uiPermissions(role: string): ReadonlySet<string> {
+  return new Set(ROLE_UI_PERMISSIONS[role] ?? []);
+}

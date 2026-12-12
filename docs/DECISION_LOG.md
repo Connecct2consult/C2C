@@ -1,0 +1,236 @@
+# Connect2Consult (C2C) — Decision Log
+
+Format: lightweight ADRs. **Status** is one of:
+- **Accepted** — fixed by the master spec or by facts.
+- **Proposed** — the engineering lead's recommendation, awaiting founder approval.
+- **Needs input** — the founder must supply something.
+- **Deferred**.
+
+Decisions are never edited silently. To change one, add a new entry that supersedes it.
+
+| ID | Decision | Status | Owner |
+|---|---|---|---|
+| D-01 | Treat C2C as greenfield; Phase 0 docs live in `docs/` | Accepted | — |
+| D-02 | Modular monolith: one FastAPI app (+ worker) and one Next.js app with route groups | Accepted (2026-12-12) | Founder |
+| D-03 | Repository location and name; Docker/model data on `D:` | Accepted (2026-12-12) | Founder |
+| D-04 | Git + private GitHub repository, branch-and-PR workflow | Accepted (2026-12-12) | Founder |
+| D-05 | Supabase for Auth and Storage (local stack in dev) | Accepted (2026-12-12) | Founder |
+| D-06 | Browser never accesses data directly; FastAPI is the only data gateway; RLS as second layer | Accepted (2026-12-12) | Founder |
+| D-07 | Alembic is the sole migration owner | Accepted (2026-12-12) | Engineering |
+| D-08 | Arq (Redis) for background jobs instead of Celery | Accepted (2026-12-12) | Founder |
+| D-09 | AI provider budget and default providers; offline-first development | Needs input | Founder |
+| D-10 | Thin in-house LLM provider layer; no agent framework in MVP | Accepted (2026-12-12) | Engineering |
+| D-11 | Defer n8n until Phase 9+ | Accepted (2026-12-12) | Founder |
+| D-12 | Brand assets must be supplied; neutral placeholder until then | Needs input | Founder |
+| D-13 | Production hosting chosen in Phase 11 | Deferred | Founder |
+| D-14 | pnpm workspaces + uv as package managers | Accepted (2026-12-12) | Engineering |
+| D-15 | Install WSL2 and run Docker Desktop on the WSL2 backend | Needs input (founder action) | Founder |
+| D-16 | Re-sequence: AI engine "walking skeleton" before the full dashboards | Accepted (2026-12-12) | Founder |
+| D-17 | Synthetic data only; real client files are never used in development | Accepted | — |
+| D-18 | i18n framework from Phase 1; English content first; other languages in Phase 10 | Accepted (2026-12-12) | Founder |
+| D-19 | MVP ships the first five AI employees named in Part 6.1 | Accepted | — |
+| D-20 | Stripe in test mode only until explicit approval for live keys | Accepted | — |
+| D-21 | Embedded PostgreSQL (`pgserver`) for API tests when no database is available | Accepted (engineering, 2026-12-12) | Engineering |
+| D-22 | Work within Smart App Control: `python -m` launchers, pure-Python SQLAlchemy | Accepted (engineering, 2026-12-12) | Engineering |
+| D-23 | App tables in schema `c2c`; org id taken from the URL path | Accepted (engineering, 2026-12-12) | Engineering |
+| D-24 | No `user_sessions` table: Supabase Auth owns sessions | Accepted (engineering, 2026-12-12) | Engineering |
+
+---
+
+## D-01 — Greenfield project; Phase 0 documentation in `docs/`
+- **Date:** 2026-12-12 · **Status:** Accepted
+- **Context:** A full search of `C:`, `D:`, the user profile and OneDrive found no C2C repository, code or assets. `E:\AI-Lab` doesn't exist (no `E:` drive) and WSL isn't installed. The founder selected the empty folder `C:\Users\DELL\C2C AI`.
+- **Decision:** Plan a new build. There is nothing to migrate or preserve apart from the master plan.
+- **Consequence:** The spec's "reuse existing work" guidance applies to open-source components, not to existing C2C code.
+
+## D-02 — Modular monolith; one web app with route groups
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Context:** Part 5.8 calls for a modular monolith and no unnecessary microservices. Part 20 suggests four web apps and five services.
+- **Decision:**
+  - `apps/api` is a single FastAPI codebase with strict internal modules. It runs as two processes: `api` and `worker`.
+  - `apps/web` is a single Next.js app with `(public)`, `(app)`, `(founder)` and `(admin)` route groups, each guarded by middleware and server-side permission checks.
+- **Why:**
+  - One deployment, one auth integration and one design system.
+  - Shared components without cross-app packaging.
+  - Much lower ops cost for a founder-led team.
+  - Module boundaries keep a later split possible.
+- **Trade-off:** The public website shares a deploy with the app. That's acceptable for the MVP; it can be split out later if marketing needs its own release cadence.
+
+## D-03 — Repository location, name and heavy-data placement
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Context:**
+  - The spec says to keep development files on project storage and Docker/model data off the internal SSD.
+  - This machine has one 512 GB SSD: `C:` has 86 GB free and `D:` has 264 GB free. There's no external drive.
+  - The chosen folder path contains a space (`C2C AI`). Spaces in paths regularly break Docker bind mounts, Python venv shims, some npm scripts and shell tooling on Windows.
+- **Recommendation:**
+  - Create the repo as `D:\AI-Lab\c2c` (no space, more headroom, matches the spec's `AI-Lab` convention). Move these six docs there.
+  - Move the Docker Desktop disk image to `D:\Docker` and set `OLLAMA_MODELS=D:\AI-Lab\ollama-models`.
+- **Alternative:** Keep `C:\Users\DELL\C2C AI` and accept the risks above (R-07).
+- **Founder to decide:** location and folder name.
+
+## D-04 — Version control and workflow
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Decision:**
+  - `git init` with `main` as the default branch, and a **private** GitHub repository.
+  - Work happens on short-lived feature branches merged by PR, with CI required.
+  - Conventional commits.
+  - Nothing is pushed or published without the founder's go-ahead.
+- **Prerequisites:** The founder sets `git config --global user.name/user.email` and creates or authorises the GitHub repo. `gh` CLI is optional.
+
+## D-05 — Supabase Auth and Storage
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Context:** The spec names "Supabase Auth or equivalent" and S3-compatible storage.
+- **Decision:**
+  - Use Supabase Auth for sign-up, login, MFA, magic links and OAuth, and Supabase Storage for files.
+  - In development, run the Supabase CLI local stack in Docker. It includes Postgres with pgvector, so it also serves as the dev database.
+- **Why:**
+  - Free or low cost at MVP scale.
+  - MFA and JWTs out of the box.
+  - Postgres-native, so RLS works the same in dev and prod.
+  - One vendor for DB, Auth and Storage reduces ops work.
+- **Alternatives considered:**
+  - Self-built auth in FastAPI: more security surface area to own.
+  - Clerk or Auth0: per-MAU cost and a second identity store.
+- **Risk:** Some vendor coupling. It's mitigated because the backend only depends on standard JWT/JWKS verification and the S3 API.
+
+## D-06 — Single data gateway; RLS as defence in depth
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Decision:**
+  - The Next.js app uses Supabase **only** for authentication. All reads and writes go through FastAPI.
+  - FastAPI connects with a role that has no `BYPASSRLS` and runs `SET LOCAL app.current_org_id` per transaction.
+  - Every org-scoped table has an RLS policy.
+- **Why:** Part 8 asks for tenant isolation at both the app and DB levels and says never to trust client-supplied org IDs. One gateway means one place to enforce permissions, audit, credits and approvals.
+
+## D-07 — Alembic owns all migrations
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Decision:** All schema changes, including RLS policies and pgvector indexes, are Alembic migrations in `apps/api/migrations`. Supabase's own migration system is not used for app tables.
+- **Rule:** A destructive migration needs a backup plus explicit approval (Part 1).
+
+## D-08 — Background jobs: Arq instead of Celery
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Context:** The spec says "Celery or equivalent". The backend is async (FastAPI/SQLAlchemy async). Celery's async support is limited, and Celery workers aren't supported natively on Windows.
+- **Decision:**
+  - Use Arq (asyncio, Redis-backed) for dispatch.
+  - Task and step state lives in Postgres, which makes retries and resumption independent of the queue.
+  - Scheduled jobs (credit expiry, wallet reconciliation, integration sync) use Arq cron.
+- **Fallback:** If a needed feature is missing (e.g. complex routing or canvas workflows), swap the dispatch layer for Celery behind the same `enqueue()` interface.
+
+## D-09 — AI providers, budget and offline-first development
+- **Status:** Needs input
+- **Context:**
+  - Rule 9 says local development must not require paid APIs.
+  - The spec forbids paid API costs without authorisation.
+  - This laptop has no GPU, so local models are slow and weak.
+- **Proposal:**
+  1. **Unit, integration and CI tests** use a deterministic `fake` provider, and are documented as *simulated*.
+  2. **Offline dev** uses Ollama (CPU) with a small instruct model (~3–4B) and `nomic-embed-text`. Models live on `D:`.
+  3. **Agent-quality evaluation** uses one paid provider under a monthly cap the founder sets (e.g. a US$20–50 dev budget), with usage logged per call.
+- **Founder to decide:**
+  - which providers to open accounts with (OpenAI / Anthropic / Gemini);
+  - the monthly dev budget;
+  - whether test runs may make paid calls.
+
+## D-10 — In-house provider layer; no agent framework
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Decision:**
+  - A small `LLMProvider` interface (`generate`, `stream`, `embed`, `count_tokens`) with adapters for OpenAI, Anthropic, Gemini, Ollama and Fake, built on the official SDKs.
+  - Orchestration (planning, DAG execution, tool gating, approvals, credits) is our own code.
+- **Why:** Part 6 needs exact control over permissions, approvals, credit metering and audit around each model call. General agent frameworks hide that control flow and add dependency churn. Four or five adapters are a modest amount of code.
+- **Revisit if:** provider count or feature parity becomes a maintenance burden.
+
+## D-11 — Defer n8n
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Decision:** Don't include n8n in the MVP stack. Internal automation runs on the worker. Reconsider in Phase 9+ for customer-configurable automations, and check n8n's licence terms (Sustainable Use License) against C2C's commercial embedding plans at that point.
+
+## D-12 — Brand assets
+- **Status:** Needs input
+- **Context:** No C2C logo or brand guide exists on this machine (PROJECT_AUDIT §3.1). The spec forbids inventing a conflicting logo.
+- **Proposal:**
+  - Until assets arrive, the UI uses a **text wordmark** ("Connect2Consult") set in the chosen typeface, with design tokens drafted from Part 4.1 (navy/charcoal/silver/blue).
+  - These are clearly placeholders and are replaced as soon as approved assets are provided.
+- **Founder to supply:** primary logo (SVG), white dark-mode logo (SVG), icon/favicon, brand hex colours, typeface.
+
+## D-13 — Hosting
+- **Status:** Deferred to Phase 11. No deployment happens without explicit approval.
+
+## D-14 — Package managers
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Decision:** pnpm workspaces (enabled through `corepack enable`, which ships with Node 24) for JS, and `uv` for Python dependency locking and virtual environments. Both are free, fast and produce reproducible lockfiles.
+
+## D-15 — Local container runtime
+- **Status:** Needs input (founder action, admin rights + reboot)
+- **Context:** Docker Desktop 29.10 is installed but its engine is stopped, and WSL isn't installed.
+- **Recommendation:**
+  1. In an elevated PowerShell, run `wsl --install --no-distribution`, then reboot.
+  2. Start Docker Desktop and choose the WSL2 backend.
+  3. In Docker Desktop, go to Settings → Resources → Advanced → Disk image location and set it to `D:\Docker`.
+  4. Limit WSL memory to about 12 GB through `%UserProfile%\.wslconfig`.
+- **Alternative:** Hyper-V backend (Windows 11 Pro supports it).
+
+## D-16 — Re-sequencing: AI engine skeleton before the full dashboards
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Context:** In the spec's order (Foundation → Website → Dashboards → AI engine), the riskiest and most differentiating component comes fourth. The founder and admin dashboards also need real data (tasks, credits, subscriptions) that doesn't exist until the later phases.
+- **Proposal:**
+  1. Keep Phase 1 as specified.
+  2. Then build a **thin vertical slice** of Phases 4 and 6: one task flowing through Executive AI → one specialist → output, with persistence, credits and audit.
+  3. Build the website (Phase 2) in parallel, since it's independent.
+  4. Build the dashboards progressively, once their data sources exist.
+- **Why:** This retires the main technical risk early and stops dashboards being built against fabricated data (Part 4.3).
+
+## D-17 — Synthetic data only
+- **Status:** Accepted (engineering rule derived from Parts 1 and 17)
+- **Decision:**
+  - The client financial files present on this machine are never opened, copied into the repo, used as fixtures or sent to AI providers.
+  - All seed and test data is generated synthetically.
+  - `.gitignore` blocks spreadsheets and CSVs outside `tests/fixtures/`.
+
+## D-18 — Internationalisation sequencing
+- **Status:** Accepted — approved by founder 2026-12-12
+- **Decision:**
+  - `next-intl`, locale routing, `dir="rtl"` support, Tailwind logical properties, and locale-aware number, currency and date formatting are set up in Phase 1.
+  - English content ships first. Hindi, Spanish, French and Arabic translations and RTL QA come in Phase 10, as the spec's phase list says.
+
+## D-19 — First five AI employees
+- **Status:** Accepted (Part 6.1, Phase 5)
+- **Decision:** The MVP ships Executive, Finance, FP&A, Business Analyst and Marketing AI. Sales, Operations and Communication follow. Communication AI's report-writing role in the Part 6.3 example is covered by Executive AI until then.
+
+## D-20 — Stripe test mode
+- **Status:** Accepted (Part 13)
+- **Decision:** Only Stripe test keys and the Stripe CLI are used for local webhook forwarding. Live keys need explicit written approval.
+
+## D-21 — Embedded PostgreSQL for API tests
+- **Date:** 2026-12-12 · **Status:** Accepted (engineering decision within approved D-05/D-06)
+- **Context:** Docker can't start on this machine (virtualization unavailable), but RLS and tenant isolation must be
+  tested against real PostgreSQL, not mocks or SQLite.
+- **Decision:**
+  - Tests use `TEST_DATABASE_URL` when set (CI uses a `pgvector/pgvector:pg16` service container).
+  - Otherwise they use the `pgserver` dev dependency, which bundles PostgreSQL 16 + pgvector binaries.
+  - Test-only: never used at runtime.
+- **Trade-off:** It's PostgreSQL 16, while Supabase local is 17. CI and Supabase runs will cover 17 once available.
+
+## D-22 — Working within Windows Smart App Control
+- **Status:** Accepted (engineering)
+- **Context:** Smart App Control is in enforce mode. It blocks unsigned `.exe` launchers in virtualenvs and
+  SQLAlchemy's compiled Cython modules.
+- **Decision:**
+  - Invoke tools as `python -m <tool>`.
+  - Build SQLAlchemy without C extensions in every environment (`[tool.uv] no-binary-package`), so behaviour is
+    identical everywhere.
+  - mypy runs in CI only, because its compiled dependency `librt` can't be avoided.
+- **Not done:** turning Smart App Control off. That's the founder's security decision.
+
+## D-23 — Schema `c2c`; organisation id from the URL path
+- **Status:** Accepted (engineering); refines MASTER_ARCHITECTURE §6.2
+- **Decision:**
+  - All app tables live in schema `c2c`, which Supabase's auto REST API doesn't expose, and Supabase API roles are
+    revoked.
+  - Org-scoped routes take the org id from the path (`/v1/orgs/{org_id}/...`) instead of an `X-Org-Id` header.
+  - The id is still verified against membership on every request.
+- **Why:** The path form is explicit, cacheable and visible in logs. The schema split removes a whole class of
+  accidental-exposure risk on Supabase.
+
+## D-24 — Sessions owned by Supabase Auth
+- **Status:** Accepted (engineering)
+- **Decision:** Part 8 lists `user_sessions`, but Supabase Auth already stores and rotates sessions and refresh tokens.
+  Duplicating them would create a second, weaker session store. Session events will be recorded in `audit_logs`
+  instead.

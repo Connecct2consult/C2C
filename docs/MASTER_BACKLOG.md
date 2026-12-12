@@ -1,0 +1,167 @@
+# Connect2Consult (C2C) — Master Backlog
+
+| | |
+|---|---|
+| **Document** | MASTER_BACKLOG.md |
+| **Date** | 2026-12-12 |
+| **Status** | Approved 2026-12-12. Phase 1 in progress — see E0/E1 statuses (updated 2026-12-12) |
+
+**Priority:** **P0** = MVP-blocking (Part 23) · **P1** = MVP-complete quality · **P2** = post-MVP.
+**Milestones** refer to `EXECUTION_PLAN.md`. **Ext** = needs external credentials or input (it can't be marked complete until those exist and an end-to-end test passes).
+
+---
+
+## E0 — Environment and repository (M0)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E0-1 | Decide repo location/name (D-03); move docs if relocated | P0 | Founder | Done — moved to `D:\AI-Lab\c2c` (2026-12-12) |
+| E0-2 | Install WSL2, reboot, run Docker Desktop on WSL2 backend; disk image on `D:` (D-15) | P0 | Founder (admin) | Blocked — WSL installed, but WSL2 reports virtualization not enabled (founder: BIOS/VMP check) |
+| E0-3 | Configure git identity; `git init`; `.gitignore` incl. data-file guards (D-17) | P0 | Founder | Done — `git init`, `.gitignore`, git identity set (2026-12-12) |
+| E0-4 | Create private GitHub repo; branch protection on `main` (D-04) | P0 | Founder | Pending — needs GitHub repo from founder |
+| E0-5 | Enable corepack/pnpm; install uv (D-14) | P0 | — | Done — pnpm 12.29, uv 0.13.15 (2026-12-12) |
+| E0-6 | Install Ollama with `OLLAMA_MODELS` on `D:`; pull small instruct + `nomic-embed-text` | P1 | — | Pending |
+| E0-7 | Request brand assets (D-12), Stripe test account, AI dev budget (D-09) | P0 | Founder | Pending |
+| E0-8 | Apply for QuickBooks (Intuit) developer and Airwallex sandbox access | P1 | Founder | Pending |
+
+## E1 — Foundation (M1, Phase 1)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E1-1 | Monorepo skeleton (`apps/web`, `apps/api`, `packages/*`, `agents/`, `infrastructure/`) | P0 | — | Done — apps/api, apps/web, infrastructure, scripts (packages/ and agents/ come when first used) |
+| E1-2 | `docker-compose.yml`: Supabase local (Postgres+pgvector, Auth, Storage), Redis | P0 | — | Partial — Supabase local config + Redis compose written; **not run** (Docker blocked) |
+| E1-3 | FastAPI core: settings, async DB session, structured logging, request IDs, error model, `/health` | P0 | — | Done + tested |
+| E1-4 | Supabase JWT verification (JWKS) + membership resolution + `X-Org-Id` handling | P0 | — | Done + tested (path org id, D-23); against live Supabase not yet tested |
+| E1-5 | Alembic baseline; identity/tenancy/RBAC/audit tables; RLS policies; non-bypass DB role | P0 | — | Done + tested on PostgreSQL 16 (embedded); PG17/Supabase not yet |
+| E1-6 | Permission model + seed of 9 roles (Part 9) + policy hook (no self-approval) | P0 | — | Done + tested |
+| E1-7 | Org create, invite, accept, member role change, remove | P0 | — | Done + tested (create, invite, accept, revoke, role change, remove, leave); org rename/delete pending |
+| E1-8 | Audit log writer (append-only) + privileged-access grants | P0 | — | Partial — audit writer done + tested; privileged-access grants pending |
+| E1-9 | Next.js shell: route groups, auth pages, protected layouts, navigation, breadcrumbs | P0 | — | Done (builds, typed, lint-clean); not E2E-tested against live Supabase |
+| E1-10 | Design tokens (light default, dark toggle), shadcn/ui setup, placeholder wordmark | P0 | Brand | Done (draft tokens, light default + dark toggle, placeholder wordmark); brand pending |
+| E1-11 | `next-intl` + RTL-ready layout + locale formatting utilities (D-18) | P1 | — | Pending — only RTL-safe logical utilities so far; next-intl not installed |
+| E1-12 | OpenAPI → generated TS client (`packages/api-client`) | P1 | — | Pending |
+| E1-13 | Rate limiting middleware (Redis) | P1 | — | Pending |
+| E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Partial — pytest + cross-tenant suite + Vitest done; Playwright pending |
+| E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks | P0 | — | Partial — CI workflow written (never run, no remote); local pre-commit hooks pending |
+| E1-16 | Synthetic seed-data generator | P1 | — | Pending |
+| E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, CHANGELOG done; ARCHITECTURE/DATABASE_SCHEMA pending |
+
+## E2 — AI walking skeleton (M2)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E2-1 | `LLMProvider` interface + Fake + Ollama adapters (D-10) | P0 | — | Pending |
+| E2-2 | One paid provider adapter (as chosen in D-09) | P0 | API key | Pending |
+| E2-3 | Agent registry tables (`agents`, `agent_versions`, `agent_tools`, `model_configurations`) + YAML seeder | P0 | — | Pending |
+| E2-4 | Task tables (`tasks`, `task_steps`, `task_events`, `task_outputs`, `task_executions`) | P0 | — | Pending |
+| E2-5 | Arq worker + enqueue interface (D-08) | P0 | — | Pending |
+| E2-6 | Single-hop orchestration Executive → specialist with tool allow-list enforcement | P0 | — | Pending |
+| E2-7 | Credit wallet + append-only ledger with reserve/commit/release + idempotency | P0 | — | Pending |
+| E2-8 | SSE progress stream + minimal Command Center page | P0 | — | Pending |
+
+## E3 — Public website (M3, Phase 2)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E3-1 | Page set: Home, About, Advisory, C2C AI, Business Solutions, Industries, Pricing, Insights, Contact, Book Consultation, Login, Register | P0 | Content | Pending |
+| E3-2 | Pricing page driven by `subscription_plans` config | P0 | — | Pending |
+| E3-3 | Contact and booking forms → `service_requests` + staff notification | P0 | — | Pending |
+| E3-4 | Privacy Policy, Terms (legal review required) | P0 | Legal | Pending |
+| E3-5 | SEO metadata, sitemap, robots, OG images | P1 | — | Pending |
+| E3-6 | Responsive + accessibility pass (Lighthouse ≥ 90) | P1 | — | Pending |
+| E3-7 | Calendar booking integration (e.g. calendar provider link) | P2 | Calendar | Pending |
+
+## E4 — Orchestration engine (M4, Phase 4)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E4-1 | Plan DAG: `task_dependencies`, parallel ready-step execution | P0 | — | Pending |
+| E4-2 | Limits: depth = 1, max steps, max tool calls, timeouts, credit cap per task | P0 | — | Pending |
+| E4-3 | Retry with backoff; resume from last good step; failure states | P0 | — | Pending |
+| E4-4 | Prompt version management (`agent_versions`), admin activation | P0 | — | Pending |
+| E4-5 | Context/memory policy (`agent_memories`, task context assembly) | P1 | — | Pending |
+| E4-6 | Usage metering per call: model, tokens, latency, cost → `usage_records` | P0 | — | Pending |
+| E4-7 | Structured output validation against agent output schemas | P0 | — | Pending |
+| E4-8 | Execution log viewer data API | P1 | — | Pending |
+
+## E5 — AI employees (M5, Phase 5)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E5-1 | Executive AI: classify, decompose, assign, consolidate, request missing info | P0 | API key | Pending |
+| E5-2 | Finance AI: analysis, classification assist, reconciliation assist, statements | P0 | API key | Pending |
+| E5-3 | FP&A AI: budgets, forecasts, variance, scenarios, KPIs | P0 | API key | Pending |
+| E5-4 | Business Analyst AI: research, analysis, recommendations, reports | P0 | API key | Pending |
+| E5-5 | Marketing AI: content, campaigns, SEO support, planning | P0 | API key | Pending |
+| E5-6 | Tool library v1: `knowledge.search`, `finance.read_records`, `calc.evaluate`, `report.render` | P0 | — | Pending |
+| E5-7 | Eval harness + ≥10 cases per agent incl. injection and tool-misuse cases | P0 | API key | Pending |
+| E5-8 | Sales, Operations, Communication AI | P2 | API key | Pending |
+
+## E6 — Command Center and approvals (M6, Phase 6)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E6-1 | Three-panel Command Center (sidebar / conversation+progress / details+credits+approvals) | P0 | — | Pending |
+| E6-2 | Conversation history, contextual follow-up, attachments | P0 | — | Pending |
+| E6-3 | Approval policies, requests, decisions (L1/L2/L3), no self-approval | P0 | — | Pending |
+| E6-4 | Approval inbox UI: approve / reject / request changes / history | P0 | — | Pending |
+| E6-5 | In-app notifications + preferences | P1 | — | Pending |
+| E6-6 | Deliverable export (PDF/DOCX/XLSX) | P1 | — | Pending |
+
+## E7 — Knowledge and documents (M7, Phase 7)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E7-1 | Secure upload: size/MIME validation, storage, ClamAV scan | P0 | — | Pending |
+| E7-2 | Extraction: PDF, DOCX, XLSX, CSV, TXT | P0 | — | Pending |
+| E7-3 | Chunking + embeddings + pgvector HNSW index | P0 | — | Pending |
+| E7-4 | Permission-aware retrieval (org + document ACL filtered before ranking) | P0 | — | Pending |
+| E7-5 | Folders, versions, delete → chunk/embedding purge, re-index | P0 | — | Pending |
+| E7-6 | Source citations in agent outputs | P0 | — | Pending |
+| E7-7 | Image OCR | P2 | — | Pending |
+
+## E8 — Billing and credits (M8, Phase 8)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E8-1 | Plans, pricing rules, entitlements as configuration + admin UI | P0 | — | Pending |
+| E8-2 | Stripe Checkout + Billing Portal (test mode) | P0 | Stripe test keys | Pending |
+| E8-3 | Stripe webhooks: signature check, replay-safe `webhook_events` | P0 | Stripe test keys | Pending |
+| E8-4 | Credit allocation on plan start; free 3–5 introductory credits; expiry jobs | P0 | — | Pending |
+| E8-5 | Admin credit adjustments (audited); usage visibility for customers | P0 | — | Pending |
+| E8-6 | Enterprise custom agreements | P1 | — | Pending |
+| E8-7 | Nightly ledger ↔ wallet reconciliation | P1 | — | Pending |
+
+## E9 — Dashboards (M9, Phase 3)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E9-1 | Client: overview, AI workforce, tasks, approvals, knowledge, finance & analytics framework, billing, settings, support | P0 | — | Pending |
+| E9-2 | Founder: executive overview, financials, customers, sales pipeline, AI workforce monitoring, operations | P0 | — | Pending |
+| E9-3 | Admin: users, orgs, roles, agents, models, prompts, credits, plans, integrations, feature flags, logs, audit, health, jobs | P0 | — | Pending |
+| E9-4 | Metric definitions catalogue (formula + source) for every displayed metric | P0 | — | Pending |
+| E9-5 | Global search, breadcrumbs, notifications centre | P1 | — | Pending |
+| E9-6 | Business ops entities: clients, projects, service requests, deliverables, reports | P0 | — | Pending |
+
+## E10 — MVP release gate (M10)
+
+| ID | Item | Pri | Ext | Status |
+|---|---|---|---|---|
+| E10-1 | Part 18 critical security tests (8 scenarios) automated and passing | P0 | — | Pending |
+| E10-2 | Part 23 checklist evidence recorded in PROJECT_STATUS | P0 | — | Pending |
+| E10-3 | Remaining Part 24 docs: API_DOCUMENTATION, AI_AGENT_SPECIFICATIONS, INTEGRATIONS, DEPLOYMENT | P0 | — | Pending |
+
+## E11+ — Post-MVP (P2)
+
+| ID | Item | Ext |
+|---|---|---|
+| E11-1 | Integrations framework UI (connect/disconnect, scopes, sync status, retries) | — |
+| E11-2 | Discord notifications | Discord bot token |
+| E11-3 | Email drafting + send-with-approval + logging | Email provider |
+| E11-4 | Calendar scheduling + meeting summaries | Calendar OAuth |
+| E11-5 | QuickBooks data retrieval + reconciliation support | Intuit app approval |
+| E11-6 | Airwallex account data + transaction sync | Airwallex access |
+| E12-1 | Hindi, Spanish, French, Arabic translations + RTL QA | Translators |
+| E12-2 | Voice interface, meeting intelligence | — |
+| E12-3 | n8n customer automations (licence check, D-11) | — |
+| E13-1 | Load/performance tests, backup + restore drills, runbooks, hosting (D-13), production deploy (**approval required**) | Hosting accounts |

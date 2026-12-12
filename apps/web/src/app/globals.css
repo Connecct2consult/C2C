@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* Dark mode is class-based so the user's toggle wins over the OS setting (spec Part 4.1). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens — DRAFT from spec Part 4.1 (navy/charcoal/silver/blue).
+   Replace with approved brand values when supplied (DECISION_LOG D-12). */
+:root {
+  --c2c-bg: #fbfbfa;
+  --c2c-surface: #ffffff;
+  --c2c-surface-muted: #f3f4f6;
+  --c2c-border: #e5e7eb;
+  --c2c-text: #1f2430;
+  --c2c-text-muted: #5b6372;
+  --c2c-navy: #14213d;
+  --c2c-accent: #2f5fd0;
+  --c2c-accent-contrast: #ffffff;
+  --c2c-silver: #c7ccd4;
+  --c2c-danger: #b42318;
+  --c2c-success: #067647;
+}
+
+.dark {
+  --c2c-bg: #0d1117;
+  --c2c-surface: #151b24;
+  --c2c-surface-muted: #1c2430;
+  --c2c-border: #283241;
+  --c2c-text: #e8ebf0;
+  --c2c-text-muted: #9aa4b2;
+  --c2c-navy: #e8ebf0;
+  --c2c-accent: #7aa2ff;
+  --c2c-accent-contrast: #0d1117;
+  --c2c-silver: #4b5565;
+  --c2c-danger: #f97066;
+  --c2c-success: #47cd89;
+}
+
+@theme inline {
+  --color-bg: var(--c2c-bg);
+  --color-surface: var(--c2c-surface);
+  --color-surface-muted: var(--c2c-surface-muted);
+  --color-border: var(--c2c-border);
+  --color-text: var(--c2c-text);
+  --color-text-muted: var(--c2c-text-muted);
+  --color-navy: var(--c2c-navy);
+  --color-accent: var(--c2c-accent);
+  --color-accent-contrast: var(--c2c-accent-contrast);
+  --color-silver: var(--c2c-silver);
+  --color-danger: var(--c2c-danger);
+  --color-success: var(--c2c-success);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--c2c-bg);
+  color: var(--c2c-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--c2c-accent);
+  outline-offset: 2px;
+}

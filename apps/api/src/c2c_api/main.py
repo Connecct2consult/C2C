@@ -1,0 +1,38 @@
+"""FastAPI application factory."""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from c2c_api.core.config import get_settings
+from c2c_api.core.errors import register_error_handlers
+from c2c_api.core.logging import RequestIdMiddleware, configure_logging
+from c2c_api.modules.health.router import router as health_router
+from c2c_api.modules.identity.router import router as identity_router
+from c2c_api.modules.tenancy.router import router as tenancy_router
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    app = FastAPI(
+        title="Connect2Consult API",
+        version="0.1.0",
+        docs_url="/docs" if settings.environment != "production" else None,
+        redoc_url=None,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-Id"],
+    )
+    app.add_middleware(RequestIdMiddleware)
+    register_error_handlers(app)
+    app.include_router(health_router)
+    app.include_router(identity_router)
+    app.include_router(tenancy_router)
+    return app
+
+
+app = create_app()

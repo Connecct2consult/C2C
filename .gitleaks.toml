@@ -1,0 +1,7 @@
+# Extends the default rules. Test-only constants in API tests are allowed; nothing else is.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test constants"
+paths = ['''apps/api/tests/.*''']
