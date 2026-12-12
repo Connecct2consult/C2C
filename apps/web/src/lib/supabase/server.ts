@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { publicEnv } from "@/lib/env";
 
@@ -8,6 +9,8 @@ import { publicEnv } from "@/lib/env";
 export async function createSupabaseServerClient() {
   // Read cookies first: it marks this as request-time work, so nothing below runs at build time.
   const cookieStore = await cookies();
+  // The Supabase client reads the clock (token expiry); tell Next.js this is request-time I/O.
+  await io();
   const env = publicEnv();
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookies: {

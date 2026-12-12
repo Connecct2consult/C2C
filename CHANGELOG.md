@@ -24,7 +24,8 @@
 - Web: design tokens (draft), light/dark toggle, placeholder wordmark, login/register, auth callback, protected app
   shell, organisation creation, members table with role changes, invitation creation and acceptance.
 - Tests: 35 API tests (incl. cross-tenant API + SQL-level RLS suite) and 23 web unit tests.
-- Now: 45 API tests and 35 web tests.
+- Now: 45 API tests and 35 web tests (API suite also passes on PostgreSQL 17).
+- 2026-12-12: full local stack running; sign-up, login, org creation and invitations verified in the browser. Fixed a Next.js prerender warning in the Supabase client (`io()`), moved the dev badge off the sidebar controls.
 
 ## Phase 0 — 2026-12-12
 - Discovery audit and planning documents in `docs/`.

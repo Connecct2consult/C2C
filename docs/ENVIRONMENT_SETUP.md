@@ -21,17 +21,19 @@ Last verified: 2026-12-12 on the founder's Dell Latitude 7420 (Windows 11 Pro).
 
 ## 3. Known blockers on this machine
 
-### 3.1 Docker / WSL2 — virtualization not available (BLOCKING local Supabase)
-`wsl --status` reports: *"WSL2 is unable to start since virtualization is not enabled on this machine."* The founder
-must check, with admin rights:
-1. In an elevated PowerShell: `dism /online /get-featureinfo /featurename:VirtualMachinePlatform`. If it is disabled,
-   run `wsl --install --no-distribution` again (elevated) and reboot.
-2. If it is enabled, turn on **Intel Virtualization Technology** (and VT-d) in the Dell BIOS: press F2 at boot, then
-   *Virtualization Support*.
-3. Start Docker Desktop. Under *Settings → Resources → Advanced*, set the disk image location to `D:\Docker`.
+### 3.1 Docker / WSL2 — RESOLVED 2026-12-12 by a full restart
+`wsl --status` says *"virtualization is not enabled"*, but the real cause is different:
+- Virtualization **is** on in the BIOS. Windows' own virtualization-based security is running, which is
+  impossible without it. When Windows itself runs on the hypervisor, it reports the CPU's virtualization
+  flags as "False"; that is normal and misleading.
+- The Windows features *Virtual Machine Platform*, *Windows Subsystem for Linux* and *Hyper-V* were
+  switched on at 7:40 PM on 2026-12-12. Windows logged "a reboot is necessary" for each.
+- The last full restart was **2026-11-15**. "Shut down" with Fast Startup on doesn't count as a restart,
+  so the features (and pending Windows updates, e.g. KB5135566) were never finished.
 
-Until then: API and web tests run fully (the API suite uses an embedded PostgreSQL), but sign-in through local
-Supabase cannot be exercised end-to-end.
+**Fix:** Start → Power → **Restart** (not Shut down), and let Windows finish installing. Afterwards
+`Get-Service vmcompute` should exist and `wsl --status` should stop complaining. Then start Docker Desktop
+and set its disk location to `D:\Docker`. No BIOS change is needed.
 
 ### 3.2 Smart App Control (enforce mode) blocks unsigned native binaries
 Windows Smart App Control is **on** (`VerifiedAndReputablePolicyState = 1`). It blocks unsigned `.exe` launchers and

@@ -45,3 +45,6 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local-only scratch (test accounts etc.)
+.local/

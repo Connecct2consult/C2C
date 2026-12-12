@@ -124,7 +124,7 @@ Per Part 4.1 ("Do not invent a new logo that conflicts with approved brand asset
 | uv | not found | Python env and lock management (proposed) | ❌ |
 | Docker CLI / Compose | 29.10.1 / v5.8.1 | Local Postgres, Redis, Supabase | ✅ installed; ❌ **engine not running** (`com.docker.service` Stopped, Manual) |
 | WSL | **Not installed** (`wsl -l -v`: "not installed"); `LxssManager`/`WslService` services absent | Docker Desktop WSL2 backend | ❌ Needs `wsl --install` (admin) and a reboot |
-| Windows features (WSL, VirtualMachinePlatform, Hyper-V) | **Unverified** — querying needs elevation | — | The hypervisor reports present; firmware virtualisation reads as disabled. **Correction (2026-12-12, Phase 1):** I originally called this normal. After WSL was installed, WSL2 refused to start because "virtualization is not enabled", so this reading was a real warning sign. See ENVIRONMENT_SETUP §3.1 |
+| Windows features (WSL, VirtualMachinePlatform, Hyper-V) | **Unverified** — querying needs elevation | — | The hypervisor reports present; firmware virtualisation reads as disabled. **Update (2026-12-12):** the original reading was right — virtualization is on (Windows security runs on it). WSL2 failed because newly enabled Windows features were waiting for a full restart (none since 2026-11-15). See ENVIRONMENT_SETUP §3.1 |
 | Ollama | not installed | Local AI dev (Part 5.4, rule 9) | ❌ |
 | PostgreSQL / Redis | not installed natively | DB / queue | ❌ Plan is to run both in Docker |
 | GitHub CLI (`gh`) | not found | Repo creation, PRs | ❌ Optional |
