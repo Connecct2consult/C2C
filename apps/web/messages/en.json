@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "title": "Connect2Consult",
+    "description": "AI-native business consulting, financial management and operations platform."
+  },
+  "common": {
+    "working": "Working…",
+    "loading": "Loading…",
+    "logIn": "Log in",
+    "logOut": "Log out",
+    "createAccount": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "role": "Role",
+    "save": "Save",
+    "saving": "Saving…",
+    "homeLabel": "Connect2Consult home",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode",
+    "genericError": "Something went wrong. Please try again.",
+    "errorRef": "{message} (ref {ref})",
+    "invalidRequest": "Invalid request"
+  },
+  "validation": {
+    "email": "Enter a valid email address",
+    "passwordMin": "Use at least 8 characters",
+    "nameMin": "Use at least 2 characters",
+    "required": "This field is required"
+  },
+  "landing": {
+    "headline": "Human expertise and AI employees, working as one back office.",
+    "lead": "Connect2Consult combines professional advisory, an AI workforce platform and business solutions.",
+    "advisoryTitle": "C2C Advisory",
+    "advisoryBody": "Finance, FP&A, consulting and investment advisory.",
+    "aiTitle": "C2C AI",
+    "aiBody": "Specialised AI employees with human approval controls.",
+    "solutionsTitle": "C2C Business Solutions",
+    "solutionsBody": "Formation, banking and payments, delivered with licensed partners."
+  },
+  "auth": {
+    "loginTitle": "Log in",
+    "registerTitle": "Create your account",
+    "loggingIn": "Logging in…",
+    "creatingAccount": "Creating account…",
+    "newHere": "New to Connect2Consult?",
+    "haveAccount": "Already have an account?",
+    "createAnAccount": "Create an account",
+    "badCredentials": "Email or password is incorrect, or the email is not confirmed yet.",
+    "signUpFailed": "We could not create the account. Please check the details and try again.",
+    "checkEmail": "Check your email to confirm your account, then log in."
+  },
+  "app": {
+    "orgsNav": "Organizations",
+    "noOrg": "No organization yet.",
+    "navOverview": "Overview",
+    "navMembers": "Members",
+    "welcome": "Welcome",
+    "welcomeName": "Welcome, {name}",
+    "signedInAs": "Signed in as {email}",
+    "yourOrgs": "Your organizations",
+    "membersLink": "Members →",
+    "createFirst": "Create your organization",
+    "createAnother": "Create another organization",
+    "createHint": "You will be its owner and can invite your team.",
+    "orgName": "Organization name",
+    "creating": "Creating…",
+    "createOrg": "Create organization",
+    "loadingWorkspace": "Loading your workspace…"
+  },
+  "members": {
+    "title": "Members",
+    "breadcrumbOrg": "Organization",
+    "loading": "Loading members…",
+    "inviteTitle": "Invite a member",
+    "createInvitation": "Create invitation",
+    "inviting": "Inviting…",
+    "invitationLink": "Invitation link",
+    "invited": "Invitation created for {email}. Email delivery is not connected yet — share this link:",
+    "roleUpdated": "Role updated",
+    "invalidOrg": "Invalid organization"
+  },
+  "invite": {
+    "title": "You have been invited",
+    "hint": "The invitation must match the email address you are signed in with.",
+    "accept": "Accept invitation",
+    "joining": "Joining…"
+  },
+  "roles": {
+    "org_owner": "Organization Owner",
+    "org_admin": "Organization Administrator",
+    "finance_manager": "Finance Manager",
+    "department_manager": "Department Manager",
+    "standard_employee": "Standard Employee",
+    "read_only_viewer": "Read-only Viewer"
+  }
+}

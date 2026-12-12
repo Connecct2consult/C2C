@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { Field, FormMessage, type FormState, SubmitButton } from "@/components/forms";
 
@@ -13,13 +14,15 @@ type Props = {
 export function AuthForm({ mode, action, next }: Props) {
   const [state, formAction] = useActionState(action, undefined);
   const isLogin = mode === "login";
+  const t = useTranslations("auth");
+  const c = useTranslations("common");
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
-      <h1 className="text-xl font-semibold">{isLogin ? "Log in" : "Create your account"}</h1>
+      <h1 className="text-xl font-semibold">{isLogin ? t("loginTitle") : t("registerTitle")}</h1>
       {next ? <input type="hidden" name="next" value={next} /> : null}
-      <Field label="Email" name="email" type="email" autoComplete="email" required error={state?.fieldErrors?.email} />
+      <Field label={c("email")} name="email" type="email" autoComplete="email" required error={state?.fieldErrors?.email} />
       <Field
-        label="Password"
+        label={c("password")}
         name="password"
         type="password"
         autoComplete={isLogin ? "current-password" : "new-password"}
@@ -28,13 +31,13 @@ export function AuthForm({ mode, action, next }: Props) {
         error={state?.fieldErrors?.password}
       />
       <FormMessage state={state} />
-      <SubmitButton pendingText={isLogin ? "Logging in…" : "Creating account…"}>
-        {isLogin ? "Log in" : "Create account"}
+      <SubmitButton pendingText={isLogin ? t("loggingIn") : t("creatingAccount")}>
+        {isLogin ? c("logIn") : c("createAccount")}
       </SubmitButton>
       <p className="text-sm text-text-muted">
-        {isLogin ? "New to Connect2Consult? " : "Already have an account? "}
+        {isLogin ? t("newHere") : t("haveAccount")}{" "}
         <Link className="text-accent underline-offset-2 hover:underline" href={isLogin ? "/register" : "/login"}>
-          {isLogin ? "Create an account" : "Log in"}
+          {isLogin ? t("createAnAccount") : c("logIn")}
         </Link>
       </p>
     </form>

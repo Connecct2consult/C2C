@@ -15,8 +15,21 @@ Implemented and tested:
   invitee's email, revocable.
 - **Audit:** append-only `audit_logs` (the API role has INSERT/SELECT only), covering org creation, invitations, role
   changes, removals and leaving.
-- **Web:** open-redirect guard on `?next=`; generic login error (no account enumeration); auth cookies managed by
-  `@supabase/ssr`; security decisions made by the API, never the UI.
+- **Web:** open-redirect guard on `?next=`; generic login and sign-up errors (no account enumeration); auth cookies
+  managed by `@supabase/ssr`; security decisions made by the API, never the UI.
+- **Headers:**
+  - API: `nosniff`, `DENY` framing, `no-referrer`, a `default-src 'none'` CSP, `Cache-Control: no-store` on `/v1/*`,
+    HSTS in production.
+  - Web: a CSP (`frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`), the same framing and nosniff
+    rules, HSTS in production, no `X-Powered-By`.
+  - Client request IDs are accepted only in a safe charset.
+- **Organisation lifecycle:** renaming needs `org.update` and deleting needs `org.delete`, enforced by a DB trigger as
+  well as the API. Delete is a soft delete that needs the typed org name. Slugs can't change.
+- **Platform staff (D-26):** roles are granted only by an operator CLI with owner credentials. Staff see org metadata,
+  never tenant content. Grants, revokes and listings are audited.
+- **Pre-commit hook** (`.githooks/pre-commit`): refuses spreadsheets, bank exports, keys and `.env` files, plus
+  obvious live secrets. Runs ruff and eslint.
 
-Pending (tracked in MASTER_BACKLOG): rate limiting (E1-13), MFA enrolment UI, security headers/CSP, pre-commit secret
-scanning (gitleaks runs in CI only), platform-role APIs and support-access grants, dependency scanning.
+Pending (tracked in MASTER_BACKLOG): rate limiting (E1-13, needs Redis), MFA enrolment UI, a strict nonce-based CSP
+(scripts currently allow `'unsafe-inline'`), time-limited support access, dependency scanning. Full gitleaks scanning
+runs in CI only.

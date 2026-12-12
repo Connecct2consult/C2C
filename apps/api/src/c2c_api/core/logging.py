@@ -1,6 +1,7 @@
 """Structured JSON logging with a per-request ID."""
 
 import logging
+import re
 import uuid
 
 import structlog
@@ -22,10 +23,14 @@ def configure_logging(level: str = "INFO") -> None:
     )
 
 
+# Client-supplied IDs are echoed into logs and audit rows, so only a safe charset is accepted.
+_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{8,64}")
+
+
 class RequestIdMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:  # type: ignore[no-untyped-def]
         incoming = request.headers.get("x-request-id", "")
-        request_id = incoming if 8 <= len(incoming) <= 64 and incoming.isascii() else uuid.uuid4().hex
+        request_id = incoming if _REQUEST_ID.fullmatch(incoming) else uuid.uuid4().hex
         request.state.request_id = request_id
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(request_id=request_id, path=request.url.path, method=request.method)

@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased — Phase 1 Foundation (in progress)
+### Added since the first commit
+- Organisation rename and soft delete (typed-name confirmation), with a DB trigger that separates
+  `org.update` from `org.delete` and makes slugs immutable (migration `0002`).
+- Platform staff roles: granted only via `python -m c2c_api.cli`. `/v1/me` reports the platform role.
+  `GET /v1/platform/orgs` gives a metadata-only directory. All of it audited.
+- Security headers on API and web. Client request IDs restricted to a safe charset.
+- `next-intl` with all interface text in `messages/en.json`; `lang`/`dir` from the locale; money, number
+  and date formatting helpers.
+- Sign-up errors made generic (no account enumeration).
+- Pre-commit hook (`.githooks/`), `.gitattributes` (LF), gitleaks allowlist for test constants.
+- Docs: DATABASE_SCHEMA.md; decisions D-25 (proposed) and D-26.
+
+### In the first commit
 - Monorepo: pnpm workspace (`apps/web`), uv project (`apps/api`), Supabase local config, Redis compose, CI workflow.
 - API: settings, structured logging with request IDs, consistent error envelope, Supabase JWT verification
   (JWKS or HS256), tenant-scoped DB sessions, permission guards, append-only audit writer.
@@ -11,6 +24,7 @@
 - Web: design tokens (draft), light/dark toggle, placeholder wordmark, login/register, auth callback, protected app
   shell, organisation creation, members table with role changes, invitation creation and acceptance.
 - Tests: 35 API tests (incl. cross-tenant API + SQL-level RLS suite) and 23 web unit tests.
+- Now: 45 API tests and 35 web tests.
 
 ## Phase 0 — 2026-12-12
 - Discovery audit and planning documents in `docs/`.

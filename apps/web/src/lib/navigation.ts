@@ -1,11 +1,12 @@
-export type NavItem = { label: string; href: string; requires?: string };
+/** `label` is a message key under "app" (messages/<locale>.json). */
+export type NavItem = { label: "navOverview" | "navMembers"; href: string; requires?: string };
 
 /** Only screens that actually exist are listed (spec Part 4.3: no decorative navigation).
  *  Later phases add Command Center, Tasks, Approvals, Knowledge, Billing, etc. */
 export function orgNav(orgId: string): NavItem[] {
   return [
-    { label: "Overview", href: "/app" },
-    { label: "Members", href: `/app/orgs/${orgId}/members`, requires: "members.read" },
+    { label: "navOverview", href: "/app" },
+    { label: "navMembers", href: `/app/orgs/${orgId}/members`, requires: "members.read" },
   ];
 }
 

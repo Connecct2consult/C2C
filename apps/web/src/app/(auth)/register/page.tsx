@@ -1,7 +1,10 @@
+import { getTranslations } from "next-intl/server";
 import { signUp } from "../actions";
 import { AuthForm } from "../auth-form";
 
-export const metadata = { title: "Create account" };
+export async function generateMetadata() {
+  return { title: (await getTranslations("auth"))("registerTitle") };
+}
 
 export default function RegisterPage() {
   return <AuthForm mode="register" action={signUp} />;

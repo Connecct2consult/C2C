@@ -84,3 +84,19 @@ async def test_unsigned_alg_none_token_is_rejected(unit_client) -> None:  # type
     token = jwt.encode({"sub": str(uuid.uuid4()), "email": "x@example.com"}, None, algorithm="none")
     r = await unit_client.get("/v1/me", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 401
+
+
+async def test_security_headers_on_api_responses(unit_client) -> None:  # type: ignore[no-untyped-def]
+    r = await unit_client.get("/v1/me")  # 401, but headers still apply
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["x-frame-options"] == "DENY"
+    assert r.headers["cache-control"] == "no-store"
+    assert "default-src 'none'" in r.headers["content-security-policy"]
+    assert "strict-transport-security" not in r.headers  # only in production
+
+
+async def test_unsafe_request_id_is_replaced(unit_client) -> None:  # type: ignore[no-untyped-def]
+    r = await unit_client.get("/health", headers={"X-Request-Id": "abc<script>defgh"})
+    assert r.headers["x-request-id"] != "abc<script>defgh"
+    r = await unit_client.get("/health", headers={"X-Request-Id": "client-req-1234"})
+    assert r.headers["x-request-id"] == "client-req-1234"

@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +27,14 @@ router = APIRouter(prefix="/v1", tags=["organizations"])
 # ---------- schemas ----------
 class OrgCreate(BaseModel):
     name: str = Field(min_length=2, max_length=200)
+
+
+class OrgUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+
+
+class OrgDelete(BaseModel):
+    confirm_name: str = Field(description="Must equal the organisation's current name")
 
 
 class OrgOut(BaseModel):
@@ -160,6 +168,37 @@ async def list_my_orgs(actor: Actor = Depends(get_actor)) -> list[OrgOut]:
 async def get_org(ctx: OrgContext = Depends(require("org.read"))) -> OrgOut:
     org = (await ctx.session.execute(select(Organization).where(Organization.id == ctx.org_id))).scalar_one()
     return OrgOut(id=str(org.id), name=org.name, slug=org.slug, role=ctx.role_key)
+
+
+@router.patch("/orgs/{org_id}", response_model=OrgOut)
+async def rename_org(body: OrgUpdate, ctx: OrgContext = Depends(require("org.update"))) -> OrgOut:
+    org = (await ctx.session.execute(select(Organization).where(Organization.id == ctx.org_id))).scalar_one()
+    old, new = org.name, body.name.strip()
+    if new != old:
+        # Core UPDATE without RETURNING; the DB trigger re-checks org.update.
+        await ctx.session.execute(update(Organization).where(Organization.id == ctx.org_id).values(name=new))
+        await audit.record(
+            ctx.actor,
+            "org.renamed",
+            org_id=ctx.org_id,
+            target_type="organization",
+            target_id=ctx.org_id,
+            metadata={"from": old, "to": new},
+        )
+    await ctx.session.commit()
+    return OrgOut(id=str(org.id), name=new, slug=org.slug, role=ctx.role_key)
+
+
+@router.delete("/orgs/{org_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_org(body: OrgDelete, ctx: OrgContext = Depends(require("org.delete"))) -> None:
+    """Soft delete: the organisation and all its data become inaccessible to every member at once.
+    Rows are kept (recovery and legal retention); restoring is an operator task, not an API call."""
+    org = (await ctx.session.execute(select(Organization).where(Organization.id == ctx.org_id))).scalar_one()
+    if body.confirm_name.strip() != org.name:
+        raise AppError("Type the organization name exactly to confirm", code="confirmation_mismatch")
+    await audit.record(ctx.actor, "org.deleted", org_id=ctx.org_id, target_type="organization", target_id=ctx.org_id)
+    await ctx.session.execute(update(Organization).where(Organization.id == ctx.org_id).values(deleted_at=func.now()))
+    await ctx.session.commit()
 
 
 # ---------- members ----------

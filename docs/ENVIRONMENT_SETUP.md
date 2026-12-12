@@ -47,7 +47,12 @@ Turning Smart App Control off is the founder's security decision. Windows cannot
 Global `user.name` is currently the placeholder `"Your Name"` and no email is set. Fix before the first commit:
 `git config --global user.name "<name>"` and `git config --global user.email "<email>"`.
 
-## 4. Running locally (once Docker works)
+## 4. One-time repo setup
+```bash
+git config core.hooksPath .githooks   # enables the pre-commit checks
+```
+
+## 5. Running locally (once Docker works)
 ```bash
 pnpm install && (cd apps/api && uv sync)
 pnpm supabase:start                    # Postgres 17 + pgvector, Auth, Storage, Studio (54321-54324)
@@ -56,6 +61,10 @@ pnpm api:migrate                       # MIGRATION_DATABASE_URL from .env
 psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v app_password="'<pick>'" -f scripts/db-bootstrap.sql
 pnpm api:dev                           # http://127.0.0.1:8000/docs
 pnpm dev:web                           # http://localhost:3000
+```
+To make yourself platform owner (after signing in once):
+```bash
+cd apps/api && MIGRATION_DATABASE_URL=... uv run python -m c2c_api.cli grant-platform-role --email <you> --role platform_owner
 ```
 Local Supabase has email confirmation disabled, so sign-up logs straight in. Emails it would send are visible in Mailpit
 at http://127.0.0.1:54324.

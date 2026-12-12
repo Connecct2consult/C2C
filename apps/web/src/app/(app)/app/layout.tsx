@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { LoadingText } from "@/components/loading";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 import { api } from "@/lib/api";
@@ -9,11 +11,13 @@ import { signOut } from "../../(auth)/actions";
 
 async function Sidebar() {
   const me = await api<Me>("/v1/me");
+  const t = await getTranslations("app");
+  const c = await getTranslations("common");
   return (
     <>
-      <nav aria-label="Organizations" className="flex flex-col gap-4">
+      <nav aria-label={t("orgsNav")} className="flex flex-col gap-4">
         {me.memberships.length === 0 ? (
-          <p className="text-sm text-text-muted">No organization yet.</p>
+          <p className="text-sm text-text-muted">{t("noOrg")}</p>
         ) : (
           me.memberships.map((m) => (
             <div key={m.org_id}>
@@ -22,7 +26,7 @@ async function Sidebar() {
                 {visibleNav(orgNav(m.org_id), uiPermissions(m.role)).map((item) => (
                   <li key={item.href}>
                     <Link href={item.href} className="block rounded-md px-2 py-1.5 text-sm hover:bg-surface-muted">
-                      {item.label}
+                      {t(item.label)}
                     </Link>
                   </li>
                 ))}
@@ -37,7 +41,7 @@ async function Sidebar() {
         </span>
         <form action={signOut}>
           <button type="submit" className="text-start text-text-muted hover:text-text">
-            Log out
+            {c("logOut")}
           </button>
         </form>
       </div>
@@ -50,7 +54,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-screen">
       <aside className="flex w-64 shrink-0 flex-col gap-6 border-e border-border bg-surface p-4">
         <Wordmark href="/app" />
-        <Suspense fallback={<p className="text-sm text-text-muted">Loading…</p>}>
+        <Suspense fallback={<LoadingText />}>
           <Sidebar />
         </Suspense>
       </aside>

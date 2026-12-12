@@ -3,16 +3,18 @@ export type Me = { id: string; email: string; display_name: string | null; local
 export type Member = { id: string; user_id: string; email: string; display_name: string | null; role: string; status: string };
 export type Invite = { id: string; email: string; role: string; expires_at: string; accept_url: string | null; delivery: string };
 
-/** Organisation roles a member can hold (mirrors the backend seed; display only — the API decides). */
-export const ORG_ROLES: { key: string; label: string }[] = [
-  { key: "org_owner", label: "Organization Owner" },
-  { key: "org_admin", label: "Organization Administrator" },
-  { key: "finance_manager", label: "Finance Manager" },
-  { key: "department_manager", label: "Department Manager" },
-  { key: "standard_employee", label: "Standard Employee" },
-  { key: "read_only_viewer", label: "Read-only Viewer" },
-];
+/** Organisation roles a member can hold (mirrors the backend seed; display only — the API decides).
+ *  Labels live in messages/<locale>.json under "roles". */
+export const ORG_ROLES = [
+  "org_owner",
+  "org_admin",
+  "finance_manager",
+  "department_manager",
+  "standard_employee",
+  "read_only_viewer",
+] as const;
+export type OrgRole = (typeof ORG_ROLES)[number];
 
-export function roleLabel(key: string): string {
-  return ORG_ROLES.find((r) => r.key === key)?.label ?? key;
+export function isOrgRole(key: string): key is OrgRole {
+  return (ORG_ROLES as readonly string[]).includes(key);
 }

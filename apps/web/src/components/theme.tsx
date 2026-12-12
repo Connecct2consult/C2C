@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY as KEY } from "@/lib/theme-script";
 
@@ -13,6 +14,7 @@ const isDarkNow = () => document.documentElement.classList.contains("dark");
 
 export function ThemeToggle() {
   // Server render assumes light (the default); the client reads the real state after hydration.
+  const t = useTranslations("common");
   const dark = useSyncExternalStore(subscribe, isDarkNow, () => false);
 
   function toggle() {
@@ -32,7 +34,7 @@ export function ThemeToggle() {
       aria-pressed={dark}
       className="rounded-md border border-border px-3 py-1.5 text-sm text-text-muted hover:bg-surface-muted"
     >
-      {dark ? "Light mode" : "Dark mode"}
+      {dark ? t("lightMode") : t("darkMode")}
     </button>
   );
 }

@@ -31,20 +31,20 @@
 | E1-1 | Monorepo skeleton (`apps/web`, `apps/api`, `packages/*`, `agents/`, `infrastructure/`) | P0 | — | Done — apps/api, apps/web, infrastructure, scripts (packages/ and agents/ come when first used) |
 | E1-2 | `docker-compose.yml`: Supabase local (Postgres+pgvector, Auth, Storage), Redis | P0 | — | Partial — Supabase local config + Redis compose written; **not run** (Docker blocked) |
 | E1-3 | FastAPI core: settings, async DB session, structured logging, request IDs, error model, `/health` | P0 | — | Done + tested |
-| E1-4 | Supabase JWT verification (JWKS) + membership resolution + `X-Org-Id` handling | P0 | — | Done + tested (path org id, D-23); against live Supabase not yet tested |
+| E1-4 | Supabase JWT verification (JWKS) + membership resolution + org context (path param, D-23) | P0 | — | Done + tested (path org id, D-23); against live Supabase not yet tested |
 | E1-5 | Alembic baseline; identity/tenancy/RBAC/audit tables; RLS policies; non-bypass DB role | P0 | — | Done + tested on PostgreSQL 16 (embedded); PG17/Supabase not yet |
 | E1-6 | Permission model + seed of 9 roles (Part 9) + policy hook (no self-approval) | P0 | — | Done + tested |
-| E1-7 | Org create, invite, accept, member role change, remove | P0 | — | Done + tested (create, invite, accept, revoke, role change, remove, leave); org rename/delete pending |
-| E1-8 | Audit log writer (append-only) + privileged-access grants | P0 | — | Partial — audit writer done + tested; privileged-access grants pending |
+| E1-7 | Org create, invite, accept, member role change, remove | P0 | — | Done + tested (create, rename, soft delete, invite, accept, revoke, role change, remove, leave) |
+| E1-8 | Audit log writer (append-only) + privileged-access grants | P0 | — | Partial — audit writer + platform roles via operator CLI + metadata-only staff directory done and tested; time-limited support access pending |
 | E1-9 | Next.js shell: route groups, auth pages, protected layouts, navigation, breadcrumbs | P0 | — | Done (builds, typed, lint-clean); not E2E-tested against live Supabase |
 | E1-10 | Design tokens (light default, dark toggle), shadcn/ui setup, placeholder wordmark | P0 | Brand | Done (draft tokens, light default + dark toggle, placeholder wordmark); brand pending |
-| E1-11 | `next-intl` + RTL-ready layout + locale formatting utilities (D-18) | P1 | — | Pending — only RTL-safe logical utilities so far; next-intl not installed |
+| E1-11 | `next-intl` + RTL-ready layout + locale formatting utilities (D-18) | P1 | — | Done for one locale (next-intl, all strings in messages/en.json, lang/dir, RTL helper, money/number/date formatting); URL locale prefixes deferred to Phase 2 (D-25, needs founder OK) |
 | E1-12 | OpenAPI → generated TS client (`packages/api-client`) | P1 | — | Pending |
-| E1-13 | Rate limiting middleware (Redis) | P1 | — | Pending |
+| E1-13 | Rate limiting middleware (Redis) | P1 | — | Blocked — needs Redis (Docker); not built rather than shipped untested |
 | E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Partial — pytest + cross-tenant suite + Vitest done; Playwright pending |
-| E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks | P0 | — | Partial — CI workflow written (never run, no remote); local pre-commit hooks pending |
-| E1-16 | Synthetic seed-data generator | P1 | — | Pending |
-| E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, CHANGELOG done; ARCHITECTURE/DATABASE_SCHEMA pending |
+| E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks | P0 | — | Partial — CI workflow written (never run, no remote); pre-commit hook done |
+| E1-16 | Synthetic seed-data generator | P1 | — | Pending — seeded users need Supabase Auth accounts; built once Supabase runs |
+| E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, DATABASE_SCHEMA, CHANGELOG done; architecture kept in MASTER_ARCHITECTURE |
 
 ## E2 — AI walking skeleton (M2)
 

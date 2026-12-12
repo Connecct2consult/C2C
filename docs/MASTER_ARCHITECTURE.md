@@ -277,8 +277,8 @@ erDiagram
 
 ### 6.2 Request lifecycle (tenant enforcement)
 
-1. Next.js sends `Authorization: Bearer <Supabase JWT>` and `X-Org-Id`.
-2. FastAPI verifies the JWT signature against the Supabase JWKS, then loads the membership of (`user`, `X-Org-Id`). If none is found, it returns **404**, not 403, so the response doesn't reveal whether the organisation exists.
+1. Next.js sends `Authorization: Bearer <Supabase JWT>`. Org-scoped routes carry the org id in the path (`/v1/orgs/{org_id}/...`; D-23).
+2. FastAPI verifies the JWT signature against the Supabase JWKS, then loads the membership of (`user`, path `org_id`). If none is found, it returns **404**, not 403, so the response doesn't reveal whether the organisation exists.
 3. It resolves the member's permission set (cached in Redis, invalidated on role change) and checks the route's required permission.
 4. It opens a transaction and runs `SET LOCAL app.current_org_id`, `SET LOCAL app.current_user_id`. RLS applies to every query.
 5. Privileged cross-tenant access (platform staff) needs a recorded `support_access_grant` with a reason and expiry, and it's audited (Part 9).

@@ -34,6 +34,8 @@ Decisions are never edited silently. To change one, add a new entry that superse
 | D-22 | Work within Smart App Control: `python -m` launchers, pure-Python SQLAlchemy | Accepted (engineering, 2026-12-12) | Engineering |
 | D-23 | App tables in schema `c2c`; org id taken from the URL path | Accepted (engineering, 2026-12-12) | Engineering |
 | D-24 | No `user_sessions` table: Supabase Auth owns sessions | Accepted (engineering, 2026-12-12) | Engineering |
+| D-25 | i18n: single English locale now; URL locale prefixes arrive with the Phase 2 website | Proposed (refines D-18) | Founder |
+| D-26 | Platform roles granted only by an operator CLI; staff see org metadata, never tenant content | Accepted (engineering, 2026-12-12) | Engineering |
 
 ---
 
@@ -234,3 +236,23 @@ Decisions are never edited silently. To change one, add a new entry that superse
 - **Decision:** Part 8 lists `user_sessions`, but Supabase Auth already stores and rotates sessions and refresh tokens.
   Duplicating them would create a second, weaker session store. Session events will be recorded in `audit_logs`
   instead.
+
+## D-25 — i18n sequencing detail (refines D-18)
+- **Status:** Proposed. D-18 was approved with "locale routing" in Phase 1; this narrows it, so it needs the founder's OK.
+- **Done in Phase 1:**
+  - `next-intl` installed; every interface string comes from `messages/en.json`.
+  - `<html lang dir>` come from the locale, and an RTL helper is ready for Arabic.
+  - Formatting helpers (money as exact decimal strings, numbers, dates).
+- **Deferred:** URL locale prefixes (`/en/...`, `/ar/...`) and locale detection.
+- **Why:**
+  - With only English until Phase 10, prefixes would restructure every route and the auth proxy for no user benefit now.
+  - A per-request locale would also stop pages from prerendering.
+  - Prefixes matter for search engines, so they belong with the public website (Phase 2), before any second language ships.
+
+## D-26 — Platform (staff) access
+- **Status:** Accepted (engineering, within the Part 9 role model)
+- **Decision:**
+  - Platform roles can't be granted through the API. Only `python -m c2c_api.cli grant-platform-role`, run with the schema-owner connection, can grant them.
+  - Staff get no tenant rows through RLS. `GET /v1/platform/orgs` returns organisation metadata only.
+  - Every staff listing and every grant or revoke is audited.
+  - Time-limited support access to customer content (`platform.support_access`) is a later, separately audited feature.

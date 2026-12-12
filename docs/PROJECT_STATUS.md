@@ -5,17 +5,17 @@
 | **Last updated** | 2026-12-12 |
 | **Current phase** | **Phase 1 — Foundation (M1): in progress.** Backend core done and tested; web shell built; local Supabase blocked by Docker |
 | **Blocking** | Docker/WSL2 can't start (virtualization not available) |
-| **Project folder** | `D:\AI-Lab\c2c` (git on `main`, **no commits yet**) |
+| **Project folder** | `D:\AI-Lab\c2c` (git on `main`; first commit `5bfdf7a`, not pushed — no GitHub repo yet) |
 
 ## 1. Overall status
 
 | Category | Detail |
 |---|---|
-| **Implemented and tested** | API core (config, logging, errors, JWT verification, tenant-scoped sessions, permission guards, audit); identity (`/v1/me`); organisations, members and invitations; PostgreSQL schema with RLS and 9 seeded roles; web unit-tested helpers |
+| **Implemented and tested** | API core (config, logging, errors, JWT verification, tenant-scoped sessions, permission guards, audit, security headers); identity (`/v1/me` incl. platform role); organisations (create, rename, soft delete), members and invitations; platform staff roles (operator CLI) and metadata-only staff directory; PostgreSQL schema with RLS and 9 seeded roles; web helpers, security headers, i18n and formatting |
 | **Implemented, not yet tested end-to-end** | Web auth (Supabase login/register/callback), protected app shell, org creation, members and invitation UI. All of these need a running Supabase, which needs Docker |
 | **Written, never run** | Supabase local config, Redis compose, GitHub Actions CI |
 | **Simulated** | Nothing |
-| **Pending in Phase 1** | i18n (`next-intl`), OpenAPI client generation, rate limiting, MFA enrolment UI, platform-role APIs (founder/admin gating), org rename/soft-delete, Playwright E2E, synthetic seed generator, pre-commit hooks, ARCHITECTURE.md / DATABASE_SCHEMA.md |
+| **Pending in Phase 1** | Needs Docker: rate limiting (Redis), end-to-end auth check, synthetic seed generator, Playwright E2E. Not blocked: OpenAPI → TypeScript client, MFA enrolment UI, org settings/delete screens in the web app, founder/admin web screens, strict CSP |
 
 ## 2. Phase tracker
 
@@ -41,7 +41,7 @@
 | 7 | Auth events and role changes audited | 🟡 Partial | Org, invitation, role and membership events tested (`test_audit_trail_written_and_append_only`). Sign-in events live in Supabase's own log, not yet mirrored |
 | 8 | CI green | ⏳ Not run | Workflow written; no GitHub repository yet |
 
-Test totals: **35 API tests and 23 web tests, all passing** (2026-12-12). See TESTING.md.
+Test totals: **45 API tests and 35 web tests, all passing** (2026-12-12). See TESTING.md.
 
 ## 4. Part 23 MVP checklist
 
@@ -52,7 +52,7 @@ Test totals: **35 API tests and 23 web tests, all passing** (2026-12-12). See TE
 | 4 | Multi-tenancy works | ✅ API + RLS tested |
 | 5 | Role permissions work | ✅ Tested for Phase 1 permissions |
 | 18 | Audit logs work | ✅ Partial (tenancy events) |
-| 20 | Documentation complete | In progress (11 of 14 Part 24 docs exist in some form) |
+| 20 | Documentation complete | In progress (12 of 14 Part 24 docs exist in some form) |
 | all others | — | Pending |
 
 ## 5. Problems found this phase
@@ -68,6 +68,8 @@ Test totals: **35 API tests and 23 web tests, all passing** (2026-12-12). See TE
    removed on 2026-12-12. The live documents are in `D:\AI-Lab\c2c\docs`.
 6. A bug was caught by the RLS tests and fixed: the audit insert used `RETURNING`, which would have failed for any
    user without `audit.read`.
+
+7. D-25 (proposed) narrows approved D-18: one English locale now, URL locale prefixes with the Phase 2 website. **Needs the founder's OK.**
 
 ## 6. External dependencies tracker
 

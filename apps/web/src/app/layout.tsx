@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { textDirection } from "@/i18n/config";
 import { themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
 
@@ -7,20 +10,27 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: { default: "Connect2Consult", template: "%s · Connect2Consult" },
-  description: "AI-native business consulting, financial management and operations platform.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return { title: { default: t("title"), template: `%s · ${t("title")}` }, description: t("description") };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
-  // lang/dir are fixed to English/LTR until i18n lands; layout uses logical (start/end) utilities
-  // so Arabic RTL will not need a rewrite (DECISION_LOG D-18).
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
+  // Layout uses logical (start/end) utilities, so RTL locales flip without a rewrite (D-18).
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html
+      lang={locale}
+      dir={textDirection(locale)}
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
     </html>
   );
 }
