@@ -30,6 +30,16 @@ Implemented and tested:
 - **Pre-commit hook** (`.githooks/pre-commit`): refuses spreadsheets, bank exports, keys and `.env` files, plus
   obvious live secrets. Runs ruff and eslint.
 
-Pending (tracked in MASTER_BACKLOG): rate limiting (E1-13, needs Redis), MFA enrolment UI, a strict nonce-based CSP
+- **Rate limiting (Redis):**
+  - Per signed-in user, never per IP: all browser traffic reaches the API through the Next.js server.
+  - Limits: 300 requests/min overall; 10 org creations/hour; 30 invitations/hour; 10 invitation acceptances per 10 min
+    (stops token guessing).
+  - Over the limit returns 429 with `Retry-After`.
+  - If Redis is down, requests are allowed and a warning is logged (fail-open); `/health/ready` reports it.
+  - Redis is required outside development.
+- **Local seed script** refuses to run unless `ENVIRONMENT=development` and every URL is on this machine. The
+  Supabase admin key lives only in the git-ignored root `.env`, and only that script reads it.
+
+Pending (tracked in MASTER_BACKLOG): MFA enrolment UI, a strict nonce-based CSP
 (scripts currently allow `'unsafe-inline'`), time-limited support access, dependency scanning. Full gitleaks scanning
 runs in CI only.

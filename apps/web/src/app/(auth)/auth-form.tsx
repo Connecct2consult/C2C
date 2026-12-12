@@ -36,7 +36,7 @@ export function AuthForm({ mode, action, next }: Props) {
       </SubmitButton>
       <p className="text-sm text-text-muted">
         {isLogin ? t("newHere") : t("haveAccount")}{" "}
-        <Link className="text-accent underline-offset-2 hover:underline" href={isLogin ? "/register" : "/login"}>
+        <Link className="text-accent underline-offset-2 hover:underline" href={`${isLogin ? "/register" : "/login"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}>
           {isLogin ? t("createAnAccount") : c("logIn")}
         </Link>
       </p>

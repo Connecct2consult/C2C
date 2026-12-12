@@ -14,7 +14,9 @@
     "supabase:status": "supabase status --workdir infrastructure",
     "api:dev": "cd apps/api && uv run python -m uvicorn c2c_api.main:app --reload --port 8000",
     "api:test": "cd apps/api && uv run python -m pytest",
-    "api:migrate": "cd apps/api && uv run python -m alembic upgrade head"
+    "api:migrate": "cd apps/api && uv run python -m alembic upgrade head",
+    "seed:local": "cd apps/api && uv run python scripts/seed_local.py",
+    "test:e2e": "pnpm --filter web test:e2e"
   },
   "devDependencies": {
     "supabase": "3.6.0"

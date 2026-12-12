@@ -64,6 +64,16 @@ psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v app_password="
 pnpm api:dev                           # http://127.0.0.1:8000/docs
 pnpm dev:web                           # http://localhost:3000
 ```
+Sample data (3 made-up companies, 8 people; logins go to `.local/demo-accounts.txt`):
+```bash
+pnpm seed:local
+```
+Browser tests (with Supabase and the API running):
+```bash
+pnpm test:e2e
+```
+API tests including rate limiting: set `TEST_REDIS_URL=redis://127.0.0.1:6379/15` before `pnpm api:test`.
+
 To make yourself platform owner (after signing in once):
 ```bash
 cd apps/api && MIGRATION_DATABASE_URL=... uv run python -m c2c_api.cli grant-platform-role --email <you> --role platform_owner

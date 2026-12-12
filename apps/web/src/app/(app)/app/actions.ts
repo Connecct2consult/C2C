@@ -36,6 +36,33 @@ export async function createOrg(_prev: FormState, formData: FormData): Promise<F
   redirect(`/app/orgs/${orgId}/members`);
 }
 
+export async function renameOrg(orgId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  if (!uuid.safeParse(orgId).success) return { error: (await getTranslations("members"))("invalidOrg") };
+  const parsed = orgSchema.safeParse({ name: formData.get("name") });
+  if (!parsed.success) return { fieldErrors: { name: await v(parsed.error.issues[0].message) } };
+  try {
+    await api(`/v1/orgs/${orgId}`, { method: "PATCH", body: JSON.stringify(parsed.data) });
+  } catch (e) {
+    return { error: await apiMessage(e) };
+  }
+  revalidatePath("/app", "layout");
+  return { message: (await getTranslations("settings"))("renamed") };
+}
+
+export async function deleteOrg(orgId: string, orgName: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  if (!uuid.safeParse(orgId).success) return { error: (await getTranslations("members"))("invalidOrg") };
+  const confirmName = String(formData.get("confirm_name") ?? "");
+  // Checked here for a quick message; the API checks again and is the authority.
+  if (confirmName.trim() !== orgName) return { fieldErrors: { confirm_name: (await getTranslations("settings"))("confirmMismatch") } };
+  try {
+    await api(`/v1/orgs/${orgId}`, { method: "DELETE", body: JSON.stringify({ confirm_name: confirmName }) });
+  } catch (e) {
+    return { error: await apiMessage(e) };
+  }
+  revalidatePath("/app", "layout");
+  redirect("/app");
+}
+
 export type InviteState = (NonNullable<FormState> & { acceptUrl?: string }) | undefined;
 
 export async function inviteMember(orgId: string, _prev: InviteState, formData: FormData): Promise<InviteState> {

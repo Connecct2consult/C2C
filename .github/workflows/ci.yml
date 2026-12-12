@@ -22,8 +22,14 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      TEST_REDIS_URL: redis://127.0.0.1:6379/15
       UV_LINK_MODE: copy
     steps:
       - uses: actions/checkout@v4
@@ -60,3 +66,64 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  e2e:
+    # Full local stack in CI: Supabase (CLI, Docker), Redis, API, built web app, Playwright (Chromium).
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    env:
+      UV_LINK_MODE: copy
+      NEXT_TELEMETRY_DISABLED: "1"
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - run: (cd apps/api && uv sync --locked)
+      - name: Start Supabase
+        run: pnpm supabase:start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Configure local env (CI-only throwaway values)
+        run: |
+          status=$(pnpm --silent exec supabase status -o json --workdir infrastructure)
+          pw=$(openssl rand -hex 16)
+          {
+            echo "ENVIRONMENT=development"
+            echo "DATABASE_URL=postgresql+asyncpg://c2c_api:${pw}@127.0.0.1:54322/postgres"
+            echo "MIGRATION_DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/postgres"
+            echo "SUPABASE_URL=$(echo "$status" | jq -r .API_URL)"
+            echo "REDIS_URL=redis://127.0.0.1:6379/0"
+          } > .env
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$status" | jq -r .API_URL)"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(echo "$status" | jq -r .PUBLISHABLE_KEY)"
+            echo "API_BASE_URL=http://127.0.0.1:8000"
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
+          } > apps/web/.env.local
+          echo "C2C_PW=${pw}" >> "$GITHUB_ENV"
+      - name: Migrate and create runtime role
+        run: |
+          pnpm api:migrate
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v app_password="'${C2C_PW}'" -f scripts/db-bootstrap.sql
+      - name: Start API
+        run: (cd apps/api && nohup uv run python -m uvicorn c2c_api.main:app --port 8000 > ../../api.log 2>&1 &) && sleep 5 && curl -fsS http://127.0.0.1:8000/health/ready
+      - run: pnpm --filter web build
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+        env:
+          CI: "1"
+          E2E_BROWSER: chromium
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            apps/web/playwright-report
+            api.log

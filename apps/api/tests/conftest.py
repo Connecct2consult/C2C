@@ -34,6 +34,10 @@ os.environ.update(
     SUPABASE_URL=TEST_SUPABASE_URL,
     SUPABASE_JWT_SECRET=TEST_JWT_SECRET,
     LOG_LEVEL="WARNING",
+    # Rate limiting: only against a Redis named for tests (never picks up a developer's .env), and
+    # under a per-run key prefix so runs never see each other's counters.
+    REDIS_URL=os.environ.get("TEST_REDIS_URL", ""),
+    RATE_LIMIT_PREFIX=f"c2c:test:{uuid.uuid4().hex[:8]}",
 )
 
 
@@ -152,6 +156,9 @@ async def client(database: dict[str, str]) -> AsyncIterator[AsyncClient]:
     config.get_settings.cache_clear()
     db.get_engine.cache_clear()
     db.get_sessionmaker.cache_clear()
+    from c2c_api.core import ratelimit
+
+    ratelimit.get_redis.cache_clear()
     from c2c_api.main import create_app
 
     async with AsyncClient(transport=ASGITransport(app=create_app()), base_url="http://api.test") as c:

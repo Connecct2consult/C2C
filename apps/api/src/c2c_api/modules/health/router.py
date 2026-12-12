@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from c2c_api.core.db import get_engine
+from c2c_api.core.ratelimit import get_redis
 
 router = APIRouter(tags=["health"])
 
@@ -21,6 +22,13 @@ async def readiness() -> JSONResponse:
         checks["database"] = "ok"
     except Exception as exc:  # report, don't crash: this endpoint exists to surface failures
         checks["database"] = f"unavailable: {type(exc).__name__}"
+    redis = get_redis()
+    if redis is not None:
+        try:
+            await redis.ping()  # type: ignore[misc]
+            checks["redis"] = "ok"
+        except Exception as exc:
+            checks["redis"] = f"unavailable: {type(exc).__name__}"
     healthy = all(v == "ok" for v in checks.values())
     return JSONResponse(
         {"status": "ok" if healthy else "degraded", "checks": checks}, status_code=200 if healthy else 503

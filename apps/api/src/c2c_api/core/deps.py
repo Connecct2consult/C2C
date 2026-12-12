@@ -37,6 +37,9 @@ async def get_actor(
     user: AuthenticatedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Actor:
+    from c2c_api.core import ratelimit  # local import: ratelimit depends on security, not on deps
+
+    await ratelimit.check(ratelimit.GLOBAL, str(user.id))
     await set_user_context(session, user.id)
     return Actor(user=user, session=session, request=request)
 

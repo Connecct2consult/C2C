@@ -29,6 +29,8 @@ pnpm supabase:start && docker compose up -d
 pnpm api:migrate                      # then run scripts/db-bootstrap.sql once
 pnpm api:dev                          # http://127.0.0.1:8000/docs
 pnpm dev:web                          # http://localhost:3000
+pnpm seed:local                       # optional: synthetic demo data
+pnpm test:e2e                         # browser tests
 ```
 
 ## Ground rules

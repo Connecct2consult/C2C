@@ -40,10 +40,10 @@
 | E1-10 | Design tokens (light default, dark toggle), shadcn/ui setup, placeholder wordmark | P0 | Brand | Done (draft tokens, light default + dark toggle, placeholder wordmark); brand pending |
 | E1-11 | `next-intl` + RTL-ready layout + locale formatting utilities (D-18) | P1 | — | Done for one locale (next-intl, all strings in messages/en.json, lang/dir, RTL helper, money/number/date formatting); URL locale prefixes deferred to Phase 2 (D-25, needs founder OK) |
 | E1-12 | OpenAPI → generated TS client (`packages/api-client`) | P1 | — | Pending |
-| E1-13 | Rate limiting middleware (Redis) | P1 | — | Pending — Redis now running; next to build |
-| E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Partial — pytest + cross-tenant suite + Vitest done; Playwright pending |
+| E1-13 | Rate limiting middleware (Redis) | P1 | — | Done + tested (per-user Redis limits, 429 + Retry-After, fail-open, readiness check) |
+| E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Done — pytest (incl. cross-tenant RLS), Vitest, Playwright browser tests; CI e2e job written, not yet run |
 | E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks | P0 | — | Partial — CI workflow written (never run, no remote); pre-commit hook done |
-| E1-16 | Synthetic seed-data generator | P1 | — | Pending — seeded users need Supabase Auth accounts; built once Supabase runs |
+| E1-16 | Synthetic seed-data generator | P1 | — | Done — `pnpm seed:local` (real sign-up + API paths, local-only guard) |
 | E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, DATABASE_SCHEMA, CHANGELOG done; architecture kept in MASTER_ARCHITECTURE |
 
 ## E2 — AI walking skeleton (M2)

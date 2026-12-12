@@ -2,6 +2,12 @@
 
 ## Unreleased — Phase 1 Foundation (in progress)
 ### Added since the first commit
+- Rate limiting per user in Redis (429 + Retry-After, fail-open, readiness check); Redis in CI.
+- Organisation settings screen: rename, and delete with typed confirmation (owners only).
+- Invitation flow keeps the invitation through sign-up; the invitation page shows who is signed in and
+  lets them switch account.
+- `pnpm seed:local`: synthetic demo companies and people via the real sign-up and API paths.
+- Playwright browser tests (`pnpm test:e2e`) and a CI `e2e` job (not yet run).
 - Organisation rename and soft delete (typed-name confirmation), with a DB trigger that separates
   `org.update` from `org.delete` and makes slugs immutable (migration `0002`).
 - Platform staff roles: granted only via `python -m c2c_api.cli`. `/v1/me` reports the platform role.

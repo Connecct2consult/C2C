@@ -39,6 +39,15 @@ class Conflict(AppError):
     code = "conflict"
 
 
+class RateLimited(AppError):
+    status_code = 429
+    code = "rate_limited"
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("Too many requests. Please wait and try again.")
+        self.retry_after = max(1, retry_after)
+
+
 def _body(request: Request, code: str, message: str, details: object | None = None) -> dict:
     err: dict = {"code": code, "message": message, "request_id": getattr(request.state, "request_id", None)}
     if details is not None:
@@ -49,7 +58,11 @@ def _body(request: Request, code: str, message: str, details: object | None = No
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
-        headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+        headers: dict[str, str] | None = None
+        if exc.status_code == 401:
+            headers = {"WWW-Authenticate": "Bearer"}
+        elif isinstance(exc, RateLimited):
+            headers = {"Retry-After": str(exc.retry_after)}
         return JSONResponse(_body(request, exc.code, exc.message), status_code=exc.status_code, headers=headers)
 
     @app.exception_handler(RequestValidationError)

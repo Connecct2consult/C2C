@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     supabase_jwt_secret: SecretStr | None = None
     supabase_jwt_audience: str = "authenticated"
 
+    # Rate limiting (Redis). Unset = limiter off: allowed in development/test only (see validator).
+    redis_url: str | None = None
+    rate_limit_prefix: str = "c2c:rl"
+
     invitation_ttl_hours: int = 168
     web_base_url: str = "http://localhost:3000"
 
@@ -43,6 +47,8 @@ class Settings(BaseSettings):
     def _no_defaults_in_production(self) -> "Settings":
         if self.environment == "production" and "change-me" in self.database_url.get_secret_value():
             raise ValueError("DATABASE_URL must be set explicitly in production")
+        if self.environment in ("staging", "production") and not self.redis_url:
+            raise ValueError("REDIS_URL is required outside development (rate limiting)")
         return self
 
 

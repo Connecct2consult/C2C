@@ -65,7 +65,8 @@
     "orgName": "Organization name",
     "creating": "Creating…",
     "createOrg": "Create organization",
-    "loadingWorkspace": "Loading your workspace…"
+    "loadingWorkspace": "Loading your workspace…",
+    "navSettings": "Settings"
   },
   "members": {
     "title": "Members",
@@ -83,7 +84,9 @@
     "title": "You have been invited",
     "hint": "The invitation must match the email address you are signed in with.",
     "accept": "Accept invitation",
-    "joining": "Joining…"
+    "joining": "Joining…",
+    "signedInAs": "Signed in as {email}.",
+    "switchAccount": "Use a different account"
   },
   "roles": {
     "org_owner": "Organization Owner",
@@ -92,5 +95,20 @@
     "department_manager": "Department Manager",
     "standard_employee": "Standard Employee",
     "read_only_viewer": "Read-only Viewer"
+  },
+  "settings": {
+    "title": "Organization settings",
+    "loading": "Loading settings…",
+    "detailsTitle": "Details",
+    "nameLabel": "Organization name",
+    "renamed": "Organization renamed",
+    "slugLabel": "Identifier",
+    "slugHint": "Used in links and support requests. It never changes.",
+    "dangerTitle": "Delete organization",
+    "dangerBody": "Everyone loses access to this organization and its data immediately. The data is kept for recovery and legal retention, but you cannot undo this yourself.",
+    "confirmLabel": "Type {name} to confirm",
+    "deleteButton": "Delete organization",
+    "deleting": "Deleting…",
+    "confirmMismatch": "The name you typed does not match."
   }
 }

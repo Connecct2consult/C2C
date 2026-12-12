@@ -18,6 +18,7 @@ from c2c_api.core.db import set_org_context
 from c2c_api.core.deps import Actor, OrgContext, get_actor, load_permissions, require
 from c2c_api.core.errors import AppError, Conflict, Forbidden, NotFound
 from c2c_api.core.permissions import OWNER_ROLE
+from c2c_api.core.ratelimit import INVITE_ACCEPT, INVITE_CREATE, ORG_CREATE, rate_limit
 from c2c_api.db.models import Invitation, Organization, OrganizationMember, Role, User
 from c2c_api.modules.identity.router import ensure_user
 
@@ -130,7 +131,12 @@ async def _get_member(ctx: OrgContext, member_id: uuid.UUID) -> tuple[Organizati
 
 
 # ---------- organisations ----------
-@router.post("/orgs", response_model=OrgOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/orgs",
+    response_model=OrgOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(ORG_CREATE))],
+)
 async def create_org(body: OrgCreate, actor: Actor = Depends(get_actor)) -> OrgOut:
     await ensure_user(actor)
     org_id = uuid.uuid4()
@@ -271,7 +277,12 @@ async def remove_member(member_id: uuid.UUID, ctx: OrgContext = Depends(require(
 
 
 # ---------- invitations ----------
-@router.post("/orgs/{org_id}/invitations", response_model=InviteOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/orgs/{org_id}/invitations",
+    response_model=InviteOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(INVITE_CREATE))],
+)
 async def create_invitation(body: InviteCreate, ctx: OrgContext = Depends(require("members.invite"))) -> InviteOut:
     role = await _org_role(ctx.session, body.role)
     await _ensure_no_escalation(ctx, role)
@@ -319,7 +330,7 @@ async def revoke_invitation(invitation_id: uuid.UUID, ctx: OrgContext = Depends(
     await ctx.session.commit()
 
 
-@router.post("/invitations/accept", response_model=OrgOut)
+@router.post("/invitations/accept", response_model=OrgOut, dependencies=[Depends(rate_limit(INVITE_ACCEPT))])
 async def accept_invitation(body: InviteAccept, actor: Actor = Depends(get_actor)) -> OrgOut:
     """Validated inside the database (c2c.accept_invitation): token, expiry, revocation, and that
     the invitation email matches the signed-in user's email."""

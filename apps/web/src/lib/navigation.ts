@@ -1,5 +1,5 @@
 /** `label` is a message key under "app" (messages/<locale>.json). */
-export type NavItem = { label: "navOverview" | "navMembers"; href: string; requires?: string };
+export type NavItem = { label: "navOverview" | "navMembers" | "navSettings"; href: string; requires?: string };
 
 /** Only screens that actually exist are listed (spec Part 4.3: no decorative navigation).
  *  Later phases add Command Center, Tasks, Approvals, Knowledge, Billing, etc. */
@@ -7,6 +7,7 @@ export function orgNav(orgId: string): NavItem[] {
   return [
     { label: "navOverview", href: "/app" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, requires: "members.read" },
+    { label: "navSettings", href: `/app/orgs/${orgId}/settings`, requires: "org.update" },
   ];
 }
 
@@ -17,8 +18,8 @@ export function visibleNav(items: NavItem[], permissions: ReadonlySet<string>): 
 
 /** Read permissions by role, for showing/hiding UI only (mirrors the backend seed). */
 const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
-  org_owner: ["members.read", "members.invite", "members.manage_roles", "members.remove"],
-  org_admin: ["members.read", "members.invite", "members.manage_roles", "members.remove"],
+  org_owner: ["members.read", "members.invite", "members.manage_roles", "members.remove", "org.update", "org.delete"],
+  org_admin: ["members.read", "members.invite", "members.manage_roles", "members.remove", "org.update"],
   finance_manager: ["members.read"],
   department_manager: ["members.read"],
   standard_employee: ["members.read"],

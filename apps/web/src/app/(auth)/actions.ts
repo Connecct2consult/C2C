@@ -22,18 +22,23 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   if (!parsed.success) return { fieldErrors: translateErrors(fieldErrors(parsed.error), await getTranslations("validation")) };
   const supabase = await createSupabaseServerClient();
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  // Where to go afterwards (e.g. back to an invitation); same-site paths only.
+  const next = safeNextPath(formData.get("next")?.toString());
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
-    options: { emailRedirectTo: `${site}/auth/callback` },
+    options: { emailRedirectTo: `${site}/auth/callback?next=${encodeURIComponent(next)}` },
   });
   // Generic message: provider errors can reveal whether an email is registered.
   if (error) return { error: (await getTranslations("auth"))("signUpFailed") };
-  if (data.session) redirect("/app"); // email confirmation disabled (e.g. local dev)
+  if (data.session) redirect(next); // email confirmation disabled (e.g. local dev)
   return { message: (await getTranslations("auth"))("checkEmail") };
 }
 
-export async function signOut(): Promise<void> {
+/** Optional `next` (same-site only) sends the person back there after they log in again,
+ *  e.g. switching accounts on an invitation page. */
+export async function signOut(formData?: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
-  redirect("/login");
+  const next = formData?.get("next")?.toString();
+  redirect(next ? `/login?next=${encodeURIComponent(safeNextPath(next))}` : "/login");
 }
