@@ -256,3 +256,19 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Staff get no tenant rows through RLS. `GET /v1/platform/orgs` returns organisation metadata only.
   - Every staff listing and every grant or revoke is audited.
   - Time-limited support access to customer content (`platform.support_access`) is a later, separately audited feature.
+
+## D-27 — Two-factor sign-in (MFA) policy
+- **Status:** Proposed. MASTER_ARCHITECTURE says "MFA required for platform roles and org owners"; this
+  softens the owner part, so it needs the founder's OK.
+- **Decision:**
+  - Only authenticator-app codes (TOTP). No SMS: it costs money per message and is the weakest factor.
+  - Once a person switches it on, every session must pass the code step. The API enforces this itself
+    (`403 mfa_required`), so a stolen password alone opens nothing, even when calling the API directly.
+  - C2C staff tools (`/v1/platform/*`) always need a two-factor session.
+  - Organisation owners are **reminded** on their overview page, and **deleting an organisation needs a
+    two-factor session**. They are not forced at sign-up, so creating a first organisation stays simple.
+  - Turning it off needs a current code.
+- **Alternative:** force owners to set it up before they can use their organisation at all. One line in
+  the API if the founder prefers it.
+- **Before production:** check that app-code MFA is included in the chosen Supabase plan, and add
+  recovery (a second factor or recovery codes, plus an operator procedure for a lost phone).

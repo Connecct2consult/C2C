@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from c2c_api.core import audit
-from c2c_api.core.deps import Actor, get_actor
+from c2c_api.core.deps import Actor, get_actor, require_mfa
 from c2c_api.core.errors import Forbidden
 
 router = APIRouter(prefix="/v1/platform", tags=["platform"])
@@ -26,6 +26,7 @@ class OrgDirectoryEntry(BaseModel):
 
 @router.get("/orgs", response_model=list[OrgDirectoryEntry])
 async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryEntry]:
+    require_mfa(actor)  # every C2C staff tool needs two-factor sign-in (D-27)
     try:
         rows = (await actor.session.execute(text("SELECT * FROM c2c.platform_org_directory()"))).mappings().all()
     except DBAPIError as exc:

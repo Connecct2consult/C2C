@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
+import Link from "next/link";
 import { ApiError, api } from "@/lib/api";
+import type { Me } from "@/lib/types";
 import { uiPermissions } from "@/lib/navigation";
 import { DeleteForm } from "./delete-form";
 import { RenameForm } from "./rename-form";
@@ -25,6 +27,7 @@ async function Settings({ params }: { params: PageProps<"/app/orgs/[orgId]/setti
   const perms = uiPermissions(org.role);
   if (!perms.has("org.update")) notFound(); // hide the page; the API refuses changes anyway
   const t = await getTranslations("settings");
+  const me = perms.has("org.delete") ? await api<Me>("/v1/me") : null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -51,7 +54,17 @@ async function Settings({ params }: { params: PageProps<"/app/orgs/[orgId]/setti
             {t("dangerTitle")}
           </h2>
           <p className="mb-4 max-w-2xl text-sm text-text-muted">{t("dangerBody")}</p>
-          <DeleteForm orgId={org.id} name={org.name} />
+          {me?.mfa_verified ? (
+            <DeleteForm orgId={org.id} name={org.name} />
+          ) : (
+            // The API refuses deletion without a two-factor session (403 mfa_required).
+            <p role="note" className="text-sm">
+              {t("mfaNeeded")}{" "}
+              <Link href="/app/security" className="text-accent">
+                {t("mfaLink")}
+              </Link>
+            </p>
+          )}
         </section>
       ) : null}
     </div>

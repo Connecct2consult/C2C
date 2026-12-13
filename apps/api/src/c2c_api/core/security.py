@@ -20,6 +20,17 @@ class AuthenticatedUser:
     email: str
     claims: dict
 
+    @property
+    def aal(self) -> str:
+        """Supabase "authenticator assurance level": aal1 = password only, aal2 = password plus a
+        verified second factor in this session."""
+        value = self.claims.get("aal")
+        return value if value in ("aal1", "aal2") else "aal1"
+
+    @property
+    def mfa_verified(self) -> bool:
+        return self.aal == "aal2"
+
 
 @lru_cache
 def _jwks_client(url: str) -> jwt.PyJWKClient:

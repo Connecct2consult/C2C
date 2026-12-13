@@ -39,6 +39,9 @@ async function Sidebar() {
         <span className="truncate text-text-muted" title={me.email}>
           {me.email}
         </span>
+        <Link href="/app/security" className="text-text-muted hover:text-text">
+          {t("navSecurity")}
+        </Link>
         <form action={signOut}>
           <button type="submit" className="text-start text-text-muted hover:text-text">
             {c("logOut")}

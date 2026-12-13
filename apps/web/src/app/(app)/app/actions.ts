@@ -57,6 +57,7 @@ export async function deleteOrg(orgId: string, orgName: string, _prev: FormState
   try {
     await api(`/v1/orgs/${orgId}`, { method: "DELETE", body: JSON.stringify({ confirm_name: confirmName }) });
   } catch (e) {
+    if (e instanceof ApiError && e.code === "mfa_required") return { error: (await getTranslations("settings"))("mfaNeeded") };
     return { error: await apiMessage(e) };
   }
   revalidatePath("/app", "layout");

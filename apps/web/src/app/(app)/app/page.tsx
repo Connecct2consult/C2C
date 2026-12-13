@@ -20,6 +20,14 @@ async function Overview() {
         <h1 className="text-2xl font-semibold">{me.display_name ? t("welcomeName", { name: me.display_name }) : t("welcome")}</h1>
         <p className="text-text-muted">{t("signedInAs", { email: me.email })}</p>
       </section>
+      {!me.mfa_verified && (me.platform_role || me.memberships.some((m) => m.role === "org_owner")) ? (
+        <section role="note" className="rounded-lg border border-accent/50 bg-surface p-4 text-sm">
+          <p className="font-medium">{t("mfaPrompt")}</p>
+          <Link href="/app/security" className="mt-1 inline-block text-accent">
+            {t("mfaPromptLink")}
+          </Link>
+        </section>
+      ) : null}
       {me.memberships.length > 0 ? (
         <section aria-labelledby="orgs">
           <h2 id="orgs" className="mb-3 text-lg font-medium">

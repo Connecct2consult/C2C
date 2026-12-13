@@ -1,5 +1,14 @@
 export type Membership = { org_id: string; org_name: string; org_slug: string; role: string };
-export type Me = { id: string; email: string; display_name: string | null; locale: string; memberships: Membership[] };
+export type Me = {
+  id: string;
+  email: string;
+  display_name: string | null;
+  locale: string;
+  memberships: Membership[];
+  platform_role: string | null;
+  /** This session passed two-factor sign-in. */
+  mfa_verified: boolean;
+};
 export type Member = { id: string; user_id: string; email: string; display_name: string | null; role: string; status: string };
 export type Invite = { id: string; email: string; role: string; expires_at: string; accept_url: string | null; delivery: string };
 

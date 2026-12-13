@@ -50,9 +50,10 @@ def make_token(
     iss: str = f"{TEST_SUPABASE_URL}/auth/v1",
     exp_offset: int = 3600,
     include_email: bool = True,
+    aal: str = "aal1",
 ) -> str:
     user_id = user_id or uuid.uuid4()
-    claims: dict = {"sub": str(user_id), "aud": aud, "iss": iss, "exp": int(time.time()) + exp_offset}
+    claims: dict = {"sub": str(user_id), "aud": aud, "iss": iss, "exp": int(time.time()) + exp_offset, "aal": aal}
     if include_email:
         claims["email"] = email or f"user-{user_id.hex[:8]}@example.com"
     return jwt.encode(claims, secret, algorithm="HS256")
@@ -61,14 +62,19 @@ def make_token(
 class TestUser:
     __test__ = False  # not a pytest test class
 
-    def __init__(self, label: str) -> None:
+    def __init__(self, label: str, *, aal: str = "aal1") -> None:
         self.id = uuid.uuid4()
         self.email = f"{label}-{self.id.hex[:6]}@example.com"
-        self.token = make_token(self.id, self.email)
+        self.token = make_token(self.id, self.email, aal=aal)
 
     @property
     def headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.token}"}
+
+    @property
+    def mfa_headers(self) -> dict[str, str]:
+        """Same person, in a session that passed two-factor sign-in (aal2)."""
+        return {"Authorization": f"Bearer {make_token(self.id, self.email, aal='aal2')}"}
 
 
 def _run_sql(dsn: str, sql: str) -> None:

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { logIn, logOut, newPerson, register } from "./helpers";
+import { enableMfa, logIn, logOut, newPerson, register } from "./helpers";
 
 test("signed-out visitors are sent to login and returned afterwards", async ({ page }) => {
   await page.goto("/app");
@@ -88,6 +88,13 @@ test("owner renames and deletes an organisation", async ({ page }) => {
   await page.getByLabel("Organization name").fill("Lifecycle Renamed Co");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Organization renamed")).toBeVisible();
+
+  // Deleting needs two-factor sign-in: the page says so instead of offering the button.
+  await expect(page.getByRole("button", { name: "Delete organization" })).toHaveCount(0);
+  await expect(page.getByText(/needs two-factor sign-in/)).toBeVisible();
+  const settingsUrl = page.url();
+  await enableMfa(page);
+  await page.goto(settingsUrl);
 
   const confirm = page.getByLabel("Type Lifecycle Renamed Co to confirm");
   await confirm.fill("not the name");

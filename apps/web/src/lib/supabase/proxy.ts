@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
+import { needsMfaStep } from "@/lib/mfa";
 
-/** Refreshes the Supabase session cookie and returns whether a user is signed in. */
+/** Refreshes the Supabase session cookie; says whether a user is signed in and whether they still
+ *  have to enter their two-factor code. */
 export async function refreshSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const env = publicEnv();
@@ -18,5 +20,6 @@ export async function refreshSession(request: NextRequest) {
   });
   // getUser() validates the token with Supabase Auth (getSession() alone would trust the cookie).
   const { data } = await supabase.auth.getUser();
-  return { response, signedIn: data.user !== null };
+  const signedIn = data.user !== null;
+  return { response, signedIn, needsMfa: signedIn && (await needsMfaStep(supabase)) };
 }

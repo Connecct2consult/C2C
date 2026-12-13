@@ -39,6 +39,7 @@ These run with owner rights so policies don't recurse. Each checks the caller's 
 - `org_has_members`, `is_new_org_of_current_user`, `shares_org_with(user)`: policy helpers.
 - `accept_invitation(token_hash)`: validates and consumes an invitation atomically.
 - `has_platform_permission(perm)`: staff permission check.
+- `current_user_has_mfa()` (migration 0003): whether the *signed-in* person has a verified two-factor factor in Supabase's `auth.mfa_factors`. Takes no user id, so it cannot be used to probe other accounts; returns false where Supabase's auth schema is absent.
 - `platform_org_directory()`: organisation **metadata** only (id, name, slug, dates, member count), for staff holding `platform.orgs.read`. Customer content is never returned.
 
 ## Migration rules

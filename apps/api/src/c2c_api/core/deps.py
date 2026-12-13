@@ -5,11 +5,11 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from fastapi import Depends, Request
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
-from c2c_api.core.errors import Forbidden, NotFound
+from c2c_api.core.errors import Forbidden, MfaRequired, NotFound
 from c2c_api.core.security import AuthenticatedUser, get_current_user
 from c2c_api.db.models import Organization, OrganizationMember, Permission, Role, RolePermission
 
@@ -41,7 +41,18 @@ async def get_actor(
 
     await ratelimit.check(ratelimit.GLOBAL, str(user.id))
     await set_user_context(session, user.id)
+    # Someone who switched on two-factor sign-in must not be usable with a password alone
+    # (e.g. a stolen password): refuse sessions that have not passed the second step.
+    if not user.mfa_verified and (await session.execute(text("SELECT c2c.current_user_has_mfa()"))).scalar():
+        raise MfaRequired("Enter the code from your authenticator app to continue.")
     return Actor(user=user, session=session, request=request)
+
+
+def require_mfa(actor: Actor) -> None:
+    """For high-risk actions (deleting an organisation, C2C staff tools): the session itself must
+    have passed two-factor sign-in, whether or not the person has set it up yet."""
+    if not actor.user.mfa_verified:
+        raise MfaRequired("Two-factor sign-in is required for this action.")
 
 
 @dataclass(slots=True)

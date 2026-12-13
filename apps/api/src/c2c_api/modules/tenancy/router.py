@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from c2c_api.core import audit
 from c2c_api.core.config import get_settings
 from c2c_api.core.db import set_org_context
-from c2c_api.core.deps import Actor, OrgContext, get_actor, load_permissions, require
+from c2c_api.core.deps import Actor, OrgContext, get_actor, load_permissions, require, require_mfa
 from c2c_api.core.errors import AppError, Conflict, Forbidden, NotFound
 from c2c_api.core.permissions import OWNER_ROLE
 from c2c_api.core.ratelimit import INVITE_ACCEPT, INVITE_CREATE, ORG_CREATE, rate_limit
@@ -198,7 +198,9 @@ async def rename_org(body: OrgUpdate, ctx: OrgContext = Depends(require("org.upd
 @router.delete("/orgs/{org_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_org(body: OrgDelete, ctx: OrgContext = Depends(require("org.delete"))) -> None:
     """Soft delete: the organisation and all its data become inaccessible to every member at once.
-    Rows are kept (recovery and legal retention); restoring is an operator task, not an API call."""
+    Rows are kept (recovery and legal retention); restoring is an operator task, not an API call.
+    Needs a two-factor session (D-27)."""
+    require_mfa(ctx.actor)
     org = (await ctx.session.execute(select(Organization).where(Organization.id == ctx.org_id))).scalar_one()
     if body.confirm_name.strip() != org.name:
         raise AppError("Type the organization name exactly to confirm", code="confirmation_mismatch")

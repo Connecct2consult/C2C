@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { FormState } from "@/components/forms";
+import { mfaStepPath, needsMfaStep, normaliseCode } from "@/lib/mfa";
 import { safeNextPath } from "@/lib/routes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { credentialsSchema, fieldErrors, translateErrors } from "./schemas";
@@ -14,7 +15,23 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // One generic message: do not reveal whether the email exists.
   if (error) return { error: (await getTranslations("auth"))("badCredentials") };
-  redirect(safeNextPath(formData.get("next")?.toString()));
+  const next = safeNextPath(formData.get("next")?.toString());
+  redirect((await needsMfaStep(supabase)) ? mfaStepPath(next) : next);
+}
+
+/** Second step of logging in for people who switched on two-factor sign-in. */
+export async function verifyMfaLogin(_prev: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations("mfa");
+  const code = normaliseCode(formData.get("code"));
+  if (!code) return { fieldErrors: { code: t("codeFormat") } };
+  const supabase = await createSupabaseServerClient();
+  const next = safeNextPath(formData.get("next")?.toString());
+  const { data } = await supabase.auth.mfa.listFactors();
+  const factor = data?.totp[0];
+  if (!factor) redirect(next); // nothing to verify
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) return { error: t("badCode") };
+  redirect(next);
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {

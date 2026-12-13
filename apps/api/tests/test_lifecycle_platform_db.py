@@ -65,11 +65,13 @@ async def test_delete_requires_confirmation_and_permission(client) -> None:  # t
     await _invite_and_join(client, owner, org["id"], admin, "org_admin")
 
     r = await client.request(
-        "DELETE", f"/v1/orgs/{org['id']}", json={"confirm_name": "Delete Me Ltd"}, headers=admin.headers
+        "DELETE", f"/v1/orgs/{org['id']}", json={"confirm_name": "Delete Me Ltd"}, headers=admin.mfa_headers
     )
     assert r.status_code == 403  # org_admin lacks org.delete
 
-    r = await client.request("DELETE", f"/v1/orgs/{org['id']}", json={"confirm_name": "wrong"}, headers=owner.headers)
+    r = await client.request(
+        "DELETE", f"/v1/orgs/{org['id']}", json={"confirm_name": "wrong"}, headers=owner.mfa_headers
+    )
     assert r.status_code == 400
     assert r.json()["error"]["code"] == "confirmation_mismatch"
 
@@ -80,7 +82,7 @@ async def test_deleted_org_disappears_for_every_member(client, admin_conn) -> No
     await _invite_and_join(client, owner, org["id"], emp, "standard_employee")
 
     r = await client.request(
-        "DELETE", f"/v1/orgs/{org['id']}", json={"confirm_name": "Gone Ltd"}, headers=owner.headers
+        "DELETE", f"/v1/orgs/{org['id']}", json={"confirm_name": "Gone Ltd"}, headers=owner.mfa_headers
     )
     assert r.status_code == 204, r.text
 
@@ -135,7 +137,7 @@ async def test_cli_grant_gives_metadata_directory_but_no_tenant_data(client, dat
     assert me["platform_role"] == "internal_employee"
     assert "platform.financials.read" not in me["platform_permissions"]
 
-    r = await client.get("/v1/platform/orgs", headers=staff.headers)
+    r = await client.get("/v1/platform/orgs", headers=staff.mfa_headers)
     assert r.status_code == 200, r.text
     entry = next(e for e in r.json() if e["id"] == org["id"])
     assert set(entry) == {"id", "name", "slug", "created_at", "deleted_at", "member_count"}
@@ -154,4 +156,4 @@ async def test_cli_grant_gives_metadata_directory_but_no_tenant_data(client, dat
     assert actions[:2] == ["platform.role_granted", "platform.orgs.listed"]
 
     assert "Revoked" in await cli.revoke(staff.email)
-    assert (await client.get("/v1/platform/orgs", headers=staff.headers)).status_code == 403
+    assert (await client.get("/v1/platform/orgs", headers=staff.mfa_headers)).status_code == 403

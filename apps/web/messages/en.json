@@ -66,7 +66,10 @@
     "creating": "Creating…",
     "createOrg": "Create organization",
     "loadingWorkspace": "Loading your workspace…",
-    "navSettings": "Settings"
+    "navSettings": "Settings",
+    "navSecurity": "Security",
+    "mfaPrompt": "You look after an organisation's data. Protect your account with two-factor sign-in.",
+    "mfaPromptLink": "Set it up now"
   },
   "members": {
     "title": "Members",
@@ -109,6 +112,36 @@
     "confirmLabel": "Type {name} to confirm",
     "deleteButton": "Delete organization",
     "deleting": "Deleting…",
-    "confirmMismatch": "The name you typed does not match."
+    "confirmMismatch": "The name you typed does not match.",
+    "mfaNeeded": "Deleting an organization needs two-factor sign-in. Set it up first, then come back.",
+    "mfaLink": "Go to Security"
+  },
+  "mfa": {
+    "pageTitle": "Security",
+    "title": "Two-factor sign-in",
+    "intro": "When this is on, logging in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator or Google Authenticator). Someone who learns your password still cannot get in.",
+    "statusOn": "Two-factor sign-in is on.",
+    "statusOff": "Two-factor sign-in is off.",
+    "setUp": "Set up two-factor sign-in",
+    "enrolFailed": "Could not start the set-up. Please try again.",
+    "scanStep": "Open your authenticator app and scan this QR code.",
+    "qrAlt": "QR code to add Connect2Consult to your authenticator app",
+    "manualKey": "Can't scan it? Type this key into the app instead:",
+    "manualKeyLabel": "Set-up key",
+    "enterStep": "Enter the 6-digit code the app now shows for Connect2Consult.",
+    "codeLabel": "6-digit code",
+    "codeFormat": "Enter the 6 digits from your app.",
+    "badCode": "That code did not work. Codes change every 30 seconds: try the newest one, and check your phone's clock is set automatically.",
+    "confirm": "Turn on",
+    "enabled": "Two-factor sign-in is now on. You will be asked for a code each time you log in.",
+    "turnOffTitle": "Turn off two-factor sign-in",
+    "turnOffHint": "Enter a current code from your app to confirm.",
+    "turnOff": "Turn off",
+    "disabled": "Two-factor sign-in is now off.",
+    "disableFailed": "Could not turn it off. Please try again.",
+    "verifyTitle": "Enter your code",
+    "verifyHint": "Open your authenticator app and enter the 6-digit code for Connect2Consult.",
+    "verify": "Continue",
+    "notYou": "Signed in as {email}. Not you?"
   }
 }

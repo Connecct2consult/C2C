@@ -40,6 +40,15 @@ Implemented and tested:
 - **Local seed script** refuses to run unless `ENVIRONMENT=development` and every URL is on this machine. The
   Supabase admin key lives only in the git-ignored root `.env`, and only that script reads it.
 
-Pending (tracked in MASTER_BACKLOG): MFA enrolment UI, a strict nonce-based CSP
+- **Two-factor sign-in (D-27):**
+  - Authenticator-app codes (TOTP) through Supabase Auth; the Security page sets it up and turns it off
+    (turning off needs a current code).
+  - Once on, the API refuses any session that has not passed the code step (`403 mfa_required`). It asks
+    the database through `c2c.current_user_has_mfa()`, which answers only for the signed-in person; the API
+    role cannot read Supabase's factor table.
+  - Staff tools and deleting an organisation always need a two-factor session.
+  - Not yet: recovery codes or a second factor for a lost phone (operator procedure needed first).
+
+Pending (tracked in MASTER_BACKLOG): MFA recovery codes, a strict nonce-based CSP
 (scripts currently allow `'unsafe-inline'`), time-limited support access, dependency scanning. Full gitleaks scanning
 runs in CI only.

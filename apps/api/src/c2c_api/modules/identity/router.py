@@ -24,6 +24,7 @@ class MeOut(BaseModel):
     memberships: list[MembershipOut]
     platform_role: str | None = None
     platform_permissions: list[str] = []
+    mfa_verified: bool = False  # this session passed two-factor sign-in (aal2)
 
 
 async def ensure_user(actor: Actor) -> None:
@@ -66,6 +67,7 @@ async def me(actor: Actor = Depends(get_actor)) -> MeOut:
     return MeOut(
         platform_role=platform[1] if platform else None,
         platform_permissions=platform_perms,
+        mfa_verified=actor.user.mfa_verified,
         id=str(user.id),
         email=user.email,
         display_name=user.display_name,

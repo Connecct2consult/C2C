@@ -27,6 +27,12 @@ class Forbidden(AppError):
     code = "forbidden"
 
 
+class MfaRequired(Forbidden):
+    """The web app answers this by asking for the authenticator code (or to set one up)."""
+
+    code = "mfa_required"
+
+
 class NotFound(AppError):
     """Also used for 'not a member of this organisation' so org existence is not disclosed."""
 

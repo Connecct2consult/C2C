@@ -11,11 +11,11 @@
 
 | Category | Detail |
 |---|---|
-| **Implemented and tested** | API core (config, logging, errors, JWT verification, tenant-scoped sessions, permission guards, audit, security headers, Redis rate limiting); organisation settings screen (rename, delete); local sample-data generator; identity (`/v1/me` incl. platform role); organisations (create, rename, soft delete), members and invitations; platform staff roles (operator CLI) and metadata-only staff directory; PostgreSQL schema with RLS and 9 seeded roles; web helpers, security headers, i18n and formatting |
+| **Implemented and tested** | API core (config, logging, errors, JWT verification, tenant-scoped sessions, permission guards, audit, security headers, Redis rate limiting, two-factor enforcement); two-factor sign-in screens (Security page, code step at login); organisation settings screen (rename, delete); local sample-data generator; identity (`/v1/me` incl. platform role); organisations (create, rename, soft delete), members and invitations; platform staff roles (operator CLI) and metadata-only staff directory; PostgreSQL schema with RLS and 9 seeded roles; web helpers, security headers, i18n and formatting |
 | **Verified end-to-end (2026-12-12, local Supabase)** | Sign-up and login (UI and Supabase API, ES256 tokens via JWKS); tampered token rejected; protected pages redirect to login and back; org creation; invite created, refused for the wrong signed-in user, accepted by the invitee; invitee sees members read-only; logout; Supabase REST can't reach app tables |
 | **Written, never run** | GitHub Actions CI (no GitHub repo yet) |
 | **Simulated** | Nothing |
-| **Pending in Phase 1** | MFA enrolment UI, founder/admin web screens, OpenAPI → TypeScript client, strict CSP, an in-app 404 page, and clearing Next.js 16.5 development-only "instant navigation" validation warnings (no user impact; build passes) |
+| **Pending in Phase 1** | MFA recovery codes, founder/admin web screens, OpenAPI → TypeScript client, strict CSP, an in-app 404 page, and clearing Next.js 16.5 development-only "instant navigation" validation warnings (no user impact; build passes) |
 
 ## 2. Phase tracker
 
@@ -34,20 +34,20 @@
 |---|---|---|---|
 | 1 | Starts locally from a fresh clone with the README | ✅ Done locally | Full stack ran 2026-12-12: Supabase + Redis + API (`/health/ready` ok) + web. Not yet tried from a fresh clone on another machine |
 | 2 | `/health` reports DB/Redis connectivity | 🟡 Partial | DB check implemented and tested; Redis check comes with the worker (M2) |
-| 3 | Register, verify, log in/out; MFA can be enabled | 🟡 Partial | Register, log in, log out verified in the browser against local Supabase (email confirmation off locally). MFA UI pending |
+| 3 | Register, verify, log in/out; MFA can be enabled | ✅ Verified locally | Register, log in, log out and two-factor sign-in (switch on, code at login, switch off) tested in the browser against local Supabase. Email confirmation is off locally |
 | 4 | Create an org; invite a second user who joins with a role | ✅ API tested + verified in browser | `test_invitation_flow_and_single_use`, `test_register_create_org_and_list` |
 | 5 | Cross-tenant isolation (API 404 + SQL RLS zero rows) | ✅ Tested | `test_customer_a_cannot_access_customer_b_via_api`, `test_rls_blocks_cross_tenant_reads_in_sql`, `test_rls_blocks_self_insertion_into_foreign_org` |
 | 6 | Permission checks enforced | ✅ Tested | `test_viewer_cannot_invite_or_manage`, `test_admin_cannot_escalate_to_owner`, `test_last_owner_cannot_leave_or_be_demoted` |
 | 7 | Auth events and role changes audited | 🟡 Partial | Org, invitation, role and membership events tested (`test_audit_trail_written_and_append_only`). Sign-in events live in Supabase's own log, not yet mirrored |
 | 8 | CI green | ⏳ Not run | Workflow written; no GitHub repository yet |
 
-Test totals: **50 API tests, 36 web unit tests and 4 Playwright browser tests, all passing** (2026-12-12). See TESTING.md.
+Test totals: **57 API tests, 39 web unit tests and 7 Playwright browser tests, all passing** (2026-12-13). See TESTING.md.
 
 ## 4. Part 23 MVP checklist
 
 | # | Criterion | Status |
 |---|---|---|
-| 2 | Users can register and authenticate | ✅ Verified locally (MFA pending) |
+| 2 | Users can register and authenticate | ✅ Verified locally, including two-factor sign-in |
 | 3 | Organisations can be created | ✅ API tested |
 | 4 | Multi-tenancy works | ✅ API + RLS tested |
 | 5 | Role permissions work | ✅ Tested for Phase 1 permissions |
