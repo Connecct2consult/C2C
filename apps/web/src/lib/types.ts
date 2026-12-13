@@ -6,6 +6,7 @@ export type Me = {
   locale: string;
   memberships: Membership[];
   platform_role: string | null;
+  platform_permissions: string[];
   /** This session passed two-factor sign-in. */
   mfa_verified: boolean;
 };

@@ -49,6 +49,11 @@ Implemented and tested:
   - Staff tools and deleting an organisation always need a two-factor session.
   - Not yet: recovery codes or a second factor for a lost phone (operator procedure needed first).
 
+- **Staff screens** (`/app/platform`): only for people holding a staff role, which only the operator command
+  can give. Staff see client organisation metadata (name, short name, member count, dates, status) and a
+  staff-only activity log (`c2c.platform_audit_log()`: platform events only, no client activity, no IP
+  addresses). Both need a two-factor session, and opening either is recorded.
+
 Pending (tracked in MASTER_BACKLOG): MFA recovery codes, a strict nonce-based CSP
 (scripts currently allow `'unsafe-inline'`), time-limited support access, dependency scanning. Full gitleaks scanning
 runs in CI only.

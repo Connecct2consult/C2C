@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { freshCode } from "./totp";
@@ -49,4 +50,29 @@ export function publicEnv(): Record<string, string> {
       .filter((l) => l.includes("=") && !l.startsWith("#"))
       .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
   );
+}
+
+function readEnvFile(path: string): Record<string, string> {
+  return Object.fromEntries(
+    readFileSync(path, "utf-8")
+      .split(/\r?\n/)
+      .filter((l) => l.includes("=") && !l.startsWith("#"))
+      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+  );
+}
+
+/** Gives (or with role=null removes) a C2C staff role through the operator command, the only way
+ *  it can be done. Refuses anything but a database on this machine. */
+export function setStaffRole(email: string, role: string | null): void {
+  const env = readEnvFile(join(__dirname, "..", "..", "..", ".env"));
+  const url = env.MIGRATION_DATABASE_URL ?? "";
+  if (!/@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url)) throw new Error("staff roles are only set on a local database in tests");
+  const args = role
+    ? ["run", "python", "-m", "c2c_api.cli", "grant-platform-role", "--email", email, "--role", role]
+    : ["run", "python", "-m", "c2c_api.cli", "revoke-platform-role", "--email", email];
+  execFileSync("uv", args, {
+    cwd: join(__dirname, "..", "..", "api"),
+    env: { ...process.env, MIGRATION_DATABASE_URL: url, UV_LINK_MODE: "copy" },
+    stdio: "pipe",
+  });
 }

@@ -11,6 +11,8 @@ test("two-factor sign-in: switch on, required at every login, refused without th
   page,
   request,
 }) => {
+  // Up to three waits for a new 30-second code: allow more than the default 60 s.
+  test.setTimeout(180_000);
   const p = newPerson("mfa");
   await page.goto("/register");
   await register(page, p);

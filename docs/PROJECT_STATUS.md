@@ -11,11 +11,11 @@
 
 | Category | Detail |
 |---|---|
-| **Implemented and tested** | API core (config, logging, errors, JWT verification, tenant-scoped sessions, permission guards, audit, security headers, Redis rate limiting, two-factor enforcement); two-factor sign-in screens (Security page, code step at login); organisation settings screen (rename, delete); local sample-data generator; identity (`/v1/me` incl. platform role); organisations (create, rename, soft delete), members and invitations; platform staff roles (operator CLI) and metadata-only staff directory; PostgreSQL schema with RLS and 9 seeded roles; web helpers, security headers, i18n and formatting |
+| **Implemented and tested** | API core (config, logging, errors, JWT verification, tenant-scoped sessions, permission guards, audit, security headers, Redis rate limiting, two-factor enforcement); two-factor sign-in screens (Security page, code step at login); C2C staff screens (staff home, client organisations, staff activity log); organisation settings screen (rename, delete); local sample-data generator; identity (`/v1/me` incl. platform role); organisations (create, rename, soft delete), members and invitations; platform staff roles (operator CLI) and metadata-only staff directory; PostgreSQL schema with RLS and 9 seeded roles; web helpers, security headers, i18n and formatting |
 | **Verified end-to-end (2026-12-12, local Supabase)** | Sign-up and login (UI and Supabase API, ES256 tokens via JWKS); tampered token rejected; protected pages redirect to login and back; org creation; invite created, refused for the wrong signed-in user, accepted by the invitee; invitee sees members read-only; logout; Supabase REST can't reach app tables |
 | **Written, never run** | GitHub Actions CI (no GitHub repo yet) |
 | **Simulated** | Nothing |
-| **Pending in Phase 1** | MFA recovery codes, founder/admin web screens, OpenAPI → TypeScript client, strict CSP, an in-app 404 page, and clearing Next.js 16.5 development-only "instant navigation" validation warnings (no user impact; build passes) |
+| **Pending in Phase 1** | MFA recovery codes, OpenAPI → TypeScript client, strict CSP, an in-app 404 page, and clearing Next.js 16.5 development-only "instant navigation" validation warnings (no user impact; build passes) |
 
 ## 2. Phase tracker
 
@@ -41,7 +41,7 @@
 | 7 | Auth events and role changes audited | 🟡 Partial | Org, invitation, role and membership events tested (`test_audit_trail_written_and_append_only`). Sign-in events live in Supabase's own log, not yet mirrored |
 | 8 | CI green | ⏳ Not run | Workflow written; no GitHub repository yet |
 
-Test totals: **57 API tests, 39 web unit tests and 7 Playwright browser tests, all passing** (2026-12-13). See TESTING.md.
+Test totals: **58 API tests, 41 web unit tests and 8 Playwright browser tests, all passing** (2026-12-13). See TESTING.md.
 
 ## 4. Part 23 MVP checklist
 

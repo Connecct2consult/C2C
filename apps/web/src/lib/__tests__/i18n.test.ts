@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import { textDirection } from "../../i18n/config";
-import { formatDate, formatMoney, formatNumber } from "../format";
+import { formatDate, formatDateTime, formatMoney, formatNumber } from "../format";
 import { ORG_ROLES } from "../types";
 
 describe("textDirection", () => {
@@ -23,11 +23,26 @@ describe("formatting", () => {
   it("formats numbers and dates per locale", () => {
     expect(formatNumber(1234.5, "en")).toBe("1,234.5");
     expect(formatDate("2026-12-12T23:30:00Z", "en")).toBe("Dec 12, 2026");
+    expect(formatDateTime("2026-12-12T23:30:00Z", "en")).toMatch(/^Dec 12, 2026,? 11:30\sPM$/);
   });
 });
 
 describe("messages", () => {
   it("has a label for every organisation role", () => {
     for (const key of ORG_ROLES) expect(en.roles).toHaveProperty(key);
+  });
+});
+
+describe("message keys", () => {
+  it("contain no dots (next-intl would read them as nesting and never find them)", () => {
+    const bad: string[] = [];
+    const walk = (o: Record<string, unknown>, path: string) => {
+      for (const [k, v] of Object.entries(o)) {
+        if (k.includes(".")) bad.push(`${path}${k}`);
+        if (v && typeof v === "object") walk(v as Record<string, unknown>, `${path}${k}/`);
+      }
+    };
+    walk(en as Record<string, unknown>, "");
+    expect(bad).toEqual([]);
   });
 });

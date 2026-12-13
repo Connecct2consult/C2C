@@ -69,7 +69,11 @@
     "navSettings": "Settings",
     "navSecurity": "Security",
     "mfaPrompt": "You look after an organisation's data. Protect your account with two-factor sign-in.",
-    "mfaPromptLink": "Set it up now"
+    "mfaPromptLink": "Set it up now",
+    "staffNav": "C2C staff",
+    "navStaffHome": "Staff home",
+    "navStaffOrgs": "Client organizations",
+    "navStaffAudit": "Staff activity"
   },
   "members": {
     "title": "Members",
@@ -97,7 +101,10 @@
     "finance_manager": "Finance Manager",
     "department_manager": "Department Manager",
     "standard_employee": "Standard Employee",
-    "read_only_viewer": "Read-only Viewer"
+    "read_only_viewer": "Read-only Viewer",
+    "platform_owner": "Platform Owner",
+    "platform_admin": "Platform Administrator",
+    "internal_employee": "Internal Employee"
   },
   "settings": {
     "title": "Organization settings",
@@ -143,5 +150,46 @@
     "verifyHint": "Open your authenticator app and enter the 6-digit code for Connect2Consult.",
     "verify": "Continue",
     "notYou": "Signed in as {email}. Not you?"
+  },
+  "staff": {
+    "homeTitle": "C2C staff",
+    "loading": "Loading…",
+    "yourRole": "Your staff role: {role}",
+    "rule": "Staff see information about client organizations (name, size, dates), never their business data. Seeing a client's own content will need a separate, time-limited and recorded support request (not built yet).",
+    "canTitle": "What your role can do",
+    "mfaNeeded": "Staff tools need two-factor sign-in. Set it up, then come back.",
+    "mfaLink": "Go to Security",
+    "orgsTitle": "Client organizations",
+    "orgsEmpty": "No organizations yet.",
+    "colName": "Name",
+    "colSlug": "Short name",
+    "colMembers": "Members",
+    "colCreated": "Created",
+    "colStatus": "Status",
+    "active": "Active",
+    "deleted": "Deleted {date}",
+    "orgsNote": "Every time this list is opened, it is recorded in the staff activity log.",
+    "auditTitle": "Staff activity",
+    "auditEmpty": "No staff activity yet.",
+    "auditNote": "Staff-level events only: role changes and use of staff tools. Client activity is never shown here.",
+    "colWhen": "When",
+    "colWho": "Who",
+    "colWhat": "What",
+    "colDetail": "Details",
+    "operator": "Operator (command line)",
+    "act_platform_role_granted": "Staff role given",
+    "act_platform_role_revoked": "Staff role removed",
+    "act_platform_orgs_listed": "Opened client list",
+    "act_platform_audit_viewed": "Opened staff activity",
+    "detailRole": "{email} → {role}",
+    "detailCount": "{count} shown",
+    "perm_platform_orgs_read": "See the list of client organizations (no business data)",
+    "perm_platform_users_manage": "Manage staff accounts",
+    "perm_platform_agents_manage": "Manage AI employees, models and prompts",
+    "perm_platform_config_manage": "Manage plans, credits and feature switches",
+    "perm_platform_audit_read": "Read the staff activity and security log",
+    "perm_platform_support_access": "Ask for time-limited, recorded access to help a client",
+    "perm_platform_financials_read": "See C2C's own company financials",
+    "notBuilt": "(screen not built yet)"
   }
 }

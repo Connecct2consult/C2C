@@ -157,3 +157,39 @@ async def test_cli_grant_gives_metadata_directory_but_no_tenant_data(client, dat
 
     assert "Revoked" in await cli.revoke(staff.email)
     assert (await client.get("/v1/platform/orgs", headers=staff.mfa_headers)).status_code == 403
+
+
+async def test_staff_activity_log_shows_staff_events_only(client, database, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    customer, admin, employee = TestUser("log-cust"), TestUser("log-admin"), TestUser("log-emp")
+    org = await _create_org(client, customer, "Secret Activity Ltd")
+    await client.patch(f"/v1/orgs/{org['id']}", json={"name": "Renamed Secret Ltd"}, headers=customer.headers)
+    for u in (admin, employee):
+        await client.get("/v1/me", headers=u.headers)
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", database["owner_url"])
+    await cli.grant(admin.email, "platform_admin")
+    await cli.grant(employee.email, "internal_employee")
+    try:
+        # internal employees lack platform.audit.read
+        assert (await client.get("/v1/platform/audit", headers=employee.mfa_headers)).status_code == 403
+        # and a password-only session is refused even for an admin
+        r = await client.get("/v1/platform/audit", headers=admin.headers)
+        assert r.json()["error"]["code"] == "mfa_required"
+
+        r = await client.get("/v1/platform/audit", headers=admin.mfa_headers)
+        assert r.status_code == 200, r.text
+        entries = r.json()
+        assert all(e["action"].startswith("platform.") for e in entries)
+        assert not any("org." in e["action"] for e in entries)  # no customer activity
+        assert "Renamed Secret Ltd" not in r.text and org["id"] not in r.text
+        grant = next(
+            e for e in entries if e["action"] == "platform.role_granted" and e["target_email"] == employee.email
+        )
+        assert grant["actor_email"] is None  # granted from the operator command line
+        assert set(grant) == {"id", "created_at", "action", "actor_email", "target_type", "target_email", "metadata"}
+
+        # viewing the log is itself recorded
+        again = (await client.get("/v1/platform/audit", headers=admin.mfa_headers)).json()
+        assert again[0]["action"] == "platform.audit.viewed" and again[0]["actor_email"] == admin.email
+    finally:
+        await cli.revoke(admin.email)
+        await cli.revoke(employee.email)

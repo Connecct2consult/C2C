@@ -5,7 +5,7 @@ import { LoadingText } from "@/components/loading";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 import { api } from "@/lib/api";
-import { orgNav, uiPermissions, visibleNav } from "@/lib/navigation";
+import { orgNav, platformNav, uiPermissions, visibleNav } from "@/lib/navigation";
 import type { Me } from "@/lib/types";
 import { signOut } from "../../(auth)/actions";
 
@@ -15,6 +15,20 @@ async function Sidebar() {
   const c = await getTranslations("common");
   return (
     <>
+      {me.platform_role ? (
+        <nav aria-label={t("staffNav")}>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">{t("staffNav")}</p>
+          <ul className="flex flex-col">
+            {visibleNav(platformNav(), new Set(me.platform_permissions)).map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="block rounded-md px-2 py-1.5 text-sm hover:bg-surface-muted">
+                  {t(item.label)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       <nav aria-label={t("orgsNav")} className="flex flex-col gap-4">
         {me.memberships.length === 0 ? (
           <p className="text-sm text-text-muted">{t("noOrg")}</p>

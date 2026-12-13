@@ -13,3 +13,7 @@ export function formatNumber(value: number, locale = "en"): string {
 export function formatDate(value: string | Date, locale = "en", timeZone = "UTC"): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(value));
 }
+
+export function formatDateTime(value: string | Date, locale = "en", timeZone = "UTC"): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(value));
+}

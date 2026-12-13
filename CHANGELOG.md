@@ -2,6 +2,8 @@
 
 ## Unreleased — Phase 1 Foundation (in progress)
 ### Added since the first commit
+- C2C staff screens: staff home (role and what it allows), client organisation list, staff activity
+  log (new `GET /v1/platform/audit`). Metadata only; two-factor required; every opening recorded.
 - Two-factor sign-in with an authenticator app: Security page, code step at login, API refuses
   password-only sessions once it is on; staff tools and organisation deletion need it (D-27).
 - Rate limiting per user in Redis (429 + Retry-After, fail-open, readiness check); Redis in CI.

@@ -1,5 +1,9 @@
 /** `label` is a message key under "app" (messages/<locale>.json). */
-export type NavItem = { label: "navOverview" | "navMembers" | "navSettings"; href: string; requires?: string };
+export type NavItem = {
+  label: "navOverview" | "navMembers" | "navSettings" | "navStaffHome" | "navStaffOrgs" | "navStaffAudit";
+  href: string;
+  requires?: string;
+};
 
 /** Only screens that actually exist are listed (spec Part 4.3: no decorative navigation).
  *  Later phases add Command Center, Tasks, Approvals, Knowledge, Billing, etc. */
@@ -8,6 +12,15 @@ export function orgNav(orgId: string): NavItem[] {
     { label: "navOverview", href: "/app" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, requires: "members.read" },
     { label: "navSettings", href: `/app/orgs/${orgId}/settings`, requires: "org.update" },
+  ];
+}
+
+/** C2C staff area. Shown only to people holding a platform role; the API checks every request. */
+export function platformNav(): NavItem[] {
+  return [
+    { label: "navStaffHome", href: "/app/platform" },
+    { label: "navStaffOrgs", href: "/app/platform/orgs", requires: "platform.orgs.read" },
+    { label: "navStaffAudit", href: "/app/platform/audit", requires: "platform.audit.read" },
   ];
 }
 

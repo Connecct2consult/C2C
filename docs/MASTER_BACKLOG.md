@@ -46,6 +46,7 @@
 | E1-16 | Synthetic seed-data generator | P1 | — | Done — `pnpm seed:local` (real sign-up + API paths, local-only guard) |
 | E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, DATABASE_SCHEMA, CHANGELOG done; architecture kept in MASTER_ARCHITECTURE |
 | E1-18 | Two-factor sign-in (MFA): set up / code at login / turn off; API enforcement (D-27) | P0 | — | Done + tested (authenticator app only); recovery codes pending; D-27 accepted (owners reminded, not forced) |
+| E1-19 | C2C staff screens: staff home, client organisation list, staff activity log (metadata only, two-factor required) | P0 | — | Done + tested; founder executive dashboards wait for real data sources (E9-2) |
 
 ## E2 — AI walking skeleton (M2)
 

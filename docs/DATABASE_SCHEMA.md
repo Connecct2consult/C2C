@@ -40,6 +40,7 @@ These run with owner rights so policies don't recurse. Each checks the caller's 
 - `accept_invitation(token_hash)`: validates and consumes an invitation atomically.
 - `has_platform_permission(perm)`: staff permission check.
 - `current_user_has_mfa()` (migration 0003): whether the *signed-in* person has a verified two-factor factor in Supabase's `auth.mfa_factors`. Takes no user id, so it cannot be used to probe other accounts; returns false where Supabase's auth schema is absent.
+- `platform_audit_log(limit)` (migration 0004): platform-level audit events only (`org_id IS NULL`, action `platform.*`) with actor and target emails, for staff holding `platform.audit.read`. No customer activity, IPs or user agents.
 - `platform_org_directory()`: organisation **metadata** only (id, name, slug, dates, member count), for staff holding `platform.orgs.read`. Customer content is never returned.
 
 ## Migration rules
