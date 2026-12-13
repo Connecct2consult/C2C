@@ -3,7 +3,7 @@
 ## Unreleased — Phase 1 Foundation (in progress)
 ### Added since the first commit
 - Two-factor sign-in with an authenticator app: Security page, code step at login, API refuses
-  password-only sessions once it is on; staff tools and organisation deletion need it (D-27, proposed).
+  password-only sessions once it is on; staff tools and organisation deletion need it (D-27).
 - Rate limiting per user in Redis (429 + Retry-After, fail-open, readiness check); Redis in CI.
 - Organisation settings screen: rename, and delete with typed confirmation (owners only).
 - Invitation flow keeps the invitation through sign-up; the invitation page shows who is signed in and

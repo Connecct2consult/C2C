@@ -45,7 +45,7 @@
 | E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks | P0 | — | Partial — CI workflow written (never run, no remote); pre-commit hook done |
 | E1-16 | Synthetic seed-data generator | P1 | — | Done — `pnpm seed:local` (real sign-up + API paths, local-only guard) |
 | E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, DATABASE_SCHEMA, CHANGELOG done; architecture kept in MASTER_ARCHITECTURE |
-| E1-18 | Two-factor sign-in (MFA): set up / code at login / turn off; API enforcement (D-27) | P0 | — | Done + tested (authenticator app only); recovery codes pending; D-27 owner policy needs founder OK |
+| E1-18 | Two-factor sign-in (MFA): set up / code at login / turn off; API enforcement (D-27) | P0 | — | Done + tested (authenticator app only); recovery codes pending; D-27 accepted (owners reminded, not forced) |
 
 ## E2 — AI walking skeleton (M2)
 

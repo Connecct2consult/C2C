@@ -258,8 +258,8 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Time-limited support access to customer content (`platform.support_access`) is a later, separately audited feature.
 
 ## D-27 — Two-factor sign-in (MFA) policy
-- **Status:** Proposed. MASTER_ARCHITECTURE says "MFA required for platform roles and org owners"; this
-  softens the owner part, so it needs the founder's OK.
+- **Status:** Accepted by the founder on 2026-12-13 ("Keep the reminder"). This softens MASTER_ARCHITECTURE's
+  "MFA required for platform roles and org owners" for owners: reminded, and required to delete an organisation.
 - **Decision:**
   - Only authenticator-app codes (TOTP). No SMS: it costs money per message and is the weakest factor.
   - Once a person switches it on, every session must pass the code step. The API enforces this itself
