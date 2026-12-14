@@ -2,10 +2,14 @@
  * Security headers for every page (spec Part 18).
  *
  * Known gap: script-src allows 'unsafe-inline'. Next.js streams inline RSC scripts and the theme
- * script is inline. Strict nonces would force every page to render dynamically, which conflicts
- * with Partial Prerendering. To be revisited before launch (SECURITY.md).
+ * script is inline. A nonce-based policy needs every page rendered per request, and Next.js
+ * documents nonces as incompatible with Partial Prerendering / Cache Components, which this app
+ * uses (pre-built page shells). Hashes cannot cover the per-request RSC scripts either. Decision
+ * and mitigations: DECISION_LOG D-30, SECURITY.md.
  */
-export function securityHeaders(dev: boolean): { key: string; value: string }[] {
+/** `httpsSite`: the site is served over https (NEXT_PUBLIC_SITE_URL), so plain-http requests can be
+ *  upgraded. Off for local runs, including production builds tested on http://localhost. */
+export function securityHeaders(dev: boolean, httpsSite = false): { key: string; value: string }[] {
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
@@ -17,6 +21,8 @@ export function securityHeaders(dev: boolean): { key: string; value: string }[] 
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    "frame-src 'none'", // no embedded pages (revisit if a booking calendar is embedded)
+    ...(httpsSite ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
   return [
     { key: "Content-Security-Policy", value: csp },

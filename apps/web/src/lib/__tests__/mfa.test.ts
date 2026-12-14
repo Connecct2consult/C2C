@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { mfaStepPath, normaliseCode } from "@/lib/mfa";
+import { mfaStepPath, normaliseCode, normaliseRecoveryCode } from "@/lib/mfa";
+
+describe("normaliseRecoveryCode", () => {
+  it("accepts the code however it is typed", () => {
+    for (const ok of ["ABCD-EFGH-IJKL-MNOP", "abcd efgh ijkl mnop", " abcdefghijklmnop ", "AB2D-EF3H-IJ7L-MN6P"]) {
+      expect(normaliseRecoveryCode(ok)).toMatch(/^[A-Z2-7]{16}$/);
+    }
+  });
+  it("rejects wrong length or characters outside the code alphabet", () => {
+    for (const bad of ["", "ABCD-EFGH-IJKL", "ABCD-EFGH-IJKL-MNOP-Q", "ABCD-EFGH-IJKL-MN0P", "ABCD-EFGH-IJKL-MN1P", null]) {
+      expect(normaliseRecoveryCode(bad)).toBeNull();
+    }
+  });
+});
 
 describe("normaliseCode", () => {
   it("accepts 6 digits, with or without spaces", () => {

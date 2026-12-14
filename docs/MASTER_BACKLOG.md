@@ -39,14 +39,16 @@
 | E1-9 | Next.js shell: route groups, auth pages, protected layouts, navigation, breadcrumbs | P0 | — | Done; verified by hand in the browser against local Supabase |
 | E1-10 | Design tokens (light default, dark toggle), shadcn/ui setup, placeholder wordmark | P0 | Brand | Done (draft tokens, light default + dark toggle, placeholder wordmark); brand pending |
 | E1-11 | `next-intl` + RTL-ready layout + locale formatting utilities (D-18) | P1 | — | Done for one locale (next-intl, all strings in messages/en.json, lang/dir, RTL helper, money/number/date formatting); URL locale prefixes deferred to Phase 2 (D-25, needs founder OK) |
-| E1-12 | OpenAPI → generated TS client (`packages/api-client`) | P1 | — | Pending |
+| E1-12 | OpenAPI → generated TS types (`apps/web/openapi.json` → `src/lib/api-types.ts`, `pnpm api:types`) | P1 | — | Done; CI fails if either file is stale |
 | E1-13 | Rate limiting middleware (Redis) | P1 | — | Done + tested (per-user Redis limits, 429 + Retry-After, fail-open, readiness check) |
 | E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Done — pytest (incl. cross-tenant RLS), Vitest, Playwright browser tests; CI e2e job written, not yet run |
 | E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks | P0 | — | Partial — CI workflow written (never run, no remote); pre-commit hook done |
 | E1-16 | Synthetic seed-data generator | P1 | — | Done — `pnpm seed:local` (real sign-up + API paths, local-only guard) |
 | E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, DATABASE_SCHEMA, CHANGELOG done; architecture kept in MASTER_ARCHITECTURE |
-| E1-18 | Two-factor sign-in (MFA): set up / code at login / turn off; API enforcement (D-27) | P0 | — | Done + tested (authenticator app only); recovery codes pending; D-27 accepted (owners reminded, not forced) |
+| E1-18 | Two-factor sign-in (MFA): set up / code at login / turn off; API enforcement (D-27) | P0 | — | Done + tested (authenticator app only); recovery codes + operator `reset-mfa` done + tested (2026-12-14); D-27 accepted (owners reminded, not forced) |
 | E1-19 | C2C staff screens: staff home, client organisation list, staff activity log (metadata only, two-factor required) | P0 | — | Done + tested; founder executive dashboards wait for real data sources (E9-2) |
+| E1-20 | In-app "page not found" screen (keeps the sidebar; same message for no-access pages) | P2 | — | Done + tested (staff browser test) |
+| E1-21 | Strict CSP: nonce-based policy conflicts with Cache Components (D-30); other directives tightened | P1 | — | Done: D-30 accepted (keep fast pages); revisit at Phase 11 security review |
 
 ## E2 — AI walking skeleton (M2)
 
@@ -65,12 +67,12 @@
 
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
-| E3-1 | Page set: Home, About, Advisory, C2C AI, Business Solutions, Industries, Pricing, Insights, Contact, Book Consultation, Login, Register | P0 | Content | Pending |
-| E3-2 | Pricing page driven by `subscription_plans` config | P0 | — | Pending |
-| E3-3 | Contact and booking forms → `service_requests` + staff notification | P0 | — | Pending |
-| E3-4 | Privacy Policy, Terms (legal review required) | P0 | Legal | Pending |
-| E3-5 | SEO metadata, sitemap, robots, OG images | P1 | — | Pending |
-| E3-6 | Responsive + accessibility pass (Lighthouse ≥ 90) | P1 | — | Pending |
+| E3-1 | Page set: Home, About, Advisory, C2C AI, Business Solutions, Industries, Pricing, Insights, Contact, Book Consultation, Login, Register | P0 | Content | Done 2026-12-13 (draft wording; founder approval pending) |
+| E3-2 | Pricing page driven by `subscription_plans` config | P0 | — | Done 2026-12-13 from `lib/site/config.ts`; moves to `subscription_plans` with billing (E8) |
+| E3-3 | Contact and booking forms → `service_requests` + staff notification | P0 | — | Partly done 2026-12-13: forms save to `c2c.website_enquiries` (D-29) and staff see them at `/app/platform/enquiries`; email notification waits for an email provider |
+| E3-4 | Privacy Policy, Terms (legal review required) | P0 | Legal | Drafts done 2026-12-13, marked for legal review |
+| E3-5 | SEO metadata, sitemap, robots, OG images | P1 | — | Done 2026-12-13 (search engines blocked until `NEXT_PUBLIC_SITE_INDEXABLE=true` at launch) |
+| E3-6 | Responsive + accessibility pass (Lighthouse ≥ 90) | P1 | — | Partly done 2026-12-13: every page checked at phone (375 px), tablet (768 px) and desktop, light and dark, with breadcrumbs on every inner page, keyboard and labels; Lighthouse score not yet measured |
 | E3-7 | Calendar booking integration (e.g. calendar provider link) | P2 | Calendar | Pending |
 
 ## E4 — Orchestration engine (M4, Phase 4)

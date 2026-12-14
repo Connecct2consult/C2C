@@ -6,7 +6,11 @@ import { useTranslations } from "next-intl";
 export function Wordmark({ href = "/" }: { href?: string }) {
   const t = useTranslations("common");
   return (
-    <Link href={href} className="text-lg font-semibold tracking-tight text-navy" aria-label={t("homeLabel")}>
+    <Link
+      href={href}
+      className="text-[1.15rem] font-semibold tracking-[-0.02em] text-navy transition-opacity hover:opacity-80"
+      aria-label={t("homeLabel")}
+    >
       Connect<span className="text-accent">2</span>Consult
     </Link>
   );

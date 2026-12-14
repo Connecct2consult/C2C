@@ -39,6 +39,8 @@ jobs:
       - run: uv run python -m ruff format --check src tests migrations
       - run: uv run python -m mypy src
       - run: uv run python -m pytest -q
+      - name: API description (apps/web/openapi.json) is up to date
+        run: uv run python scripts/export_openapi.py ../web/openapi.json && git diff --exit-code ../web/openapi.json
 
   web:
     runs-on: ubuntu-latest
@@ -50,6 +52,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generated API types match apps/web/openapi.json
+        run: pnpm --filter web api:types && git diff --exit-code apps/web/src/lib/api-types.ts
       - run: pnpm --filter web lint
       - run: pnpm --filter web typecheck
       - run: pnpm --filter web test

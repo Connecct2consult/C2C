@@ -1,17 +1,13 @@
-export type Membership = { org_id: string; org_name: string; org_slug: string; role: string };
-export type Me = {
-  id: string;
-  email: string;
-  display_name: string | null;
-  locale: string;
-  memberships: Membership[];
-  platform_role: string | null;
-  platform_permissions: string[];
-  /** This session passed two-factor sign-in. */
-  mfa_verified: boolean;
-};
-export type Member = { id: string; user_id: string; email: string; display_name: string | null; role: string; status: string };
-export type Invite = { id: string; email: string; role: string; expires_at: string; accept_url: string | null; delivery: string };
+import type { components } from "./api-types";
+
+/** API shapes, generated from the API's own OpenAPI description (`pnpm api:types` at the repo
+ *  root regenerates `api-types.ts`; CI fails if it is out of date). Never edit them by hand. */
+export type ApiSchemas = components["schemas"];
+export type Membership = ApiSchemas["MembershipOut"];
+export type Me = ApiSchemas["MeOut"];
+export type Org = ApiSchemas["OrgOut"];
+export type Member = ApiSchemas["MemberOut"];
+export type Invite = ApiSchemas["InviteOut"];
 
 /** Organisation roles a member can hold (mirrors the backend seed; display only — the API decides).
  *  Labels live in messages/<locale>.json under "roles". */

@@ -27,16 +27,6 @@
     "nameMin": "Use at least 2 characters",
     "required": "This field is required"
   },
-  "landing": {
-    "headline": "Human expertise and AI employees, working as one back office.",
-    "lead": "Connect2Consult combines professional advisory, an AI workforce platform and business solutions.",
-    "advisoryTitle": "C2C Advisory",
-    "advisoryBody": "Finance, FP&A, consulting and investment advisory.",
-    "aiTitle": "C2C AI",
-    "aiBody": "Specialised AI employees with human approval controls.",
-    "solutionsTitle": "C2C Business Solutions",
-    "solutionsBody": "Formation, banking and payments, delivered with licensed partners."
-  },
   "auth": {
     "loginTitle": "Log in",
     "registerTitle": "Create your account",
@@ -73,7 +63,10 @@
     "staffNav": "C2C staff",
     "navStaffHome": "Staff home",
     "navStaffOrgs": "Client organizations",
-    "navStaffAudit": "Staff activity"
+    "navStaffAudit": "Staff activity",
+    "notFoundTitle": "This page could not be found.",
+    "notFoundBody": "It may have been moved or deleted, or it is not open to your account.",
+    "notFoundBack": "Back to your overview"
   },
   "members": {
     "title": "Members",
@@ -149,7 +142,29 @@
     "verifyTitle": "Enter your code",
     "verifyHint": "Open your authenticator app and enter the 6-digit code for Connect2Consult.",
     "verify": "Continue",
-    "notYou": "Signed in as {email}. Not you?"
+    "notYou": "Signed in as {email}. Not you?",
+    "lostPhone": "Lost your phone? Use a recovery code",
+    "recoverHint": "Enter one of the recovery codes you saved when you set up two-factor sign-in. This switches two-factor sign-in off, so you can log in and set it up again on your new phone.",
+    "recoveryCodeLabel": "Recovery code",
+    "recoveryCodeFormat": "Enter the code as written, for example ABCD-EFGH-IJKL-MNOP.",
+    "badRecoveryCode": "That recovery code is not valid or was already used.",
+    "recoverButton": "Use recovery code",
+    "recoverTooMany": "Too many attempts. Please wait 15 minutes and try again.",
+    "recoverUnavailable":"We could not complete this right now. Please try again in a few minutes.",
+    "noCodesHelp": "Lost your recovery codes too? Contact C2C support. After checking it is really you, they can switch two-factor sign-in off for you.",
+    "recovered": "You used a recovery code, so two-factor sign-in is now off. Please set it up again on your new phone.",
+    "codesTitle": "Recovery codes",
+    "codesIntro": "If you lose your phone, a recovery code lets you back in. Each code works once. Keep them somewhere safe, such as a password manager or a printed copy, not on the same phone.",
+    "codesRemaining": "{count, plural, =0 {You have no unused recovery codes.} one {You have 1 unused recovery code left.} other {You have # unused recovery codes left.}}",
+    "codesNone": "Create your recovery codes now, so a lost phone cannot lock you out.",
+    "codesCreate": "Create recovery codes",
+    "codesReplace": "Create new codes (the old ones stop working)",
+    "codesShownOnce": "Save these codes now. For your safety they will not be shown again.",
+    "codesListLabel": "Your recovery codes",
+    "codesCopy": "Copy all",
+    "codesCopied": "Copied",
+    "codesDownload": "Download as a text file",
+    "codesFailed": "Could not create recovery codes. Please try again."
   },
   "staff": {
     "homeTitle": "C2C staff",
@@ -190,6 +205,1015 @@
     "perm_platform_audit_read": "Read the staff activity and security log",
     "perm_platform_support_access": "Ask for time-limited, recorded access to help a client",
     "perm_platform_financials_read": "See C2C's own company financials",
-    "notBuilt": "(screen not built yet)"
+    "notBuilt": "(screen not built yet)",
+    "perm_platform_enquiries_read": "Read contact and consultation requests from the website",
+    "act_platform_enquiries_listed": "Opened website requests",
+    "enquiriesTitle": "Website requests",
+    "enquiriesNote": "Contact messages and consultation requests sent through the public website, newest first. Opening this list is recorded in the staff activity log.",
+    "enquiriesEmpty": "No requests yet.",
+    "kind_contact": "Message",
+    "kind_consultation": "Consultation",
+    "colType": "Type",
+    "colFrom": "From",
+    "colTopic": "Topic",
+    "colMessage": "Message",
+    "preferred": "Preferred: {times}",
+    "timezone": "Time zone: {tz}"
+  },
+  "site": {
+    "notice": "Preview build. Wording is a draft awaiting the founder’s approval; details marked “to be confirmed” are placeholders.",
+    "skip": "Skip to main content",
+    "nav": {
+      "label": "Main",
+      "services": "Services",
+      "servicesIntro": "One partner for finance, operations and growth.",
+      "advisory": "Advisory",
+      "advisoryDesc": "Finance, FP&A, consulting and investment advisory",
+      "ai": "C2C AI",
+      "aiDesc": "A workforce of specialised AI employees",
+      "solutions": "Business Solutions",
+      "solutionsDesc": "Company formation, banking and payments",
+      "industries": "Industries",
+      "pricing": "Pricing",
+      "insights": "Insights",
+      "about": "About",
+      "contact": "Contact",
+      "book": "Book a consultation",
+      "bookShort": "Book a call",
+      "logIn": "Log in",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "toggleTheme": "Switch between light and dark mode"
+    },
+    "footer": {
+      "tagline": "AI-native business consulting, financial management and operations technology.",
+      "services": "Services",
+      "company": "Company",
+      "account": "Account",
+      "legal": "Legal",
+      "createAccount": "Create account",
+      "contactLine": "Office address, email and phone: to be confirmed",
+      "rights": "© Connect2Consult. Legal entity name to be confirmed.",
+      "disclaimer": "Regulated services (such as tax, legal, audit and company formation) are delivered by appropriately licensed partner firms. Nothing on this website is legal, tax or investment advice.",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "backToTop": "Back to top"
+    },
+    "cta": {
+      "eyebrow": "Start with a conversation",
+      "title": "Let’s look at your business together.",
+      "body": "Book a consultation and we’ll recommend the right mix of advisory, AI employees and business solutions — with no obligation.",
+      "primary": "Book a consultation",
+      "secondary": "Contact us"
+    },
+    "common": {
+      "learnMore": "Learn more",
+      "explore": "Explore",
+      "illustration": "Illustration only. Not real data.",
+      "comingSoon": "Coming soon",
+      "draft": "Draft",
+      "toBeConfirmed": "To be confirmed",
+      "onThisPage": "On this page",
+      "faq": "Frequently asked questions",
+      "included": "Included"
+    },
+    "visual": {
+      "commandCenter": "Command Center",
+      "live": "Live",
+      "task": "Task",
+      "taskTitle": "Prepare monthly management accounts",
+      "assigned": "Assigned to Finance AI · FP&A AI",
+      "stepReconcile": "Bank and card feeds reconciled",
+      "stepReconcileBy": "Finance AI",
+      "stepVariance": "Variance commentary drafted",
+      "stepVarianceBy": "FP&A AI",
+      "stepReview": "Reviewed by your advisor",
+      "stepReviewBy": "C2C Advisory",
+      "stepApprove": "Waiting for your approval",
+      "stepApproveBy": "You",
+      "done": "Done",
+      "pending": "Pending",
+      "approve": "Approve",
+      "changes": "Request changes",
+      "approvalTitle": "Approval needed",
+      "approvalBody": "Send the March pack to the board?",
+      "agentsOnline": "AI employees",
+      "chartTitle": "Cash position",
+      "chartCaption": "Scenario view",
+      "routeFrom": "United States",
+      "routeTo": "United Arab Emirates",
+      "routeStepEntity": "Entity",
+      "routeStepBank": "Banking",
+      "routeStepPay": "Payments"
+    },
+    "home": {
+      "metaTitle": "Human expertise and AI employees, working as one back office",
+      "metaDescription": "Connect2Consult combines professional advisory, a workforce of specialised AI employees and cross-border business solutions to help companies manage finances, decide faster and scale.",
+      "heroEyebrow": "Advisory · AI workforce · Business solutions",
+      "heroTitle": "The back office your business has been",
+      "heroTitleAccent": "waiting for.",
+      "heroLead": "Connect2Consult brings together experienced finance professionals and specialised AI employees, so your accounting, analysis and operations run smoothly — with you approving every decision that matters.",
+      "heroPrimary": "Book a consultation",
+      "heroSecondary": "Explore C2C AI",
+      "heroPoints": [
+        "Human approval on every important action",
+        "Regulated work delivered with licensed partners",
+        "Your data kept separate from every other client"
+      ],
+      "pillarsEyebrow": "What we do",
+      "pillarsTitle": "Three ways to strengthen your business — use one, or combine them.",
+      "pillarsLead": "Advisory brings expert judgement, C2C AI brings capacity, and Business Solutions removes the friction of operating across borders.",
+      "advisoryTitle": "C2C Advisory",
+      "advisoryBody": "Professional finance and consulting services, from bookkeeping and management accounts to financial models, valuations and investor reporting.",
+      "advisoryItems": [
+        "Finance and accounting",
+        "Financial planning and analysis",
+        "Business consulting",
+        "Startup and investment advisory"
+      ],
+      "aiTitle": "C2C AI",
+      "aiBody": "An AI workforce platform. Assign tasks to specialised AI employees, review their work and approve what goes out — all in one command center.",
+      "aiItems": [
+        "Specialised AI employees",
+        "Human approval workflows",
+        "Knowledge hub for your documents",
+        "Finance and analytics"
+      ],
+      "solutionsTitle": "C2C Business Solutions",
+      "solutionsBody": "Coordination for founders operating internationally: company formation in the US and UAE, business banking applications and payment setup.",
+      "solutionsItems": [
+        "US LLC and UAE company formation",
+        "Business banking applications",
+        "Stripe and Airwallex setup",
+        "Compliance coordination"
+      ],
+      "howEyebrow": "How it works",
+      "howTitle": "AI does the heavy lifting. People stay in charge.",
+      "howLead": "Every piece of work follows the same simple path, so you always know what is happening and nothing important happens without you.",
+      "howSteps": [
+        {
+          "title": "Tell us what you need",
+          "body": "Book a consultation, or assign a task in the C2C platform in plain language."
+        },
+        {
+          "title": "AI employees prepare the work",
+          "body": "Specialised AI employees gather information, run the analysis and draft the output."
+        },
+        {
+          "title": "Experts review where it matters",
+          "body": "Our advisors check judgement-heavy work such as forecasts, valuations and reports."
+        },
+        {
+          "title": "You approve the result",
+          "body": "Anything that leaves your business or changes your records waits for your sign-off."
+        }
+      ],
+      "workforceEyebrow": "The AI workforce",
+      "workforceTitle": "Specialists, not a single chatbot.",
+      "workforceLead": "Each AI employee has a defined role, its own tools and clear limits on what it may do. They are being introduced in stages.",
+      "workforceCta": "Meet the AI workforce",
+      "principlesEyebrow": "Our principles",
+      "principlesTitle": "Built for trust from the first line of code.",
+      "principles": [
+        {
+          "title": "You stay in control",
+          "body": "Approval policies decide which actions need a human sign-off. Nothing important happens silently."
+        },
+        {
+          "title": "Your data stays yours",
+          "body": "Each client’s information is kept separate from every other client’s, enforced in the database itself."
+        },
+        {
+          "title": "Licensed where it counts",
+          "body": "Regulated services are delivered with appropriately licensed partner firms, never improvised."
+        },
+        {
+          "title": "Transparent pricing",
+          "body": "Clear monthly plans and usage credits you can see — no surprises on your invoice."
+        }
+      ],
+      "industriesEyebrow": "Who we work with",
+      "industriesTitle": "Made for growing companies with ambitious plans.",
+      "industriesCta": "See industries",
+      "pricingEyebrow": "Pricing",
+      "pricingTitle": "Simple plans for the C2C AI platform.",
+      "pricingLead": "Advisory and business solutions are scoped and quoted after a consultation.",
+      "pricingCta": "Compare plans"
+    },
+    "employees": [
+      {
+        "key": "executive",
+        "name": "Executive AI",
+        "role": "Understands your request, splits it into tasks, coordinates the team and prepares the management summary.",
+        "stage": "First release"
+      },
+      {
+        "key": "finance",
+        "name": "Finance AI",
+        "role": "Analyses transactions, helps with reconciliations, payables and receivables, and prepares financial statements.",
+        "stage": "First release"
+      },
+      {
+        "key": "fpa",
+        "name": "FP&A AI",
+        "role": "Builds budgets and forecasts, explains variances and models scenarios for better decisions.",
+        "stage": "First release"
+      },
+      {
+        "key": "analyst",
+        "name": "Business Analyst AI",
+        "role": "Researches markets and competitors, evaluates processes and turns data into recommendations.",
+        "stage": "First release"
+      },
+      {
+        "key": "marketing",
+        "name": "Marketing AI",
+        "role": "Plans campaigns, drafts content, supports SEO and reviews marketing performance.",
+        "stage": "First release"
+      },
+      {
+        "key": "sales",
+        "name": "Sales AI",
+        "role": "Researches and qualifies leads, analyses your pipeline and prepares proposals and follow-ups.",
+        "stage": "Coming next"
+      },
+      {
+        "key": "operations",
+        "name": "Operations AI",
+        "role": "Writes standard operating procedures, tracks projects and finds ways to streamline workflows.",
+        "stage": "Coming next"
+      },
+      {
+        "key": "communication",
+        "name": "Communication AI",
+        "role": "Drafts emails, summarises meetings, extracts action items and prepares follow-ups.",
+        "stage": "Coming next"
+      }
+    ],
+    "advisory": {
+      "metaTitle": "Advisory: finance, FP&A, consulting and investment",
+      "metaDescription": "Bookkeeping, management accounts, financial modelling, forecasting, valuations, business strategy and fundraising support from C2C Advisory.",
+      "eyebrow": "C2C Advisory",
+      "title": "Financial clarity and sound advice, from people who have done it before.",
+      "lead": "Our advisors work as an extension of your team — keeping your books in order, building the models behind your decisions and helping you prepare for growth and investment.",
+      "primary": "Book a consultation",
+      "secondary": "See how we work",
+      "areasEyebrow": "Areas of expertise",
+      "areasTitle": "Four practices, one complete view of your business.",
+      "areas": [
+        {
+          "key": "finance",
+          "title": "Finance and accounting",
+          "body": "Reliable books and clear reporting every month.",
+          "items": [
+            "Bookkeeping",
+            "Accounts payable and receivable",
+            "Reconciliation",
+            "Financial statements",
+            "Management accounts",
+            "Cash flow management",
+            "Budgeting and forecasting",
+            "Payroll administration and coordination",
+            "Financial controls",
+            "Tax preparation coordination"
+          ]
+        },
+        {
+          "key": "fpa",
+          "title": "Financial planning and analysis",
+          "body": "Models and forecasts that stand up to scrutiny.",
+          "items": [
+            "Financial modelling",
+            "Three-statement financial models",
+            "Budgeting and forecasting",
+            "Scenario and sensitivity analysis",
+            "Business valuation",
+            "Investment evaluation",
+            "Capital expenditure analysis",
+            "Unit economics",
+            "Investor reporting",
+            "Strategic financial planning"
+          ]
+        },
+        {
+          "key": "consulting",
+          "title": "Business consulting",
+          "body": "Practical strategy, grounded in your numbers.",
+          "items": [
+            "Business strategy",
+            "Business plans",
+            "Market research",
+            "Operational restructuring",
+            "Cost optimisation",
+            "Process improvement",
+            "Performance management",
+            "KPI development",
+            "Management reporting"
+          ]
+        },
+        {
+          "key": "startup",
+          "title": "Startup and investment advisory",
+          "body": "Preparation for the moments that shape a company.",
+          "items": [
+            "Startup planning",
+            "Fundraising preparation",
+            "Investor presentations",
+            "Financial due diligence support",
+            "Business valuation",
+            "Capital strategy",
+            "Expansion feasibility"
+          ]
+        }
+      ],
+      "processEyebrow": "How we work",
+      "processTitle": "A clear engagement, from first call to ongoing support.",
+      "process": [
+        {
+          "title": "Discovery call",
+          "body": "We learn about your business, your goals and what is holding you back."
+        },
+        {
+          "title": "Proposal and scope",
+          "body": "You receive a written scope, timeline and fixed or monthly fee before any work starts."
+        },
+        {
+          "title": "Delivery",
+          "body": "Our advisors, supported by C2C AI employees, deliver the work and keep you updated."
+        },
+        {
+          "title": "Review and iterate",
+          "body": "We walk you through the results and refine them until they serve your decisions."
+        }
+      ],
+      "aiEyebrow": "Advisory, accelerated",
+      "aiTitle": "Our advisors work alongside the C2C AI workforce.",
+      "aiBody": "Routine preparation — reconciliations, first drafts, data gathering — is handled by AI employees, so your advisor’s time goes into judgement, review and advice.",
+      "aiCta": "Discover C2C AI",
+      "faq": [
+        {
+          "q": "Do you replace our accountant?",
+          "a": "Not necessarily. We can run your finance function end to end, or support your existing accountant with management reporting, modelling and analysis."
+        },
+        {
+          "q": "Are you a licensed accounting or tax firm?",
+          "a": "Regulated work such as statutory audit, tax filing and legal advice is delivered with appropriately licensed partner firms. We coordinate it so you deal with one team."
+        },
+        {
+          "q": "How is advisory work priced?",
+          "a": "After the discovery call we propose either a fixed project fee or a monthly retainer, agreed in writing before work begins."
+        }
+      ]
+    },
+    "ai": {
+      "metaTitle": "C2C AI: your AI workforce platform",
+      "metaDescription": "Assign work to specialised AI employees for finance, analysis, marketing and operations, approve what matters and keep everything in one command center.",
+      "eyebrow": "C2C AI",
+      "title": "A team of AI employees that works the way your business does.",
+      "lead": "Describe what you need in plain language. C2C plans the work, assigns it to the right AI employees, shows you every step — and waits for your approval before anything important happens.",
+      "primary": "Book a demo",
+      "secondary": "View pricing",
+      "featuresEyebrow": "The command center",
+      "featuresTitle": "Everything your AI workforce does, in one place.",
+      "features": [
+        {
+          "key": "tasks",
+          "title": "Natural-language tasks",
+          "body": "Ask for a forecast, a report or a competitor review the way you would ask a colleague."
+        },
+        {
+          "key": "orchestration",
+          "title": "Coordinated specialists",
+          "body": "An Executive AI breaks the request into steps and hands each one to the right specialist."
+        },
+        {
+          "key": "progress",
+          "title": "Live progress",
+          "body": "Follow each step as it happens, with a full record of who did what and when."
+        },
+        {
+          "key": "approvals",
+          "title": "Approval workflows",
+          "body": "Decide which actions need sign-off. Sensitive actions always stay with authorised people."
+        },
+        {
+          "key": "knowledge",
+          "title": "Knowledge hub",
+          "body": "Give AI employees your policies, documents and context so their work fits your business."
+        },
+        {
+          "key": "credits",
+          "title": "Transparent usage",
+          "body": "See exactly how many credits each task used, with a full history for your records."
+        }
+      ],
+      "levelsEyebrow": "Human approval, by design",
+      "levelsTitle": "Three levels of control, set by you.",
+      "levelsLead": "Every action an AI employee can take belongs to one of three levels. The rules are enforced by the platform, not left to the AI.",
+      "levels": [
+        {
+          "name": "Autonomous",
+          "body": "Safe, internal work the AI can complete on its own.",
+          "items": [
+            "Research and analysis",
+            "Summaries and report drafts",
+            "Organising internal documents",
+            "Non-destructive calculations"
+          ]
+        },
+        {
+          "name": "Approval required",
+          "body": "Prepared by AI, released only after a person approves.",
+          "items": [
+            "External emails",
+            "Invoices",
+            "CRM updates",
+            "Changes to financial records"
+          ]
+        },
+        {
+          "name": "Restricted",
+          "body": "Never executed by AI. Always in the hands of authorised people.",
+          "items": [
+            "Bank transfers and payments",
+            "Tax and legal submissions",
+            "Payroll disbursement",
+            "Irreversible or regulated actions"
+          ]
+        }
+      ],
+      "workforceEyebrow": "The AI employees",
+      "workforceTitle": "Meet the team.",
+      "workforceLead": "The first five AI employees launch together. Sales, Operations and Communication AI follow in later releases.",
+      "securityEyebrow": "Security",
+      "securityTitle": "Serious about your data.",
+      "security": [
+        {
+          "title": "Separated by design",
+          "body": "Each organisation’s data is isolated at the database level, not just in the interface."
+        },
+        {
+          "title": "Every action recorded",
+          "body": "An audit trail captures requests, approvals and results for review at any time."
+        },
+        {
+          "title": "Two-factor sign-in",
+          "body": "Protect every account with an authenticator app code at sign-in."
+        },
+        {
+          "title": "Role-based access",
+          "body": "Owners, finance managers and team members each see only what their role allows."
+        }
+      ]
+    },
+    "solutions": {
+      "metaTitle": "Business Solutions: formation, banking and payments",
+      "metaDescription": "Coordinated US LLC and UAE company formation, business banking applications, Stripe and Airwallex setup and cross-border compliance, delivered with licensed partners.",
+      "eyebrow": "C2C Business Solutions",
+      "title": "Set up and operate across borders, without the runaround.",
+      "lead": "We coordinate the practical steps of building an international business — the company, the bank account, the payment stack — working with licensed partners at every regulated step.",
+      "primary": "Book a consultation",
+      "secondary": "Our services",
+      "servicesEyebrow": "Services",
+      "servicesTitle": "From company formation to your first payment.",
+      "services": [
+        {
+          "key": "us",
+          "title": "US LLC formation",
+          "body": "Coordination of US company formation through registered agents and licensed providers."
+        },
+        {
+          "key": "uae",
+          "title": "UAE company formation",
+          "body": "Guidance through free-zone and mainland options, coordinated with licensed setup partners."
+        },
+        {
+          "key": "banking",
+          "title": "Business banking",
+          "body": "Preparation and support for business bank account applications."
+        },
+        {
+          "key": "payments",
+          "title": "Payment processors",
+          "body": "Onboarding support for payment processors, with Stripe implementation and Airwallex integration."
+        },
+        {
+          "key": "crossborder",
+          "title": "Cross-border support",
+          "body": "Practical help operating across jurisdictions, currencies and time zones."
+        },
+        {
+          "key": "compliance",
+          "title": "Compliance coordination",
+          "body": "Keeping filings and obligations on track with the right licensed professionals."
+        }
+      ],
+      "journeyEyebrow": "Your journey",
+      "journeyTitle": "One coordinated path, step by step.",
+      "journey": [
+        {
+          "title": "Assess",
+          "body": "We review your goals, location and business model to recommend a structure."
+        },
+        {
+          "title": "Form",
+          "body": "Licensed partners register your entity while we manage the paperwork with you."
+        },
+        {
+          "title": "Bank",
+          "body": "We help you prepare a strong banking application and follow it through."
+        },
+        {
+          "title": "Get paid",
+          "body": "We set up your payment processors so you can start accepting payments."
+        }
+      ],
+      "noteTitle": "Working with licensed partners",
+      "noteBody": "Connect2Consult coordinates these services. Company registration, legal, tax and other regulated work is carried out by appropriately licensed partner firms in each jurisdiction. Approval of any bank account or payment processor rests with that provider."
+    },
+    "industries": {
+      "metaTitle": "Industries we serve",
+      "metaDescription": "How Connect2Consult supports startups, SMEs, professional services, e-commerce, cross-border businesses and investors with advisory, AI employees and business solutions.",
+      "eyebrow": "Industries",
+      "title": "Deep finance expertise, applied to the way your industry works.",
+      "lead": "Every sector has its own rhythms, metrics and pressure points. We bring the same rigour to each, adapted to what matters in yours.",
+      "items": [
+        {
+          "key": "startups",
+          "title": "Startups and scale-ups",
+          "body": "Investor-ready models, fundraising preparation and a finance function that grows with you.",
+          "needs": [
+            "Fundraising preparation",
+            "Unit economics",
+            "Investor reporting"
+          ]
+        },
+        {
+          "key": "sme",
+          "title": "Small and medium businesses",
+          "body": "Dependable books, clear management accounts and cash-flow visibility without a full in-house team.",
+          "needs": [
+            "Monthly management accounts",
+            "Cash-flow forecasting",
+            "Cost optimisation"
+          ]
+        },
+        {
+          "key": "services",
+          "title": "Professional services",
+          "body": "Project profitability, utilisation insight and smoother billing for agencies, consultancies and firms.",
+          "needs": [
+            "Project profitability",
+            "Billing and receivables",
+            "KPI dashboards"
+          ]
+        },
+        {
+          "key": "ecommerce",
+          "title": "E-commerce and digital",
+          "body": "Multi-channel revenue reconciliation, payment processor setup and margin analysis.",
+          "needs": [
+            "Payment reconciliation",
+            "Margin analysis",
+            "Stripe and Airwallex setup"
+          ]
+        },
+        {
+          "key": "crossborder",
+          "title": "International founders",
+          "body": "Company formation, banking and payments for founders building across the US and UAE.",
+          "needs": [
+            "US and UAE formation",
+            "Business banking",
+            "Compliance coordination"
+          ]
+        },
+        {
+          "key": "investors",
+          "title": "Investors and holding companies",
+          "body": "Valuations, due diligence support and consolidated reporting across portfolio companies.",
+          "needs": [
+            "Business valuation",
+            "Due diligence support",
+            "Portfolio reporting"
+          ]
+        }
+      ],
+      "notListedTitle": "Don’t see your industry?",
+      "notListedBody": "Our approach works for most businesses with financial and operational complexity. Tell us about yours.",
+      "notListedCta": "Talk to us"
+    },
+    "pricing": {
+      "metaTitle": "Pricing",
+      "metaDescription": "C2C AI platform plans: Platform at $299 per month, Foundation at $699 per month, and custom Enterprise plans. Advisory and business solutions quoted after consultation.",
+      "eyebrow": "Pricing",
+      "title": "Clear plans. No surprises.",
+      "lead": "Choose the C2C AI plan that fits your business today and move up as you grow. Advisory and business solutions are quoted separately after a consultation.",
+      "perMonth": "per month",
+      "setupFee": "plus {amount} one-time setup",
+      "noSetup": "No setup fee",
+      "custom": "Custom",
+      "customNote": "Tailored to your organisation",
+      "popular": "Most popular",
+      "draftNote": "Prices in US dollars, taken from the business plan and awaiting final confirmation. Taxes may apply.",
+      "plans": {
+        "platform": {
+          "name": "Platform",
+          "tagline": "The core C2C AI platform for growing teams.",
+          "cta": "Get started",
+          "features": [
+            "Core C2C AI platform",
+            "Core AI employees",
+            "Task management",
+            "Knowledge hub",
+            "Approval workflows",
+            "Standard integrations",
+            "Monthly AI credit allocation"
+          ]
+        },
+        "foundation": {
+          "name": "Foundation",
+          "tagline": "An expanded AI workforce with finance and analytics.",
+          "cta": "Get started",
+          "features": [
+            "Everything in Platform",
+            "Expanded AI workforce",
+            "Advanced workflows",
+            "Finance and analytics capabilities",
+            "Expanded integrations",
+            "Priority support",
+            "Higher AI credit allocation"
+          ]
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "tagline": "A dedicated AI workforce for complex organisations.",
+          "cta": "Talk to us",
+          "features": [
+            "Dedicated AI workforce",
+            "Custom workflows",
+            "Enterprise access controls",
+            "Advanced reporting",
+            "Custom integrations",
+            "Dedicated implementation",
+            "Account management"
+          ]
+        }
+      },
+      "creditsEyebrow": "AI credits",
+      "creditsTitle": "Pay for the work your AI employees actually do.",
+      "creditsBody": "Each plan includes a monthly allocation of AI credits. A simple summary costs fewer credits than a full financial model, because credits reflect the real effort involved — not a flat fee per question. You can see every credit used, task by task.",
+      "creditsPoints": [
+        "New accounts receive free introductory credits to try the platform",
+        "A full usage history for every task",
+        "Never charged twice when a step is retried"
+      ],
+      "advisoryTitle": "Advisory and Business Solutions",
+      "advisoryBody": "Professional services are scoped to your needs and quoted as a fixed project fee or monthly retainer after a consultation.",
+      "advisoryCta": "Book a consultation",
+      "faq": [
+        {
+          "q": "Can I change plans later?",
+          "a": "Yes. You can move between plans as your needs change; changes take effect from your next billing period."
+        },
+        {
+          "q": "What happens if I run out of credits?",
+          "a": "You will see your remaining balance at all times. When it runs low you can top up or move to a plan with a larger allocation."
+        },
+        {
+          "q": "Is there a free trial?",
+          "a": "New accounts receive a small number of free introductory AI credits so you can see the platform working on a real task."
+        },
+        {
+          "q": "How do payments work?",
+          "a": "Subscriptions are billed monthly by card through a secure payment provider. Enterprise plans can be invoiced."
+        }
+      ]
+    },
+    "insights": {
+      "metaTitle": "Insights",
+      "metaDescription": "Articles and guides on finance, FP&A, AI in operations and building international businesses, from the Connect2Consult team.",
+      "eyebrow": "Insights",
+      "title": "Ideas for running a sharper business.",
+      "lead": "Practical thinking on finance, planning, AI in operations and building across borders.",
+      "emptyTitle": "Our first articles are being written.",
+      "emptyBody": "We are preparing practical guides on the topics below. In the meantime, our team is happy to answer your questions directly.",
+      "emptyCta": "Ask our team",
+      "topicsTitle": "Topics we will cover",
+      "topics": [
+        {
+          "title": "Finance foundations",
+          "body": "Month-end close, management accounts and controls that scale."
+        },
+        {
+          "title": "Planning and forecasting",
+          "body": "Budgets, scenarios and the metrics investors look for."
+        },
+        {
+          "title": "AI in operations",
+          "body": "Where AI employees help, where people must decide, and how to stay in control."
+        },
+        {
+          "title": "Going international",
+          "body": "Entities, banking and payments for founders in the US and UAE."
+        }
+      ]
+    },
+    "about": {
+      "metaTitle": "About Connect2Consult",
+      "metaDescription": "Connect2Consult is an AI-native business consulting, financial management and operations technology company building an AI-powered back office for businesses.",
+      "eyebrow": "About us",
+      "title": "We are building the back office of the future — with people at its heart.",
+      "lead": "Connect2Consult is an AI-native business consulting, financial management and operations technology company. We help businesses operate, manage their finances, make decisions and scale.",
+      "missionEyebrow": "Our mission",
+      "missionTitle": "Help every business run like a well-run business.",
+      "missionBody": "Great finance and operations used to require a large team. We combine human professional expertise, specialised AI employees, intelligent automation and a network of licensed partners so that growing companies get the same quality of support as large ones.",
+      "visionEyebrow": "Our vision",
+      "visionTitle": "A global, AI-powered back-office operating system for businesses.",
+      "ingredientsTitle": "What we bring together",
+      "ingredients": [
+        "Human professional expertise",
+        "Specialised AI employees",
+        "Intelligent automation",
+        "Business intelligence",
+        "Financial analytics",
+        "Integrated business applications",
+        "Professional partner networks"
+      ],
+      "valuesEyebrow": "What we value",
+      "valuesTitle": "The principles behind our work.",
+      "values": [
+        {
+          "title": "Integrity first",
+          "body": "We are clear about what we do ourselves and what licensed partners do, and we never overstate it."
+        },
+        {
+          "title": "People decide",
+          "body": "AI prepares and accelerates. People make the decisions that matter."
+        },
+        {
+          "title": "Precision",
+          "body": "Finance leaves no room for guesswork. We check our work and show our sources."
+        },
+        {
+          "title": "Long-term partnership",
+          "body": "We succeed when our clients grow, so we build relationships, not transactions."
+        }
+      ],
+      "teamEyebrow": "Our team",
+      "teamTitle": "The people behind C2C.",
+      "teamBody": "Profiles of our founder, advisors and partner network will appear here.",
+      "teamPlaceholder": "Team member profile to be confirmed"
+    },
+    "contact": {
+      "metaTitle": "Contact us",
+      "metaDescription": "Get in touch with Connect2Consult about advisory, the C2C AI platform, business solutions or partnerships.",
+      "eyebrow": "Contact",
+      "title": "Let’s talk.",
+      "lead": "Tell us a little about what you need and the right person on our team will get back to you, usually within one business day.",
+      "formTitle": "Send us a message",
+      "detailsTitle": "Other ways to reach us",
+      "email": "Email",
+      "office": "Office",
+      "hours": "Hours",
+      "toBeConfirmed": "To be confirmed",
+      "bookTitle": "Prefer to talk it through?",
+      "bookBody": "Book a consultation and we’ll set up a call at a time that suits you.",
+      "bookCta": "Book a consultation"
+    },
+    "book": {
+      "metaTitle": "Book a consultation",
+      "metaDescription": "Book a free consultation with Connect2Consult to discuss advisory services, the C2C AI platform or business solutions.",
+      "eyebrow": "Book a consultation",
+      "title": "A conversation about your business, at a time that suits you.",
+      "lead": "Share a few details and your preferred times. We will confirm your consultation by email.",
+      "formTitle": "Request your consultation",
+      "nextTitle": "What happens next",
+      "next": [
+        {
+          "title": "We review your request",
+          "body": "A member of our team reads your details and prepares for the call."
+        },
+        {
+          "title": "We confirm a time",
+          "body": "You receive an email confirming the date, time and how to join."
+        },
+        {
+          "title": "We talk",
+          "body": "A focused conversation about your goals, and practical next steps."
+        }
+      ],
+      "assurance": "No obligation. Your details are used only to arrange and prepare for the consultation."
+    },
+    "form": {
+      "name": "Full name",
+      "email": "Work email",
+      "company": "Company",
+      "companyHint": "Optional",
+      "phone": "Phone",
+      "phoneHint": "Optional",
+      "topic": "What would you like to discuss?",
+      "topicPlaceholder": "Choose an area",
+      "topics": {
+        "advisory": "Advisory services",
+        "ai": "The C2C AI platform",
+        "solutions": "Business solutions",
+        "pricing": "Pricing and plans",
+        "partnership": "Partnerships",
+        "other": "Something else"
+      },
+      "message": "How can we help?",
+      "messageHint": "A few sentences is plenty.",
+      "preferredTimes": "Preferred days and times",
+      "preferredTimesHint": "For example: weekday mornings, or Tuesday after 2 pm",
+      "timezone": "Your time zone",
+      "timezoneHint": "For example: Dubai (GST) or New York (ET)",
+      "consent": "I agree that Connect2Consult may use these details to respond to my request, as described in the <link>Privacy Policy</link>.",
+      "honeypot": "Leave this field empty",
+      "sendMessage": "Send message",
+      "requestConsultation": "Request consultation",
+      "sending": "Sending…",
+      "required": "Required",
+      "sentTitle": "Thank you — your message has been received.",
+      "sentBody": "We will reply to {email}, usually within one business day.",
+      "bookedTitle": "Thank you — your request has been received.",
+      "bookedBody": "We will email {email} to confirm a time for your consultation.",
+      "sendAnother": "Send another message",
+      "errorGeneric": "Your message could not be sent. Please try again in a moment.",
+      "errorRateLimited": "Too many requests in a short time. Please try again later.",
+      "errorFields": "Please check the highlighted fields.",
+      "validation": {
+        "name": "Please enter your name",
+        "email": "Please enter a valid email address",
+        "topic": "Please choose an area",
+        "message": "Please write at least 10 characters",
+        "consent": "Please confirm you agree",
+        "tooLong": "This is too long"
+      },
+      "backHome": "Back to the homepage"
+    },
+    "legal": {
+      "draftTitle": "Draft for legal review",
+      "draftBody": "This page is a working draft. It must be reviewed by a qualified lawyer and completed with the legal entity name, registered address and governing law before the website goes live.",
+      "updated": "Last updated: to be confirmed",
+      "contents": "Contents"
+    },
+    "privacy": {
+      "metaTitle": "Privacy Policy",
+      "metaDescription": "How Connect2Consult collects, uses and protects personal information.",
+      "title": "Privacy Policy",
+      "lead": "How we collect, use and protect your personal information.",
+      "sections": [
+        {
+          "id": "who",
+          "title": "Who we are",
+          "body": [
+            "Connect2Consult (“C2C”, “we”, “us”) provides business advisory services, the C2C AI platform and business solutions. The legal entity responsible for your data and its registered address are to be confirmed."
+          ]
+        },
+        {
+          "id": "collect",
+          "title": "Information we collect",
+          "body": [
+            "Information you give us, such as your name, email address, company, phone number and the content of messages and consultation requests.",
+            "Account information when you register for the C2C platform, such as your login email and security settings.",
+            "Technical information needed to run the website securely, such as basic server logs."
+          ]
+        },
+        {
+          "id": "use",
+          "title": "How we use it",
+          "body": [
+            "To respond to your enquiries and arrange consultations.",
+            "To provide, secure and improve the C2C platform and our services.",
+            "To meet our legal and regulatory obligations."
+          ]
+        },
+        {
+          "id": "share",
+          "title": "Who we share it with",
+          "body": [
+            "Service providers who host and operate our systems on our behalf, under contract.",
+            "Licensed partner firms, only when needed to deliver a service you have asked for and with your knowledge.",
+            "We do not sell your personal information."
+          ]
+        },
+        {
+          "id": "ai",
+          "title": "AI processing",
+          "body": [
+            "Within the C2C platform, your organisation’s data may be processed by AI models to complete the tasks you request. Your data is kept separate from other clients’ data. Details of the AI providers used will be listed here before launch."
+          ]
+        },
+        {
+          "id": "retention",
+          "title": "How long we keep it",
+          "body": [
+            "We keep personal information only as long as needed for the purposes above or as required by law. Specific retention periods are to be confirmed."
+          ]
+        },
+        {
+          "id": "rights",
+          "title": "Your rights",
+          "body": [
+            "Depending on where you live, you may have the right to access, correct, delete or restrict the use of your personal information, and to object to certain processing. Contact us to exercise these rights."
+          ]
+        },
+        {
+          "id": "contact",
+          "title": "Contact",
+          "body": [
+            "Questions about this policy can be sent to our privacy contact. The contact address is to be confirmed."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "metaTitle": "Terms of Service",
+      "metaDescription": "The terms that apply to the Connect2Consult website, the C2C AI platform and our services.",
+      "title": "Terms of Service",
+      "lead": "The terms that apply when you use our website, the C2C AI platform and our services.",
+      "sections": [
+        {
+          "id": "about",
+          "title": "About these terms",
+          "body": [
+            "These terms apply to your use of the Connect2Consult website and the C2C AI platform. Separate written agreements apply to advisory and business-solutions engagements."
+          ]
+        },
+        {
+          "id": "services",
+          "title": "Our services",
+          "body": [
+            "C2C provides business advisory services, an AI workforce platform and the coordination of business solutions. Regulated services, including legal, tax, audit and company formation, are performed by appropriately licensed partner firms under their own terms."
+          ]
+        },
+        {
+          "id": "accounts",
+          "title": "Your account",
+          "body": [
+            "You are responsible for keeping your login details secure and for activity under your account. We strongly recommend switching on two-factor sign-in."
+          ]
+        },
+        {
+          "id": "ai",
+          "title": "AI-generated work",
+          "body": [
+            "AI employees prepare work to assist you. Outputs may contain errors and should be reviewed before you rely on them. Actions that require approval are not carried out until an authorised person approves them, and restricted actions such as payments are never executed by AI."
+          ]
+        },
+        {
+          "id": "fees",
+          "title": "Fees and credits",
+          "body": [
+            "Subscription fees, setup fees and AI credits are as shown on the pricing page or in your order. Fees are billed in advance and are non-refundable except where required by law."
+          ]
+        },
+        {
+          "id": "acceptable",
+          "title": "Acceptable use",
+          "body": [
+            "You must not misuse the platform, attempt to access other clients’ data, or use it for unlawful purposes."
+          ]
+        },
+        {
+          "id": "liability",
+          "title": "Liability",
+          "body": [
+            "Limitations of liability, warranties and indemnities are to be drafted by our legal advisers."
+          ]
+        },
+        {
+          "id": "law",
+          "title": "Governing law",
+          "body": [
+            "The governing law and jurisdiction are to be confirmed."
+          ]
+        }
+      ]
+    },
+    "notFound": {
+      "metaTitle": "Page not found",
+      "code": "404",
+      "title": "This page could not be found.",
+      "body": "The link may be broken, or the page may have moved.",
+      "home": "Go to the homepage",
+      "contact": "Contact us"
+    },
+    "authPanel": {
+      "eyebrow": "C2C platform",
+      "title": "Your AI workforce and advisors, in one secure place.",
+      "points": [
+        "Assign tasks to specialised AI employees",
+        "Approve important actions before they happen",
+        "Two-factor sign-in and role-based access"
+      ],
+      "back": "Back to website"
+    },
+    "breadcrumb": {
+      "label": "Breadcrumb",
+      "home": "Home",
+      "services": "Services"
+    }
   }
 }

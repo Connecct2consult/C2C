@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-12 |
+| **Last updated** | 2026-12-13 |
 | **Current phase** | **Phase 1 — Foundation (M1): in progress.** Backend core done and tested; web shell built; local Supabase blocked by Docker |
 | **Blocking** | Nothing. Docker, local Supabase (Postgres 17, Auth) and Redis run since 2026-12-12 |
 | **Project folder** | `D:\AI-Lab\c2c` (git on `main`; first commit `5bfdf7a`, not pushed — no GitHub repo yet) |
@@ -15,7 +15,7 @@
 | **Verified end-to-end (2026-12-12, local Supabase)** | Sign-up and login (UI and Supabase API, ES256 tokens via JWKS); tampered token rejected; protected pages redirect to login and back; org creation; invite created, refused for the wrong signed-in user, accepted by the invitee; invitee sees members read-only; logout; Supabase REST can't reach app tables |
 | **Written, never run** | GitHub Actions CI (no GitHub repo yet) |
 | **Simulated** | Nothing |
-| **Pending in Phase 1** | MFA recovery codes, OpenAPI → TypeScript client, strict CSP, an in-app 404 page, and clearing Next.js 16.5 development-only "instant navigation" validation warnings (no user impact; build passes) |
+| **Pending in Phase 1** | Engineering items done 2026-12-14: two-factor recovery codes and operator reset, in-app 404 page, API types generated from OpenAPI (checked in CI), tighter CSP, dev-only "instant navigation" warnings silenced. CSP decision D-30 accepted (keep fast pages). Still open: a GitHub repository (E0-4), the first CI run |
 
 ## 2. Phase tracker
 
@@ -25,7 +25,7 @@
 | — | Environment & repo | M0 | 🟡 Partial | Done: location, git init, pnpm, uv. Blocked: Docker/WSL2 virtualization. Done: git identity. Pending: GitHub repo |
 | 1 | Foundation | M1 | 🔄 In progress | See §3 |
 | 4a/6a | AI walking skeleton | M2 | ⏳ Pending | Needs AI budget decision (D-09) |
-| 2 | Website | M3 | ⏳ Pending | Needs brand assets + copy |
+| 2 | Website | M3 | 🟡 Built, ready for founder review | 12 public pages, sign-in pages restyled, contact and booking forms saved to the database, staff screen for requests. Draft wording and placeholders until the founder supplies logo, copy, contact details and legal review. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and MASTER_BACKLOG E3 |
 | 3–11 | Remaining phases | M4–M13 | ⏳ Pending | — |
 
 ## 3. Phase 1 acceptance criteria (EXECUTION_PLAN M1)

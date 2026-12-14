@@ -36,6 +36,10 @@ Decisions are never edited silently. To change one, add a new entry that superse
 | D-24 | No `user_sessions` table: Supabase Auth owns sessions | Accepted (engineering, 2026-12-12) | Engineering |
 | D-25 | i18n: single English locale now; URL locale prefixes arrive with the Phase 2 website | Proposed (refines D-18) | Founder |
 | D-26 | Platform roles granted only by an operator CLI; staff see org metadata, never tenant content | Accepted (engineering, 2026-12-12) | Engineering |
+| D-27 | Two-factor sign-in: authenticator app; enforced once on; owners reminded; recovery codes | Accepted (2026-12-13) | Founder |
+| D-28 | Cloud-first, free-tier platform plan (GitHub, Supabase, Cloudflare, Render, Upstash, Resend, Sentry); see CLOUD_PLATFORM_PLAN.md | Proposed (refines D-13) | Founder |
+| D-29 | Website requests go to their own `website_enquiries` table, not `service_requests` | Accepted (engineering, 2026-12-13) | Engineering |
+| D-30 | Keep fast pre-built pages; scripts keep `'unsafe-inline'` CSP until launch review | Accepted (2026-12-14) | Founder |
 
 ---
 
@@ -270,5 +274,53 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Turning it off needs a current code.
 - **Alternative:** force owners to set it up before they can use their organisation at all. One line in
   the API if the founder prefers it.
-- **Before production:** check that app-code MFA is included in the chosen Supabase plan, and add
-  recovery (a second factor or recovery codes, plus an operator procedure for a lost phone).
+- **Before production:** both done on 2026-12-14.
+  - App-code MFA is included free on every Supabase plan.
+  - Recovery codes and the operator `reset-mfa` procedure are in place (SECURITY.md).
+
+## D-28 — Cloud-first platform on free tiers
+- **Date:** 2026-12-13 · **Status:** Proposed (refines D-13)
+- **Context:** The founder asked that nothing (code, files, database, backend, CRM, AI agents, website) depend on the laptop, using free plans and open-source tools until the project earns income.
+- **Proposal:** The staged plan in [CLOUD_PLATFORM_PLAN.md](CLOUD_PLATFORM_PLAN.md). In short:
+  - **Code:** a private GitHub repository.
+  - **Database, auth and storage:** a Supabase cloud project for development.
+  - **Web:** Cloudflare, with Vercel Pro as the fallback, because Vercel Hobby is non-commercial only.
+  - **API:** Render's free plan; the worker runs in-process until launch.
+  - **Queue and rate limits:** Upstash Redis.
+  - **Email, errors and uptime:** Resend, Sentry and UptimeRobot.
+  - **AI:** the Gemini free tier with synthetic data only, plus one capped paid provider.
+  - **Payments:** Stripe in test mode.
+  - **Founder's own CRM:** HubSpot free.
+  - **Paid upgrades:** only at launch, with each one approved.
+- **Open points:**
+  - Next.js 16 on Cloudflare (OpenNext adapter) needs a compatibility test.
+  - Running the worker in-process needs a small code change.
+  - The Supabase free plan has no backups, so a nightly backup job via GitHub Actions is proposed.
+
+## D-29 — Website requests in their own table
+- **Date:** 2026-12-13 · **Status:** Accepted (engineering)
+- **Context:** The contact and consultation forms are sent by visitors who have no account and no organisation. `service_requests` (planned) belongs to a client organisation and is protected per organisation.
+- **Decision:** A separate table, `c2c.website_enquiries`, with no organisation link.
+  - Visitors can only add a request, through one locked-down database function. That function caps each email at 5 requests an hour, and the API adds a per-address limit too.
+  - The app's database role cannot read the table directly. Staff read it through a second function that checks the new permission `platform.enquiries.read` (C2C owners, admins and internal employees) and a two-factor session. Each read is recorded in the audit log.
+  - Forms are plain HTML: they work without JavaScript, and a hidden "honeypot" field turns away simple spam bots.
+- **Later:** when a request becomes a client, staff create the organisation and its `service_requests` from it. An email alert to staff waits for an email provider (D-28).
+
+## D-30 — Content Security Policy: strict nonces vs fast pre-built pages
+- **Date:** 2026-12-14 · **Status:** Accepted 2026-12-14: option 1, keep fast pre-built pages
+- **Context:**
+  - The plan asked for a strict, nonce-based CSP: only scripts carrying a per-request secret may run.
+  - Next.js's own guide says nonces need every page rendered on each request, and that Partial Prerendering
+    / Cache Components (which this app uses: `cacheComponents: true`) is incompatible with nonces.
+  - Hash-based CSP cannot cover the per-request inline scripts Next.js streams either.
+- **Options:**
+  1. **Keep fast pre-built pages (recommended for now):**
+     - Scripts keep `'unsafe-inline'`.
+     - Every other directive stays strict (`default-src 'self'`, no plugins, no frames, no off-site forms,
+       `upgrade-insecure-requests` on https).
+     - React escapes all output, and raw HTML is used only for the fixed theme script and escaped JSON-LD.
+  2. **Strict nonces:** turn Cache Components off and render every page per request.
+     - Slower pages and no CDN caching for the website.
+     - Higher hosting cost.
+     - A sizeable rework of the public website's static pages.
+- **Revisit:** at the Phase 11 security review, or if Next.js adds nonce support for pre-built pages.

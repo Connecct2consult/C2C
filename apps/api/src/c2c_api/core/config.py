@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     supabase_url: str = "http://127.0.0.1:54321"
     supabase_jwt_secret: SecretStr | None = None
     supabase_jwt_audience: str = "authenticated"
+    # Supabase admin key, used only to remove two-factor factors when someone uses a recovery code
+    # (or an operator resets two-factor). Unset = recovery codes cannot be redeemed.
+    supabase_secret_key: SecretStr | None = None
 
     # Rate limiting (Redis). Unset = limiter off: allowed in development/test only (see validator).
     redis_url: str | None = None

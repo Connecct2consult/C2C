@@ -43,6 +43,9 @@ GLOBAL = Limit("all", 300, 60)
 ORG_CREATE = Limit("org-create", 10, 3600)
 INVITE_CREATE = Limit("invite-create", 30, 3600)
 INVITE_ACCEPT = Limit("invite-accept", 10, 600)
+# Two-factor recovery: guessing codes must be hopeless, and new codes are rarely needed.
+MFA_RECOVER = Limit("mfa-recover", 5, 900)
+MFA_CODES_CREATE = Limit("mfa-codes", 10, 3600)
 
 
 @lru_cache

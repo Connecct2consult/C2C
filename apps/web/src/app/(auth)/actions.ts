@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { FormState } from "@/components/forms";
-import { mfaStepPath, needsMfaStep, normaliseCode } from "@/lib/mfa";
+import { ApiError, api } from "@/lib/api";
+import { mfaStepPath, needsMfaStep, normaliseCode, normaliseRecoveryCode } from "@/lib/mfa";
 import { safeNextPath } from "@/lib/routes";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { credentialsSchema, fieldErrors, translateErrors } from "./schemas";
@@ -32,6 +33,26 @@ export async function verifyMfaLogin(_prev: FormState, formData: FormData): Prom
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
   if (error) return { error: t("badCode") };
   redirect(next);
+}
+
+/** Lost phone: a saved recovery code switches two-factor sign-in off (the API removes the factor
+ *  and cancels the other codes). The person then sets it up again on the Security page. */
+export async function recoverWithCode(_prev: FormState, formData: FormData): Promise<FormState> {
+  const t = await getTranslations("mfa");
+  const code = normaliseRecoveryCode(formData.get("recoveryCode"));
+  if (!code) return { fieldErrors: { recoveryCode: t("recoveryCodeFormat") } };
+  try {
+    await api("/v1/me/mfa/recover", { method: "POST", body: JSON.stringify({ code }) });
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "invalid_recovery_code") return { error: t("badRecoveryCode") };
+    if (e instanceof ApiError && e.code === "rate_limited") return { error: t("recoverTooMany") };
+    return { error: t("recoverUnavailable") };
+  }
+  // The session still lists the removed factor until it is refreshed; refresh so the code step
+  // is no longer asked for.
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.refreshSession();
+  redirect("/app/security?recovered=1");
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {

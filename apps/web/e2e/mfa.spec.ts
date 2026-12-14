@@ -59,6 +59,45 @@ test("two-factor sign-in: switch on, required at every login, refused without th
   await expect(page).toHaveURL(/\/app$/);
 });
 
+test("lost phone: a saved recovery code switches two-factor off once, and only once", async ({ page }) => {
+  test.setTimeout(120_000);
+  const p = newPerson("recover");
+  await page.goto("/register");
+  await register(page, p);
+  await expect(page).toHaveURL(/\/app$/);
+  await enableMfa(page);
+  await page.reload();
+
+  // Ten codes, shown once.
+  await expect(page.getByText("You have no unused recovery codes.")).toBeVisible();
+  await page.getByRole("button", { name: "Create recovery codes" }).click();
+  const list = page.getByRole("list", { name: "Your recovery codes" });
+  await expect(list.getByRole("listitem")).toHaveCount(10);
+  const codes = await list.getByRole("listitem").allTextContents();
+  await page.reload();
+  await expect(page.getByText("You have 10 unused recovery codes left.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Your recovery codes" })).toHaveCount(0);
+  await logOut(page);
+
+  // Phone gone: password, then a recovery code instead of the app's code (typed loosely).
+  await logIn(page, p);
+  await expect(page).toHaveURL(/\/login\/mfa/);
+  await page.getByText("Lost your phone? Use a recovery code").click();
+  await page.getByLabel("Recovery code").fill("AAAA-BBBB-CCCC-DDDD");
+  await page.getByRole("button", { name: "Use recovery code" }).click();
+  await expect(page.getByText("That recovery code is not valid or was already used.")).toBeVisible();
+  await page.getByLabel("Recovery code").fill(codes[2].toLowerCase());
+  await page.getByRole("button", { name: "Use recovery code" }).click();
+  await expect(page).toHaveURL(/\/app\/security\?recovered=1$/);
+  await expect(page.getByText(/You used a recovery code/)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Two-factor sign-in is off." })).toBeVisible();
+
+  // Back in with the password alone.
+  await logOut(page);
+  await logIn(page, p);
+  await expect(page).toHaveURL(/\/app$/);
+});
+
 test("organisation owners are reminded to switch on two-factor sign-in", async ({ page }) => {
   const p = newPerson("remind");
   await page.goto("/register");

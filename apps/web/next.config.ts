@@ -6,10 +6,17 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  experimental: {
+    // Dev-only "instant navigation" validation crashes inside Next 16.5.1 itself on every page
+    // ("Could not find the module ... instant-validation/boundary.js in the React Client Manifest").
+    // Validate only segments that opt in with `export const instant`. Revisit after a Next upgrade.
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   // Dev-only badge: keep it away from the sidebar's account controls (bottom-left).
   devIndicators: { position: "bottom-right" },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production") }];
+    const httpsSite = (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://");
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production", httpsSite) }];
   },
   turbopack: {
     rules: {

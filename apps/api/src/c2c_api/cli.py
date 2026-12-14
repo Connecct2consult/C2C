@@ -77,6 +77,32 @@ async def revoke(email: str) -> str:
     return f"Revoked platform role from {email}"
 
 
+async def reset_mfa(email: str, reason: str) -> str:
+    """Last resort when someone lost both their phone and their recovery codes. Only after the
+    person's identity has been verified as described in SECURITY.md; `reason` records how."""
+    from c2c_api.core.supabase_admin import remove_mfa_factors
+
+    if len(reason.strip()) < 10:
+        raise SystemExit("Give a --reason saying how the person's identity was verified (at least 10 characters).")
+    conn = await asyncpg.connect(_dsn())
+    try:
+        uid = await conn.fetchval("SELECT id FROM c2c.users WHERE email = $1 AND deleted_at IS NULL", email.lower())
+        if uid is None:
+            raise SystemExit(f"No user {email}.")
+        removed = await remove_mfa_factors(uid)
+        async with conn.transaction():
+            await conn.execute("DELETE FROM c2c.mfa_recovery_codes WHERE user_id = $1", uid)
+            await _audit(
+                conn,
+                "mfa.reset_by_operator",
+                uid,
+                {"email": email.lower(), "reason": reason.strip()[:300], "factors_removed": str(removed)},
+            )
+    finally:
+        await conn.close()
+    return f"Two-factor sign-in reset for {email} ({removed} factor(s) removed). They should set it up again."
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="c2c_api.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -85,8 +111,16 @@ def main(argv: list[str] | None = None) -> None:
     g.add_argument("--role", required=True, choices=PLATFORM_ROLES)
     r = sub.add_parser("revoke-platform-role")
     r.add_argument("--email", required=True)
+    m = sub.add_parser("reset-mfa", help="Switch two-factor off for a verified person who lost phone and codes")
+    m.add_argument("--email", required=True)
+    m.add_argument("--reason", required=True, help="How the person's identity was verified")
     args = parser.parse_args(argv)
-    result = asyncio.run(grant(args.email, args.role) if args.cmd == "grant-platform-role" else revoke(args.email))
+    if args.cmd == "grant-platform-role":
+        result = asyncio.run(grant(args.email, args.role))
+    elif args.cmd == "revoke-platform-role":
+        result = asyncio.run(revoke(args.email))
+    else:
+        result = asyncio.run(reset_mfa(args.email, args.reason))
     print(result)
 
 

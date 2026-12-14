@@ -3,36 +3,55 @@
 /* Dark mode is class-based so the user's toggle wins over the OS setting (spec Part 4.1). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens — DRAFT from spec Part 4.1 (navy/charcoal/silver/blue).
-   Replace with approved brand values when supplied (DECISION_LOG D-12). */
+/* ─────────────────────────────────────────────────────────────────────────────
+   C2C design system (Phase 2). Source of truth: docs/DESIGN_SYSTEM.md.
+   Colours are DRAFT from spec Part 4.1 (navy/charcoal, silver and blue accents, white and
+   off-white surfaces). Replace with approved brand values when supplied (DECISION_LOG D-12).
+   ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  --c2c-bg: #fbfbfa;
+  --c2c-bg: #fafaf8;
   --c2c-surface: #ffffff;
-  --c2c-surface-muted: #f3f4f6;
-  --c2c-border: #e5e7eb;
-  --c2c-text: #1f2430;
-  --c2c-text-muted: #5b6372;
-  --c2c-navy: #14213d;
-  --c2c-accent: #2f5fd0;
+  --c2c-surface-muted: #f2f3f5;
+  --c2c-border: #e4e6ea;
+  --c2c-border-strong: #cfd4dc;
+  --c2c-text: #1b2130;
+  --c2c-text-muted: #576072;
+  --c2c-navy: #0f1b33;
+  --c2c-accent: #2a56c6;
+  --c2c-accent-hover: #2148ab;
   --c2c-accent-contrast: #ffffff;
-  --c2c-silver: #c7ccd4;
+  --c2c-accent-soft: #edf1fb;
+  --c2c-silver: #c3c9d3;
+  --c2c-ink: #0f1b33; /* deep panels (CTA band, auth panel); stays dark in both modes */
+  --c2c-on-ink: #eef1f6;
+  --c2c-on-ink-muted: #aeb7c6;
   --c2c-danger: #b42318;
   --c2c-success: #067647;
+  --c2c-glass: rgb(250 250 248 / 0.72);
+  --c2c-shadow-color: 222 40% 18%;
 }
 
 .dark {
-  --c2c-bg: #0d1117;
-  --c2c-surface: #151b24;
-  --c2c-surface-muted: #1c2430;
-  --c2c-border: #283241;
-  --c2c-text: #e8ebf0;
-  --c2c-text-muted: #9aa4b2;
-  --c2c-navy: #e8ebf0;
-  --c2c-accent: #7aa2ff;
-  --c2c-accent-contrast: #0d1117;
-  --c2c-silver: #4b5565;
+  --c2c-bg: #0a0e15;
+  --c2c-surface: #111723;
+  --c2c-surface-muted: #171e2c;
+  --c2c-border: #232c3b;
+  --c2c-border-strong: #33405a;
+  --c2c-text: #e7eaf0;
+  --c2c-text-muted: #9aa4b4;
+  --c2c-navy: #f2f4f8;
+  --c2c-accent: #8aabff;
+  --c2c-accent-hover: #a7c0ff;
+  --c2c-accent-contrast: #0a0e15;
+  --c2c-accent-soft: #151f36;
+  --c2c-silver: #4b5668;
+  --c2c-ink: #121a2a;
+  --c2c-on-ink: #eef1f6;
+  --c2c-on-ink-muted: #a5afc0;
   --c2c-danger: #f97066;
   --c2c-success: #47cd89;
+  --c2c-glass: rgb(10 14 21 / 0.7);
+  --c2c-shadow-color: 222 60% 2%;
 }
 
 @theme inline {
@@ -40,16 +59,26 @@
   --color-surface: var(--c2c-surface);
   --color-surface-muted: var(--c2c-surface-muted);
   --color-border: var(--c2c-border);
+  --color-border-strong: var(--c2c-border-strong);
   --color-text: var(--c2c-text);
   --color-text-muted: var(--c2c-text-muted);
   --color-navy: var(--c2c-navy);
   --color-accent: var(--c2c-accent);
+  --color-accent-hover: var(--c2c-accent-hover);
   --color-accent-contrast: var(--c2c-accent-contrast);
+  --color-accent-soft: var(--c2c-accent-soft);
   --color-silver: var(--c2c-silver);
+  --color-ink: var(--c2c-ink);
+  --color-on-ink: var(--c2c-on-ink);
+  --color-on-ink-muted: var(--c2c-on-ink-muted);
   --color-danger: var(--c2c-danger);
   --color-success: var(--c2c-success);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display-serif), Georgia, "Times New Roman", serif;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-soft: 0 1px 2px hsl(var(--c2c-shadow-color) / 0.04), 0 4px 12px hsl(var(--c2c-shadow-color) / 0.05);
+  --shadow-lift: 0 2px 4px hsl(var(--c2c-shadow-color) / 0.04), 0 16px 40px -8px hsl(var(--c2c-shadow-color) / 0.14);
 }
 
 body {
@@ -61,3 +90,117 @@ body {
   outline: 2px solid var(--c2c-accent);
   outline-offset: 2px;
 }
+
+html {
+  scroll-padding-top: 5.5rem; /* anchors land below the sticky header */
+}
+
+::selection {
+  background: var(--c2c-accent-soft);
+  color: var(--c2c-navy);
+}
+
+/* ── Website type ramp ─────────────────────────────────────────────────────── */
+@utility display-xl {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.75rem, 1.6rem + 4.6vw, 5.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+@utility display-lg {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@utility display-md {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.875rem, 1.4rem + 1.8vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Fine dotted grid used behind heroes. */
+@utility bg-grid {
+  background-image: radial-gradient(circle at 1px 1px, var(--c2c-border-strong) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────────── */
+@keyframes c2c-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes c2c-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes c2c-pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes c2c-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Above-the-fold entrance: staggered with --d (delay). */
+.rise {
+  animation: c2c-rise 0.8s var(--ease-out-soft) both;
+  animation-delay: var(--d, 0ms);
+}
+.float-slow { animation: c2c-float 7s ease-in-out infinite; }
+.pulse-dot { animation: c2c-pulse-dot 2s ease-in-out infinite; }
+.draw {
+  stroke-dasharray: var(--len, 600);
+  stroke-dashoffset: var(--len, 600);
+  animation: c2c-draw 2.2s var(--ease-out-soft) 0.4s forwards;
+}
+
+/* Scroll reveal with CSS scroll-driven animations: no JavaScript. Browsers without support simply
+   show the content (progressive enhancement). */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: c2c-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 38%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { animation: none !important; }
+  .draw { stroke-dashoffset: 0; }
+}
+
+/* Legal and long-form prose. */
+.prose-c2c h2 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--c2c-navy);
+  margin-top: 2.75rem;
+  margin-bottom: 0.75rem;
+}
+.prose-c2c h3 { font-weight: 600; color: var(--c2c-navy); margin-top: 1.75rem; margin-bottom: 0.5rem; }
+.prose-c2c p, .prose-c2c li { color: var(--c2c-text-muted); line-height: 1.75; }
+.prose-c2c p + p { margin-top: 1rem; }
+.prose-c2c ul { list-style: disc; padding-inline-start: 1.25rem; margin-top: 0.75rem; display: grid; gap: 0.4rem; }

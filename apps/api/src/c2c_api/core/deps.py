@@ -37,14 +37,25 @@ async def get_actor(
     user: AuthenticatedUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Actor:
-    from c2c_api.core import ratelimit  # local import: ratelimit depends on security, not on deps
-
-    await ratelimit.check(ratelimit.GLOBAL, str(user.id))
-    await set_user_context(session, user.id)
+    actor = await get_actor_before_mfa(request, user, session)
     # Someone who switched on two-factor sign-in must not be usable with a password alone
     # (e.g. a stolen password): refuse sessions that have not passed the second step.
     if not user.mfa_verified and (await session.execute(text("SELECT c2c.current_user_has_mfa()"))).scalar():
         raise MfaRequired("Enter the code from your authenticator app to continue.")
+    return actor
+
+
+async def get_actor_before_mfa(
+    request: Request,
+    user: AuthenticatedUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> Actor:
+    """Signed in with a password, two-factor step NOT required. Only for the endpoint that lets
+    someone recover from a lost phone with a recovery code. Never use it for anything else."""
+    from c2c_api.core import ratelimit  # local import: ratelimit depends on security, not on deps
+
+    await ratelimit.check(ratelimit.GLOBAL, str(user.id))
+    await set_user_context(session, user.id)
     return Actor(user=user, session=session, request=request)
 
 

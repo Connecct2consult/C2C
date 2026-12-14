@@ -1,9 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Field, FormMessage, SubmitButton } from "@/components/forms";
-import { type EnrolState, confirmMfaEnrolment, disableMfa, startMfaEnrolment } from "./actions";
+import { type EnrolState, confirmMfaEnrolment, createRecoveryCodes, disableMfa, startMfaEnrolment } from "./actions";
 
 function ConfirmStep({ start }: { start: NonNullable<EnrolState> }) {
   const [state, action] = useActionState(confirmMfaEnrolment.bind(null, start.factorId ?? ""), start);
@@ -50,6 +50,58 @@ export function EnrolMfa() {
       <FormMessage state={start} />
       <div>
         <SubmitButton>{t("setUp")}</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function ShowCodes({ codes }: { codes: string[] }) {
+  const t = useTranslations("mfa");
+  const [copied, setCopied] = useState(false);
+  const text = codes.join("\n");
+  const download = `data:text/plain;charset=utf-8,${encodeURIComponent(`Connect2Consult recovery codes\n\n${text}\n`)}`;
+  return (
+    <div className="flex flex-col gap-3">
+      <p role="alert" className="text-sm font-medium text-accent">
+        {t("codesShownOnce")}
+      </p>
+      <ol aria-label={t("codesListLabel")} className="grid max-w-md grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
+        {codes.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-3 text-sm">
+        <button
+          type="button"
+          className="rounded-md border border-border px-3 py-1.5 hover:bg-surface-muted"
+          onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
+        >
+          {copied ? t("codesCopied") : t("codesCopy")}
+        </button>
+        <a
+          href={download}
+          download="connect2consult-recovery-codes.txt"
+          className="rounded-md border border-border px-3 py-1.5 hover:bg-surface-muted"
+        >
+          {t("codesDownload")}
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export function RecoveryCodes({ remaining }: { remaining: number }) {
+  const [state, action] = useActionState(createRecoveryCodes, undefined);
+  const t = useTranslations("mfa");
+  if (state?.codes) return <ShowCodes codes={state.codes} />;
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <p className={`text-sm ${remaining === 0 ? "font-medium text-accent" : "text-text-muted"}`}>
+        {t("codesRemaining", { count: remaining })} {remaining === 0 ? t("codesNone") : null}
+      </p>
+      <FormMessage state={state?.error ? { error: state.error } : undefined} />
+      <div>
+        <SubmitButton>{remaining === 0 ? t("codesCreate") : t("codesReplace")}</SubmitButton>
       </div>
     </form>
   );

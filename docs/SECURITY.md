@@ -38,7 +38,8 @@ Implemented and tested:
   - If Redis is down, requests are allowed and a warning is logged (fail-open); `/health/ready` reports it.
   - Redis is required outside development.
 - **Local seed script** refuses to run unless `ENVIRONMENT=development` and every URL is on this machine. The
-  Supabase admin key lives only in the git-ignored root `.env`, and only that script reads it.
+  Supabase admin key lives only in the git-ignored root `.env`. Only that script, the API server
+  (recovery codes) and the `reset-mfa` operator command read it.
 
 - **Two-factor sign-in (D-27):**
   - Authenticator-app codes (TOTP) through Supabase Auth; the Security page sets it up and turns it off
@@ -47,13 +48,52 @@ Implemented and tested:
     the database through `c2c.current_user_has_mfa()`, which answers only for the signed-in person; the API
     role cannot read Supabase's factor table.
   - Staff tools and deleting an organisation always need a two-factor session.
-  - Not yet: recovery codes or a second factor for a lost phone (operator procedure needed first).
+  - Authenticator-app two-factor is included free on every Supabase plan (checked 2026-12-14). SMS
+    two-factor is a paid add-on and is not used.
+
+- **Lost phone: recovery codes** (`c2c.mfa_recovery_codes`, migration `0006`):
+  - After switching two-factor on, a person creates 10 one-time codes on the Security page. They are shown
+    once, and only SHA-256 hashes are stored. Each code carries 80 random bits, so a stolen hash cannot be
+    guessed back. Row-level security limits every row to its owner.
+  - Creating codes needs a two-factor session. Creating a new set cancels the old one, and switching
+    two-factor off deletes them.
+  - At the code step, "Lost your phone?" accepts a recovery code
+    (`POST /v1/me/mfa/recover`, the only endpoint a password-only session may use while two-factor is on).
+    - **Valid code:** the API removes the person's factors through the Supabase admin API and cancels all
+      their codes. The person can then log in with their password and set two-factor up again.
+    - **Admin call fails:** the code is not used up.
+  - Limits and records:
+    - At most 5 attempts per person per 15 minutes.
+    - Successes and failures are both recorded in the audit log.
+  - The admin key (`SUPABASE_SECRET_KEY`) is read only by the API server and operator scripts. It never
+    reaches the browser.
+
+- **Operator procedure: phone and codes both lost.** Never on the strength of an email alone.
+  1. Confirm the request comes from the account's email address. Reply to that address, not to a new one.
+  2. Verify identity out of band: a video call matching a government photo ID to the account holder, or,
+     for a client user, confirmation from that organisation's owner through a separate channel.
+  3. Run, from `apps/api` with `MIGRATION_DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` set:
+     `uv run python -m c2c_api.cli reset-mfa --email PERSON --reason "how identity was verified, ticket id"`.
+     The reason is required, and the command records `mfa.reset_by_operator` in the audit log.
+  4. Tell the person to set up two-factor and create new recovery codes straight away.
 
 - **Staff screens** (`/app/platform`): only for people holding a staff role, which only the operator command
   can give. Staff see client organisation metadata (name, short name, member count, dates, status) and a
   staff-only activity log (`c2c.platform_audit_log()`: platform events only, no client activity, no IP
   addresses). Both need a two-factor session, and opening either is recorded.
 
-Pending (tracked in MASTER_BACKLOG): MFA recovery codes, a strict nonce-based CSP
-(scripts currently allow `'unsafe-inline'`), time-limited support access, dependency scanning. Full gitleaks scanning
-runs in CI only.
+- **Content Security Policy (D-30):**
+  - Scripts still allow `'unsafe-inline'`. Next.js documents nonce-based CSP as incompatible with Partial
+    Prerendering / Cache Components, which the app uses for fast pre-built page shells. Hashes cannot
+    cover the per-request inline scripts either.
+  - Mitigations:
+    - React escapes all output.
+    - The only raw-HTML insertions are the fixed theme script and JSON-LD, which escapes `<`.
+    - Inputs are validated on the server.
+    - Other directives are strict: `default-src 'self'`, `object-src 'none'`, `frame-src 'none'`,
+      `frame-ancestors 'none'`, `base-uri 'self'` and `form-action 'self'`.
+    - On https sites, `upgrade-insecure-requests` is added.
+  - Founder accepted this trade-off on 2026-12-14; it is revisited at the Phase 11 security review.
+
+Pending (tracked in MASTER_BACKLOG): time-limited support access, dependency scanning.
+Full gitleaks scanning runs in CI only.

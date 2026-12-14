@@ -1,0 +1,105 @@
+"""Public website endpoints (Phase 2): contact and consultation-booking enquiries.
+
+POST /v1/public/enquiries needs no sign-in. It is protected by input validation, a Redis rate limit
+per caller address, and a per-email flood guard inside the database function. Staff read enquiries
+through GET /v1/platform/enquiries (platform.enquiries.read + two-factor sign-in), and every read is
+audited.
+"""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from c2c_api.core import audit, ratelimit
+from c2c_api.core.deps import Actor, get_actor, get_session, require_mfa
+from c2c_api.core.errors import AppError, Forbidden, RateLimited
+
+public_router = APIRouter(prefix="/v1/public", tags=["website"])
+platform_router = APIRouter(prefix="/v1/platform", tags=["platform"])
+
+# Per caller address (in production this is mostly the web server, so it acts as an overall cap).
+ENQUIRY_SUBMIT = ratelimit.Limit("enquiry-submit", 30, 3600)
+
+Topic = Literal["advisory", "ai", "solutions", "pricing", "partnership", "other"]
+
+
+class EnquiryIn(BaseModel):
+    kind: Literal["contact", "consultation"]
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr = Field(max_length=254)
+    company: str | None = Field(default=None, max_length=160)
+    phone: str | None = Field(default=None, max_length=40)
+    topic: Topic
+    message: str | None = Field(default=None, max_length=4000)
+    preferred_times: str | None = Field(default=None, max_length=300)
+    timezone: str | None = Field(default=None, max_length=80)
+    consent: Literal[True]
+
+
+class EnquiryCreated(BaseModel):
+    id: UUID
+
+
+@public_router.post("/enquiries", status_code=201, response_model=EnquiryCreated)
+async def submit_enquiry(
+    body: EnquiryIn, request: Request, session: AsyncSession = Depends(get_session)
+) -> EnquiryCreated:
+    await ratelimit.check(ENQUIRY_SUBMIT, request.client.host if request.client else "unknown")
+    if body.kind == "contact" and (body.message is None or len(body.message.strip()) < 10):
+        raise AppError("A message of at least 10 characters is required.", code="message_required")
+    try:
+        new_id = (
+            await session.execute(
+                text(
+                    "SELECT c2c.submit_website_enquiry(:kind, :name, :email, :company, :phone, :topic, "
+                    ":message, :preferred_times, :timezone)"
+                ),
+                body.model_dump(exclude={"consent"}),
+            )
+        ).scalar_one()
+    except DBAPIError as exc:
+        if "enquiry_rate_limited" in str(exc.orig):
+            raise RateLimited(retry_after=3600) from exc
+        raise
+    await session.commit()
+    return EnquiryCreated(id=new_id)
+
+
+class EnquiryOut(BaseModel):
+    id: UUID
+    created_at: datetime
+    kind: str
+    status: str
+    name: str
+    email: str
+    company: str | None
+    phone: str | None
+    topic: str
+    message: str | None
+    preferred_times: str | None
+    timezone: str | None
+
+
+@platform_router.get("/enquiries", response_model=list[EnquiryOut])
+async def list_enquiries(actor: Actor = Depends(get_actor), limit: int = Query(100, ge=1, le=500)) -> list[EnquiryOut]:
+    """Website enquiries for C2C staff, newest first."""
+    require_mfa(actor)
+    try:
+        rows = (
+            (await actor.session.execute(text("SELECT * FROM c2c.platform_website_enquiries(:n)"), {"n": limit}))
+            .mappings()
+            .all()
+        )
+    except DBAPIError as exc:
+        if "platform_permission_denied" in str(exc.orig):
+            raise Forbidden("Missing permission: platform.enquiries.read") from exc
+        raise
+    await audit.record(actor, "platform.enquiries.listed", metadata={"count": len(rows)})
+    await actor.session.commit()
+    return [EnquiryOut(**r) for r in rows]

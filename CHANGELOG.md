@@ -2,6 +2,16 @@
 
 ## Unreleased — Phase 1 Foundation (in progress)
 ### Added since the first commit
+- Two-factor recovery for a lost phone:
+  - 10 one-time recovery codes on the Security page, shown once; only hashes are stored (migration `0006`).
+  - "Lost your phone?" at the code step switches two-factor off with a code.
+  - Operator `reset-mfa` command with a required reason, plus an identity-check procedure (SECURITY.md).
+- In-app "page not found" screen that keeps the sidebar.
+- Web types generated from the API's OpenAPI description (`pnpm api:types`); CI fails if they are stale.
+- CSP adds `frame-src 'none'`, and `upgrade-insecure-requests` on https sites. Founder kept fast
+  pre-built pages over strict nonces (D-30).
+- Next.js dev-only "instant navigation" checker limited to opted-in pages: it crashed inside Next 16.5.1.
+- Playwright waits up to 15 s per check.
 - C2C staff screens: staff home (role and what it allows), client organisation list, staff activity
   log (new `GET /v1/platform/audit`). Metadata only; two-factor required; every opening recorded.
 - Two-factor sign-in with an authenticator app: Security page, code step at login, API refuses

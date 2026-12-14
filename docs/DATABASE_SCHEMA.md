@@ -21,6 +21,7 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | `organization_members` | User ↔ org ↔ role | Unique (org, user). Org-scope roles only (trigger `check_role_scope`) |
 | `platform_role_assignments` | C2C staff roles (one per user) | Platform-scope roles only. The API can only read its own row. Granting happens **only** through the operator CLI |
 | `invitations` | Pending membership | Only the SHA-256 of the token is stored. Single use, expiry, revocable, bound to the invitee's email. Accepted through `c2c.accept_invitation()` |
+| `mfa_recovery_codes` | Two-factor recovery codes (migration 0006) | Only SHA-256 hashes; one-time (`used_at`); each person sees and changes only their own rows. Cancelled when used, replaced, or two-factor is switched off |
 | `audit_logs` | Append-only trail | The API holds INSERT/SELECT only. Reading needs `audit.read` in the current org |
 
 ## Row Level Security summary
@@ -31,6 +32,7 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | organization_members | own rows; members of the current org | `members.invite` in the current org, or the creator's first owner row | `members.manage_roles` | `members.remove`, or self (leave) |
 | platform_role_assignments | own row | — | — | — |
 | invitations | `members.invite` in the current org | same | same | — |
+| mfa_recovery_codes | own rows | own rows | own rows | own rows |
 | audit_logs | `audit.read` in the current org | actor = current user; org is null or the current org | — | — |
 
 ## SECURITY DEFINER functions

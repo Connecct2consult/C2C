@@ -3,7 +3,36 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { Field, FormMessage, SubmitButton } from "@/components/forms";
-import { verifyMfaLogin } from "../../actions";
+import { recoverWithCode, verifyMfaLogin } from "../../actions";
+
+/** Lost phone: one of the saved recovery codes instead of the app's 6-digit code. */
+export function RecoveryForm() {
+  const [state, action] = useActionState(recoverWithCode, undefined);
+  const t = useTranslations("mfa");
+  return (
+    <details className="rounded-md border border-border px-4 py-3 text-sm" open={Boolean(state)}>
+      <summary className="cursor-pointer text-accent">{t("lostPhone")}</summary>
+      <form action={action} className="mt-3 flex flex-col gap-3" noValidate>
+        <p className="text-text-muted">{t("recoverHint")}</p>
+        <Field
+          label={t("recoveryCodeLabel")}
+          name="recoveryCode"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={40}
+          required
+          error={state?.fieldErrors?.recoveryCode}
+        />
+        <FormMessage state={state} />
+        <div>
+          <SubmitButton>{t("recoverButton")}</SubmitButton>
+        </div>
+        <p className="text-text-muted">{t("noCodesHelp")}</p>
+      </form>
+    </details>
+  );
+}
 
 export function MfaCodeForm({ next }: { next: string }) {
   const [state, action] = useActionState(verifyMfaLogin, undefined);
