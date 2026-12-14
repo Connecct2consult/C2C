@@ -14,7 +14,7 @@ services:
         value: "24"
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"
-      - key: PREVIEW_MODE
+      - key: NEXT_PUBLIC_PREVIEW_MODE
         value: "true"
       # The founder types this into the Render dashboard; it is never stored in the code.
       - key: PREVIEW_PASSWORD

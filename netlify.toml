@@ -1,0 +1,21 @@
+# Netlify settings for the website REVIEW PREVIEW (free plan, password protected).
+# Not production: going live is Phase 11 and needs the founder's approval (D-13 / D-28).
+# The preview has no database or API: forms say "not connected yet" and sign-in is off.
+#
+# PREVIEW_PASSWORD is NOT here: the founder sets it in the Netlify dashboard
+# (Site configuration > Environment variables). Until it is set, every page stays locked.
+
+[build]
+  base = "apps/web"
+  command = "pnpm build"
+  publish = ".next"
+
+# Build-time settings. NEXT_PUBLIC_* values are baked into the site during the build.
+[build.environment]
+  NODE_VERSION = "24"
+  COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
+  NEXT_PUBLIC_PREVIEW_MODE = "true"
+  NEXT_PUBLIC_SITE_URL = "https://c2c-preview.netlify.app"
+  # Placeholders only: the preview never contacts a sign-in service or the API.
+  NEXT_PUBLIC_SUPABASE_URL = "https://preview-not-connected.invalid"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "preview-not-connected"

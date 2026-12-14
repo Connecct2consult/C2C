@@ -5,8 +5,12 @@ const basic = (user: string, pass: string) => `Basic ${btoa(`${user}:${pass}`)}`
 
 describe("review preview password", () => {
   it("lets everything through when no password is set (laptop and production)", () => {
-    expect(previewPasswordOk(null, undefined)).toBe(true);
-    expect(previewPasswordOk(null, "")).toBe(true);
+    expect(previewPasswordOk(null, undefined, false)).toBe(true);
+    expect(previewPasswordOk(null, "", false)).toBe(true);
+  });
+  it("stays locked in preview mode if the password was never set", () => {
+    expect(previewPasswordOk(null, undefined, true)).toBe(false);
+    expect(previewPasswordOk(basic("reviewer", "anything"), "", true)).toBe(false);
   });
   it("asks for the password when one is set", () => {
     expect(previewPasswordOk(null, "synthetic-pass")).toBe(false);
@@ -26,12 +30,12 @@ describe("review preview password", () => {
 
 describe("preview mode switch", () => {
   afterEach(() => vi.unstubAllEnvs());
-  it("is off unless PREVIEW_MODE is exactly true", () => {
-    vi.stubEnv("PREVIEW_MODE", "");
+  it("is off unless NEXT_PUBLIC_PREVIEW_MODE is exactly true", () => {
+    vi.stubEnv("NEXT_PUBLIC_PREVIEW_MODE", "");
     expect(isPreviewMode()).toBe(false);
-    vi.stubEnv("PREVIEW_MODE", "yes");
+    vi.stubEnv("NEXT_PUBLIC_PREVIEW_MODE", "yes");
     expect(isPreviewMode()).toBe(false);
-    vi.stubEnv("PREVIEW_MODE", "true");
+    vi.stubEnv("NEXT_PUBLIC_PREVIEW_MODE", "true");
     expect(isPreviewMode()).toBe(true);
   });
 });
