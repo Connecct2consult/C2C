@@ -15,7 +15,7 @@
   NODE_VERSION = "24"
   COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
   NEXT_PUBLIC_PREVIEW_MODE = "true"
-  NEXT_PUBLIC_SITE_URL = "https://c2c-preview.netlify.app"
+  NEXT_PUBLIC_SITE_URL = "https://c2c-cw9j.netlify.app"
   # Placeholders only: the preview never contacts a sign-in service or the API.
   NEXT_PUBLIC_SUPABASE_URL = "https://preview-not-connected.invalid"
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "preview-not-connected"
