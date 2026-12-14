@@ -4,12 +4,28 @@ import { isPreviewMode, previewPasswordOk } from "@/lib/preview";
 import { isProtectedPath } from "@/lib/routes";
 import { refreshSession } from "@/lib/supabase/proxy";
 
+/** Shown when the password box was cancelled, or can't appear (inside a frame or a dashboard preview). */
+const PREVIEW_LOCKED_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Connect2Consult preview</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f6f7f9;color:#0f1b2d">
+<main style="max-width:28rem;padding:2rem;text-align:center">
+<h1 style="font-size:1.4rem;margin:0 0 .75rem">This preview is password protected</h1>
+<p style="line-height:1.6;margin:0 0 1rem">Open this link in its own browser tab. Your browser will ask for a user name and a password:
+type any name, and the password you were given.</p>
+<p style="line-height:1.6;margin:0;color:#4a5568">If no box appears, reload the page.</p>
+</main></body></html>`;
+
 export async function proxy(request: NextRequest) {
   // Shared review preview: the browser asks for the preview password before any page.
   if (!previewPasswordOk(request.headers.get("authorization"))) {
-    return new NextResponse("This preview is password protected.", {
+    return new NextResponse(PREVIEW_LOCKED_PAGE, {
       status: 401,
-      headers: { "WWW-Authenticate": 'Basic realm="Connect2Consult preview", charset="UTF-8"', "Cache-Control": "no-store" },
+      headers: {
+        "WWW-Authenticate": 'Basic realm="Connect2Consult preview", charset="UTF-8"',
+        "Cache-Control": "no-store",
+        "Content-Type": "text/html; charset=utf-8",
+      },
     });
   }
   const { pathname, search } = request.nextUrl;
