@@ -1,0 +1,30 @@
+# Render "Blueprint" for the website REVIEW PREVIEW (free plan, password protected).
+# Not production: going live is Phase 11 and needs the founder's approval (D-13 / D-28).
+# The preview has no database or API, so forms say "not connected yet" and sign-in is off.
+services:
+  - type: web
+    name: c2c-preview
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: corepack enable pnpm && pnpm install --frozen-lockfile && pnpm --filter web build
+    startCommand: pnpm --filter web start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      - key: PREVIEW_MODE
+        value: "true"
+      # The founder types this into the Render dashboard; it is never stored in the code.
+      - key: PREVIEW_PASSWORD
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://c2c-preview.onrender.com
+      # Placeholders only: the preview never contacts a sign-in service or the API.
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://preview-not-connected.invalid
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        value: preview-not-connected
+      - key: API_BASE_URL
+        value: http://127.0.0.1:9

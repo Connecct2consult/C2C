@@ -2,6 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { apiBaseUrl } from "@/lib/env";
+import { isPreviewMode } from "@/lib/preview";
 import { ENQUIRY_FIELDS, enquiryFieldErrors, enquirySchema } from "@/lib/site/enquiry";
 
 export type EnquiryState =
@@ -34,6 +35,9 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     return { status: "error", error: t("errorFields"), fieldErrors, values };
   }
   const data = parsed.data;
+
+  // Review preview: forms are not connected yet, so say so plainly and keep what was typed.
+  if (isPreviewMode()) return { status: "error", error: t("previewNotice"), values };
 
   try {
     const res = await fetch(`${apiBaseUrl()}/v1/public/enquiries`, {

@@ -1041,6 +1041,7 @@
       "sendAnother": "Send another message",
       "errorGeneric": "Your message could not be sent. Please try again in a moment.",
       "errorRateLimited": "Too many requests in a short time. Please try again later.",
+      "previewNotice": "This is a review preview of the website. Forms are not connected yet, so nothing was sent.",
       "errorFields": "Please check the highlighted fields.",
       "validation": {
         "name": "Please enter your name",
