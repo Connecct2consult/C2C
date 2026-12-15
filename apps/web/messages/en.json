@@ -2075,7 +2075,9 @@
         "topic": "Please choose an area",
         "message": "Please write at least 10 characters",
         "consent": "Please confirm you agree",
-        "tooLong": "This is too long"
+        "tooLong": "This is too long",
+        "emailRejected": "Please check this email address. We could not accept it.",
+        "invalid": "Please check this field"
       },
       "backHome": "Back to the homepage"
     },

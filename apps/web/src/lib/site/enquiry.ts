@@ -50,3 +50,37 @@ export function enquiryFieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+/** API field names (snake_case, as sent in the request body) mapped back to form fields. */
+const API_TO_FORM_FIELD: Record<string, (typeof ENQUIRY_FIELDS)[number]> = {
+  name: "name",
+  email: "email",
+  company: "company",
+  phone: "phone",
+  topic: "topic",
+  message: "message",
+  preferred_times: "preferredTimes",
+  timezone: "timezone",
+  consent: "consent",
+};
+
+/** Form fields whose own validation message also fits an API rejection. */
+const FIELD_CODES: Record<string, string> = { name: "name", topic: "topic", message: "message", consent: "consent" };
+
+/** Error codes (keys of site.form.validation) for fields the API rejected with a 422
+ *  `validation_error`, e.g. an email the form accepted but the API's stricter check refused
+ *  (`x@example.test`). Returns {} when the body is not a field-level validation error, so the
+ *  caller can fall back to the generic "try again" message for real outages. */
+export function apiEnquiryFieldErrors(body: unknown): Record<string, string> {
+  const err = (body as { error?: { code?: unknown; details?: unknown } } | null)?.error;
+  if (!err || err.code !== "validation_error" || !Array.isArray(err.details)) return {};
+  const out: Record<string, string> = {};
+  for (const detail of err.details as { loc?: unknown }[]) {
+    const loc = Array.isArray(detail?.loc) ? detail.loc : [];
+    const field = loc[0] === "body" ? API_TO_FORM_FIELD[String(loc[1] ?? "")] : undefined;
+    if (!field || out[field]) continue;
+    out[field] = field === "email" ? "emailRejected" : field in FIELD_CODES ? FIELD_CODES[field] : "invalid";
+  }
+  return out;
+}
+
