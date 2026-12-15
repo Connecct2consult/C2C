@@ -7,6 +7,7 @@ from uuid import UUID
 import anyio
 import jwt
 from fastapi import Request
+from jwt.types import Options
 
 from c2c_api.core.config import Settings, get_settings
 from c2c_api.core.errors import Unauthorized
@@ -38,7 +39,7 @@ def _jwks_client(url: str) -> jwt.PyJWKClient:
 
 
 async def verify_token(token: str, settings: Settings) -> AuthenticatedUser:
-    options = {"require": ["exp", "sub", "aud", "iss"]}
+    options: Options = {"require": ["exp", "sub", "aud", "iss"]}
     try:
         if settings.supabase_jwt_secret is not None:
             claims = jwt.decode(

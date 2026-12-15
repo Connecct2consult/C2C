@@ -103,6 +103,7 @@ jobs:
             echo "DATABASE_URL=postgresql+asyncpg://c2c_api:${pw}@127.0.0.1:54322/postgres"
             echo "MIGRATION_DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/postgres"
             echo "SUPABASE_URL=$(echo "$status" | jq -r .API_URL)"
+            echo "SUPABASE_SECRET_KEY=$(echo "$status" | jq -r .SECRET_KEY)"
             echo "REDIS_URL=redis://127.0.0.1:6379/0"
           } > .env
           {
