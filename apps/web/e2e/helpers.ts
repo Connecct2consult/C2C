@@ -11,16 +11,19 @@ export function newPerson(label: string) {
   return { email: `pw-${label}-${id}@example.com`, password: randomBytes(12).toString("base64url") };
 }
 
+// Production builds keep the previous page mounted but hidden for fast back-navigation, so after a
+// client-side link (e.g. login → register) a hidden form with the same labels can still be in the DOM.
+// Always target the visible fields.
 export async function register(page: Page, person: { email: string; password: string }) {
-  await page.getByLabel("Email").fill(person.email);
-  await page.getByLabel("Password").fill(person.password);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Email").filter({ visible: true }).fill(person.email);
+  await page.getByLabel("Password").filter({ visible: true }).fill(person.password);
+  await page.getByRole("button", { name: "Create account" }).filter({ visible: true }).click();
 }
 
 export async function logIn(page: Page, person: { email: string; password: string }) {
-  await page.getByLabel("Email").fill(person.email);
-  await page.getByLabel("Password").fill(person.password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Email").filter({ visible: true }).fill(person.email);
+  await page.getByLabel("Password").filter({ visible: true }).fill(person.password);
+  await page.getByRole("button", { name: "Log in" }).filter({ visible: true }).click();
 }
 
 export async function logOut(page: Page) {
