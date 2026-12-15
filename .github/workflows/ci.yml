@@ -115,6 +115,7 @@ jobs:
           echo "C2C_PW=${pw}" >> "$GITHUB_ENV"
       - name: Migrate and create runtime role
         run: |
+          set -a && . ./.env && set +a   # alembic reads real env vars, not the .env file
           pnpm api:migrate
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v app_password="'${C2C_PW}'" -f scripts/db-bootstrap.sql
       - name: Start API
