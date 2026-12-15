@@ -1,0 +1,27 @@
+# Dependency alerts and update pull requests (free on GitHub).
+# Security fixes arrive as soon as GitHub knows of them; routine version bumps once a week, grouped,
+# so the inbox stays small. Every update still has to pass CI before anyone merges it.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspace (root + apps/web), read from pnpm-lock.yaml
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv # apps/api, read from uv.lock
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      api-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions # actions used in .github/workflows
+    directory: /
+    schedule:
+      interval: monthly

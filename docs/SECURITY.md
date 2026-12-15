@@ -95,5 +95,7 @@ Implemented and tested:
     - On https sites, `upgrade-insecure-requests` is added.
   - Founder accepted this trade-off on 2026-12-14; it is revisited at the Phase 11 security review.
 
-Pending (tracked in MASTER_BACKLOG): time-limited support access, dependency scanning.
+Dependency alerts: GitHub Dependabot (`.github/dependabot.yml`) plus gitleaks in CI.
+
+Pending (tracked in MASTER_BACKLOG): time-limited support access (E9-9, Phase 3); branch protection on `main` (needs a paid GitHub plan).
 Full gitleaks scanning runs in CI only.

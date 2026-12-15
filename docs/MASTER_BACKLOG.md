@@ -18,7 +18,7 @@
 | E0-1 | Decide repo location/name (D-03); move docs if relocated | P0 | Founder | Done — moved to `D:\AI-Lab\c2c` (2026-12-12) |
 | E0-2 | Install WSL2, reboot, run Docker Desktop on WSL2 backend; disk image on `D:` (D-15) | P0 | Founder (admin) | Done — WSL2 + Docker Desktop running after a full Windows restart (2026-12-12) |
 | E0-3 | Configure git identity; `git init`; `.gitignore` incl. data-file guards (D-17) | P0 | Founder | Done — `git init`, `.gitignore`, git identity set (2026-12-12) |
-| E0-4 | Create private GitHub repo; branch protection on `main` (D-04) | P0 | Founder | Pending — needs GitHub repo from founder |
+| E0-4 | Create private GitHub repo; branch protection on `main` (D-04) | P0 | Founder | Repo done: private `Connecct2consult/C2C`, pushed. Branch protection needs a paid GitHub plan for private repos (Pro/Team); deferred until a second developer joins or launch (Phase 11) |
 | E0-5 | Enable corepack/pnpm; install uv (D-14) | P0 | — | Done — pnpm 12.29, uv 0.13.15 (2026-12-12) |
 | E0-6 | Install Ollama with `OLLAMA_MODELS` on `D:`; pull small instruct + `nomic-embed-text` | P1 | — | Pending |
 | E0-7 | Request brand assets (D-12), Stripe test account, AI dev budget (D-09) | P0 | Founder | Pending |
@@ -35,16 +35,16 @@
 | E1-5 | Alembic baseline; identity/tenancy/RBAC/audit tables; RLS policies; non-bypass DB role | P0 | — | Done + tested on PostgreSQL 16 (embedded) and 17 (Supabase local) |
 | E1-6 | Permission model + seed of 9 roles (Part 9) + policy hook (no self-approval) | P0 | — | Done + tested |
 | E1-7 | Org create, invite, accept, member role change, remove | P0 | — | Done + tested (create, rename, soft delete, invite, accept, revoke, role change, remove, leave) |
-| E1-8 | Audit log writer (append-only) + privileged-access grants | P0 | — | Partial — audit writer + platform roles via operator CLI + metadata-only staff directory done and tested; time-limited support access pending |
+| E1-8 | Audit log writer (append-only) + privileged-access grants | P0 | — | Done + tested: audit writer, platform roles via operator CLI, metadata-only staff directory. Time-limited support access to client content moved to E9-9 (Phase 3), where there is client content to support |
 | E1-9 | Next.js shell: route groups, auth pages, protected layouts, navigation, breadcrumbs | P0 | — | Done; verified by hand in the browser against local Supabase |
 | E1-10 | Design tokens (light default, dark toggle), shadcn/ui setup, placeholder wordmark | P0 | Brand | Done (draft tokens, light default + dark toggle, placeholder wordmark); brand pending |
 | E1-11 | `next-intl` + RTL-ready layout + locale formatting utilities (D-18) | P1 | — | Done for one locale (next-intl, all strings in messages/en.json, lang/dir, RTL helper, money/number/date formatting); URL locale prefixes deferred to Phase 2 (D-25, needs founder OK) |
 | E1-12 | OpenAPI → generated TS types (`apps/web/openapi.json` → `src/lib/api-types.ts`, `pnpm api:types`) | P1 | — | Done; CI fails if either file is stale |
 | E1-13 | Rate limiting middleware (Redis) | P1 | — | Done + tested (per-user Redis limits, 429 + Retry-After, fail-open, readiness check) |
 | E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Done — pytest (incl. cross-tenant RLS), Vitest, Playwright browser tests; CI e2e job written, not yet run |
-| E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks | P0 | — | Partial — CI workflow written (never run, no remote); pre-commit hook done |
+| E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks; dependency alerts | P0 | — | Done locally (pre-commit hook; Dependabot config added 2026-12-15). CI workflow pushed to GitHub; first run result still to be read (needs founder's GitHub sign-in) |
 | E1-16 | Synthetic seed-data generator | P1 | — | Done — `pnpm seed:local` (real sign-up + API paths, local-only guard) |
-| E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Partial — README, ENVIRONMENT_SETUP, TESTING, SECURITY, DATABASE_SCHEMA, CHANGELOG done; architecture kept in MASTER_ARCHITECTURE |
+| E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Done (architecture lives in MASTER_ARCHITECTURE.md) |
 | E1-18 | Two-factor sign-in (MFA): set up / code at login / turn off; API enforcement (D-27) | P0 | — | Done + tested (authenticator app only); recovery codes + operator `reset-mfa` done + tested (2026-12-14); D-27 accepted (owners reminded, not forced) |
 | E1-19 | C2C staff screens: staff home, client organisation list, staff activity log (metadata only, two-factor required) | P0 | — | Done + tested; founder executive dashboards wait for real data sources (E9-2) |
 | E1-20 | In-app "page not found" screen (keeps the sidebar; same message for no-access pages) | P2 | — | Done + tested (staff browser test) |
@@ -146,6 +146,7 @@
 | E9-4 | Metric definitions catalogue (formula + source) for every displayed metric | P0 | — | Pending |
 | E9-5 | Global search, breadcrumbs, notifications centre | P1 | — | Pending |
 | E9-6 | Business ops entities: clients, projects, service requests, deliverables, reports | P0 | — | Pending |
+| E9-9 | Time-limited support access: a client owner grants C2C support staff read access to their organisation for a set time, with a reason; every use audited (moved from E1-8) | P1 | — | Pending (Phase 3) |
 
 ## E10 — MVP release gate (M10)
 

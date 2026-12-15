@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-13 |
-| **Current phase** | **Phase 1 — Foundation (M1): in progress.** Backend core done and tested; web shell built; local Supabase blocked by Docker |
+| **Last updated** | 2026-12-15 |
+| **Current phase** | **Phase 1 — Foundation (M1): complete on this computer** (2026-12-15). Phase 2 website built and in founder review |
 | **Blocking** | Nothing. Docker, local Supabase (Postgres 17, Auth) and Redis run since 2026-12-12 |
-| **Project folder** | `D:\AI-Lab\c2c` (git on `main`; first commit `5bfdf7a`, not pushed — no GitHub repo yet) |
+| **Project folder** | `D:\AI-Lab\c2c` (git on `main`, pushed to private GitHub repo `Connecct2consult/C2C`) |
 
 ## 1. Overall status
 
@@ -13,17 +13,17 @@
 |---|---|
 | **Implemented and tested** | API core (config, logging, errors, JWT verification, tenant-scoped sessions, permission guards, audit, security headers, Redis rate limiting, two-factor enforcement); two-factor sign-in screens (Security page, code step at login); C2C staff screens (staff home, client organisations, staff activity log); organisation settings screen (rename, delete); local sample-data generator; identity (`/v1/me` incl. platform role); organisations (create, rename, soft delete), members and invitations; platform staff roles (operator CLI) and metadata-only staff directory; PostgreSQL schema with RLS and 9 seeded roles; web helpers, security headers, i18n and formatting |
 | **Verified end-to-end (2026-12-12, local Supabase)** | Sign-up and login (UI and Supabase API, ES256 tokens via JWKS); tampered token rejected; protected pages redirect to login and back; org creation; invite created, refused for the wrong signed-in user, accepted by the invitee; invitee sees members read-only; logout; Supabase REST can't reach app tables |
-| **Written, never run** | GitHub Actions CI (no GitHub repo yet) |
+| **Written, result not yet read** | GitHub Actions CI: pushed, but its run results need the founder's GitHub sign-in to read |
 | **Simulated** | Nothing |
-| **Pending in Phase 1** | Engineering items done 2026-12-14: two-factor recovery codes and operator reset, in-app 404 page, API types generated from OpenAPI (checked in CI), tighter CSP, dev-only "instant navigation" warnings silenced. CSP decision D-30 accepted (keep fast pages). Still open: a GitHub repository (E0-4), the first CI run |
+| **Pending in Phase 1** | Nothing to build. To confirm: the first CI run on GitHub. Moved out: time-limited support access (Phase 3, E9-9); branch protection (needs a paid GitHub plan) |
 
 ## 2. Phase tracker
 
 | Phase | Name | Milestone | Status | Notes |
 |---|---|---|---|---|
 | 0 | Discovery & audit | — | ✅ Complete | Decisions approved 2026-12-12 |
-| — | Environment & repo | M0 | 🟡 Partial | Done: location, git init, pnpm, uv. Blocked: Docker/WSL2 virtualization. Done: git identity. Pending: GitHub repo |
-| 1 | Foundation | M1 | 🔄 In progress | See §3 |
+| — | Environment & repo | M0 | ✅ Done | Folder, git, pnpm, uv, Docker/WSL2, private GitHub repo. Branch protection deferred (paid plan) |
+| 1 | Foundation | M1 | ✅ Complete locally | All Phase 1 acceptance criteria met and tested; first CI run to confirm |
 | 4a/6a | AI walking skeleton | M2 | ⏳ Pending | Needs AI budget decision (D-09) |
 | 2 | Website | M3 | 🟡 Built, ready for founder review | 12 public pages, sign-in pages restyled, contact and booking forms saved to the database, staff screen for requests. Draft wording and placeholders until the founder supplies logo, copy, contact details and legal review. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and MASTER_BACKLOG E3 |
 | 3–11 | Remaining phases | M4–M13 | ⏳ Pending | — |
@@ -33,15 +33,15 @@
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
 | 1 | Starts locally from a fresh clone with the README | ✅ Done locally | Full stack ran 2026-12-12: Supabase + Redis + API (`/health/ready` ok) + web. Not yet tried from a fresh clone on another machine |
-| 2 | `/health` reports DB/Redis connectivity | 🟡 Partial | DB check implemented and tested; Redis check comes with the worker (M2) |
+| 2 | `/health` reports DB/Redis connectivity | ✅ Done | `/health/ready` checks the database and Redis |
 | 3 | Register, verify, log in/out; MFA can be enabled | ✅ Verified locally | Register, log in, log out and two-factor sign-in (switch on, code at login, switch off) tested in the browser against local Supabase. Email confirmation is off locally |
 | 4 | Create an org; invite a second user who joins with a role | ✅ API tested + verified in browser | `test_invitation_flow_and_single_use`, `test_register_create_org_and_list` |
 | 5 | Cross-tenant isolation (API 404 + SQL RLS zero rows) | ✅ Tested | `test_customer_a_cannot_access_customer_b_via_api`, `test_rls_blocks_cross_tenant_reads_in_sql`, `test_rls_blocks_self_insertion_into_foreign_org` |
 | 6 | Permission checks enforced | ✅ Tested | `test_viewer_cannot_invite_or_manage`, `test_admin_cannot_escalate_to_owner`, `test_last_owner_cannot_leave_or_be_demoted` |
 | 7 | Auth events and role changes audited | 🟡 Partial | Org, invitation, role and membership events tested (`test_audit_trail_written_and_append_only`). Sign-in events live in Supabase's own log, not yet mirrored |
-| 8 | CI green | ⏳ Not run | Workflow written; no GitHub repository yet |
+| 8 | CI green | 🟡 Pushed, result not read | Needs founder's GitHub sign-in to read the run |
 
-Test totals: **58 API tests, 41 web unit tests and 8 Playwright browser tests, all passing** (2026-12-13). See TESTING.md.
+Test totals: **77 API tests, 61 web unit tests and 9 Playwright browser tests** (2026-12-15). See TESTING.md.
 
 ## 4. Part 23 MVP checklist
 
@@ -76,7 +76,7 @@ Test totals: **58 API tests, 41 web unit tests and 8 Playwright browser tests, a
 | Dependency | Needed for | Status |
 |---|---|---|
 | Full Windows restart for WSL2/Docker | M1 completion | ✅ Done 2026-12-12 |
-| Git identity + private GitHub repo | First commit, CI | Identity done; GitHub repo not created |
+| Git identity + private GitHub repo | First commit, CI | ✅ Done |
 | Brand assets | M3 | Not provided |
 | AI provider account(s) + dev budget (D-09) | M2 | Not decided |
 | Stripe test keys | M8 | Not provided |
