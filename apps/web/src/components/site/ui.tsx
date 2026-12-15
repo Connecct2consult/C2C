@@ -78,7 +78,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-navy text-bg shadow-soft hover:shadow-lift hover:-translate-y-px",
   secondary: "border border-border-strong bg-surface text-navy hover:border-navy/40 hover:bg-surface-muted",
   ghost: "text-navy hover:bg-surface-muted",
-  light: "bg-white text-[#0f1b33] hover:-translate-y-px hover:shadow-lift",
+  light: "bg-white text-[#142b50] hover:-translate-y-px hover:shadow-lift",
   outlineLight: "border border-white/25 text-on-ink hover:border-white/50 hover:bg-white/5",
 };
 
@@ -147,7 +147,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`relative flex flex-col rounded-2xl border border-border bg-surface p-7 ${
+      className={`relative flex flex-col rounded-3xl border border-border bg-surface p-7 ${
         interactive
           ? "transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border-strong hover:shadow-lift"
           : ""
@@ -185,7 +185,7 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
     draft: "border-dashed border-amber-600/50 bg-amber-50 text-amber-800 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-300",
   }[tone];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[0.7rem] tracking-wide uppercase ${t}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono whitespace-nowrap text-[0.7rem] tracking-wide uppercase ${t}`}>
       {children}
     </span>
   );

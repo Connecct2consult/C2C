@@ -2,8 +2,8 @@ import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, Faq, PageHero } from "@/components/site/blocks";
-import { Icon } from "@/components/site/icons";
-import { ButtonLink, CheckList, Section, Tag } from "@/components/site/ui";
+import { OfferBanner, PackageCard, PriceList, type Package, type PriceArea } from "@/components/site/pricing";
+import { ArrowLink, ButtonLink, CheckList, Container, Section, SectionHeader } from "@/components/site/ui";
 import { PLANS } from "@/lib/site/config";
 import { formatPrice } from "@/lib/site/format";
 
@@ -12,96 +12,226 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/pricing" } };
 }
 
+type Department = { name: string; price: string; body: string };
+type Commercial = { name: string; value: string; body: string };
+type Partner = { name: string; first: string; recurring: string; model: string };
+
 export default async function PricingPage() {
   const t = await getTranslations("site.pricing");
   const c = await getTranslations("site.common");
+  const flagship = t.raw("flagship") as Package[];
+  const areas = t.raw("areas") as PriceArea[];
+  const departments = t.raw("departments") as Department[];
+  const commercial = t.raw("commercial") as Commercial[];
+  const partners = t.raw("partners") as Partner[];
+  const jump = [
+    ...areas.map((a) => ({ href: `#${a.key}`, label: a.nav })),
+    { href: "#back-office-os", label: t("osNav") },
+    { href: "#departments", label: t("departmentsNav") },
+    { href: "#partners", label: t("partnersNav") },
+  ];
+
   return (
     <>
       <PageHero
-        breadcrumb={<Breadcrumbs page="pricing" />} eyebrow={t("eyebrow")} title={t("title")} lead={t("lead")} />
+        breadcrumb={<Breadcrumbs page="pricing" />}
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        lead={t("lead")}
+        actions={
+          <>
+            <ButtonLink href="/book-consultation" size="lg" arrow>
+              {t("offerCta")}
+            </ButtonLink>
+            <ButtonLink href="#catalogue" variant="secondary" size="lg">
+              {t("jumpLabel")}
+            </ButtonLink>
+          </>
+        }
+      />
 
-      <Section className="!pt-16">
-        <div className="grid gap-5 lg:grid-cols-3 lg:items-stretch">
+      {/* ── Flagship plans ─────────────────────────────────────── */}
+      <Section id="flagship">
+        <SectionHeader eyebrow={t("flagshipEyebrow")} title={t("flagshipTitle")} lead={t("flagshipLead")} />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {flagship.map((pkg) => (
+            <PackageCard
+              key={pkg.key ?? pkg.name}
+              pkg={pkg}
+              popularLabel={t("popular")}
+              cta={{ href: pkg.key === "enterprise" ? "/contact" : "/book-consultation", label: t("flagshipCta") }}
+            />
+          ))}
+        </div>
+        <div className="mt-10">
+          <OfferBanner
+            title={t("offerTitle")}
+            body={t("offerBody")}
+            action={
+              <ButtonLink href="/book-consultation" arrow>
+                {t("offerCta")}
+              </ButtonLink>
+            }
+          />
+        </div>
+      </Section>
+
+      {/* ── Service catalogue ──────────────────────────────────── */}
+      <div id="catalogue" className="border-y border-border bg-surface-muted/60">
+        <Container className="pt-16 sm:pt-20">
+          <nav aria-label={t("jumpLabel")} className="reveal flex flex-col gap-4">
+            <p className="eyebrow text-text-muted">{t("jumpLabel")}</p>
+            <ul className="flex flex-wrap gap-2">
+              {jump.map((j) => (
+                <li key={j.href}>
+                  <a
+                    href={j.href}
+                    className="inline-flex min-h-10 items-center rounded-full border border-border bg-surface px-4 text-sm text-navy transition-colors hover:border-border-strong hover:bg-bg"
+                  >
+                    {j.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Container>
+        {areas.map((area) => (
+          <section key={area.key} id={area.key} aria-labelledby={`${area.key}-title`} className="py-16 sm:py-20">
+            <Container>
+              <div className="reveal mb-10 flex max-w-3xl flex-col gap-3">
+                <p className="eyebrow flex items-center gap-3 text-accent">
+                  {area.number ? <span className="text-coral">{area.number}</span> : <span aria-hidden className="h-px w-6 bg-current opacity-60" />}
+                  {area.eyebrow}
+                </p>
+                <h2 id={`${area.key}-title`} className="display-md text-navy">
+                  {area.title}
+                </h2>
+                {area.lead ? <p className="text-lg leading-relaxed text-text-muted">{area.lead}</p> : null}
+              </div>
+              {area.packages ? (
+                <div className="mb-6 grid gap-5 md:grid-cols-3">
+                  {area.packages.map((pkg) => (
+                    <PackageCard key={pkg.name} pkg={pkg} popularLabel={t("popular")} />
+                  ))}
+                </div>
+              ) : null}
+              <div className="grid gap-6">
+                {area.lists.map((group, i) => (
+                  <PriceList key={group.title ?? i} group={group} />
+                ))}
+              </div>
+              {area.note ? (
+                <p className="reveal mt-6 max-w-4xl rounded-2xl border border-border bg-surface px-6 py-4 text-[0.95rem] leading-relaxed text-text-muted">
+                  <strong className="font-semibold text-navy">{area.note.title}: </strong>
+                  {area.note.body}
+                </p>
+              ) : null}
+            </Container>
+          </section>
+        ))}
+      </div>
+
+      {/* ── C2C AI Back Office OS (subscription plans) ─────────── */}
+      <Section id="back-office-os">
+        <SectionHeader eyebrow={t("osEyebrow")} title={t("osTitle")} />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PLANS.map((plan) => {
             const enterprise = plan.monthly === null;
             return (
-              <div
+              <PackageCard
                 key={plan.key}
-                className={`reveal relative flex flex-col rounded-3xl border p-8 sm:p-9 ${
-                  plan.featured
-                    ? "border-transparent bg-ink text-on-ink shadow-lift lg:-my-4 lg:py-12"
-                    : "border-border bg-surface"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <h2 className={`text-lg font-medium ${plan.featured ? "text-on-ink" : "text-navy"}`}>{t(`plans.${plan.key}.name`)}</h2>
-                  {plan.featured ? (
-                    <span className="rounded-full bg-white/10 px-3 py-1 font-mono text-[0.68rem] tracking-wider text-on-ink uppercase">
-                      {t("popular")}
-                    </span>
-                  ) : null}
-                </div>
-                <p className={`mt-3 min-h-12 text-[0.95rem] leading-relaxed ${plan.featured ? "text-on-ink-muted" : "text-text-muted"}`}>
-                  {t(`plans.${plan.key}.tagline`)}
-                </p>
-                <div className="mt-7 flex items-baseline gap-2">
-                  <span className={`font-display text-6xl ${plan.featured ? "text-on-ink" : "text-navy"}`}>
-                    {enterprise ? t("custom") : formatPrice(plan.monthly)}
-                  </span>
-                  {!enterprise ? (
-                    <span className={plan.featured ? "text-on-ink-muted" : "text-text-muted"}>{t("perMonth")}</span>
-                  ) : null}
-                </div>
-                <p className={`mt-2 text-sm ${plan.featured ? "text-on-ink-muted" : "text-text-muted"}`}>
-                  {enterprise ? t("customNote") : plan.setup ? t("setupFee", { amount: formatPrice(plan.setup) }) : t("noSetup")}
-                </p>
-                <ButtonLink
-                  href={enterprise ? "/contact" : "/register"}
-                  variant={plan.featured ? "light" : "secondary"}
-                  size="lg"
-                  arrow={plan.featured}
-                  className="mt-8 w-full"
-                >
-                  {t(`plans.${plan.key}.cta`)}
-                </ButtonLink>
-                <div className={`mt-8 border-t pt-7 ${plan.featured ? "border-white/15" : "border-border"}`}>
-                  <p className={`eyebrow mb-4 ${plan.featured ? "text-on-ink-muted" : "text-text-muted"}`}>{c("included")}</p>
-                  <CheckList items={t.raw(`plans.${plan.key}.features`) as string[]} tone={plan.featured ? "ink" : "default"} />
-                </div>
-              </div>
+                pkg={{
+                  name: t(`plans.${plan.key}.name`),
+                  price: enterprise ? t("custom") : formatPrice(plan.monthly),
+                  period: enterprise ? undefined : "/mo",
+                  popular: plan.featured,
+                  tagline: t(`plans.${plan.key}.tagline`),
+                  features: t.raw(`plans.${plan.key}.features`) as string[],
+                }}
+                popularLabel={t("popular")}
+                note={plan.setup ? t("setupFee", { amount: formatPrice(plan.setup) }) : undefined}
+                cta={{ href: enterprise ? "/contact" : "/register", label: t(`plans.${plan.key}.cta`) }}
+              />
             );
           })}
         </div>
-        <p className="mt-10 flex items-center justify-center gap-2 text-center text-sm text-text-muted">
-          <Tag tone="draft">{c("draft")}</Tag>
-          {t("draftNote")}
-        </p>
-      </Section>
-
-      <Section tone="muted">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
-          <div className="reveal flex flex-col gap-5">
+        <p className="mt-6 text-sm text-text-muted">{t("osNote")}</p>
+        <div className="reveal mt-12 grid gap-8 rounded-3xl border border-border bg-surface p-7 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:gap-14">
+          <div className="flex flex-col gap-4">
             <p className="eyebrow text-accent">{t("creditsEyebrow")}</p>
-            <h2 className="display-md text-navy">{t("creditsTitle")}</h2>
-            <p className="text-lg leading-relaxed text-text-muted">{t("creditsBody")}</p>
-            <CheckList items={t.raw("creditsPoints") as string[]} className="mt-2" />
+            <h3 className="font-display text-2xl text-navy sm:text-3xl">{t("creditsTitle")}</h3>
+            <p className="leading-relaxed text-text-muted">{t("creditsBody")}</p>
           </div>
-          <div className="reveal flex flex-col justify-between gap-8 rounded-3xl border border-border bg-bg p-8 sm:p-10">
-            <div className="flex flex-col gap-4">
-              <span className="inline-grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
-                <Icon name="briefcase" className="size-6" />
-              </span>
-              <h2 className="font-display text-3xl text-navy">{t("advisoryTitle")}</h2>
-              <p className="leading-relaxed text-text-muted">{t("advisoryBody")}</p>
-            </div>
-            <ButtonLink href="/book-consultation" arrow className="self-start">
-              {t("advisoryCta")}
-            </ButtonLink>
-          </div>
+          <CheckList items={t.raw("creditsPoints") as string[]} className="self-center" />
         </div>
       </Section>
 
+      {/* ── Human + AI departments ─────────────────────────────── */}
+      <Section id="departments" tone="muted">
+        <SectionHeader eyebrow={t("departmentsEyebrow")} title={t("departmentsTitle")} />
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {departments.map((d) => (
+            <li key={d.name} className="reveal flex flex-col gap-3 rounded-3xl border border-border bg-bg p-7">
+              <h3 className="text-[0.8rem] font-semibold tracking-[0.16em] text-navy uppercase">{d.name}</h3>
+              <p className="font-display text-3xl text-accent">{d.price}</p>
+              <p className="leading-relaxed text-text-muted">{d.body}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* ── Commercial model ───────────────────────────────────── */}
       <Section>
+        <SectionHeader eyebrow={t("commercialEyebrow")} title={t("commercialTitle")} />
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {commercial.map((m) => (
+            <li key={m.name} className="reveal flex flex-col gap-2 rounded-3xl border border-border bg-surface p-7">
+              <h3 className="text-[0.8rem] font-semibold tracking-[0.16em] text-text-muted uppercase">{m.name}</h3>
+              <p className="font-display text-2xl text-navy">{m.value}</p>
+              <p className="text-[0.95rem] leading-relaxed text-text-muted">{m.body}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* ── Partner programme ──────────────────────────────────── */}
+      <Section id="partners" tone="muted">
+        <SectionHeader
+          eyebrow={t("partnersEyebrow")}
+          title={t("partnersTitle")}
+          lead={t("partnersLead")}
+          action={<ArrowLink href="/contact">{t("partnersCta")}</ArrowLink>}
+        />
+        <div className="reveal overflow-x-auto rounded-3xl border border-border bg-bg">
+          <table className="w-full min-w-[40rem] text-start text-[0.95rem]">
+            <thead>
+              <tr className="border-b border-border">
+                {(["partner", "first", "recurring", "model"] as const).map((k) => (
+                  <th key={k} scope="col" className="px-6 py-4 text-start font-mono text-[0.7rem] font-normal tracking-wider text-text-muted uppercase">
+                    {t(`partnersHead.${k}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {partners.map((p) => (
+                <tr key={p.name} className="border-b border-border last:border-0">
+                  <th scope="row" className="px-6 py-4 text-start font-semibold text-navy">
+                    {p.name}
+                  </th>
+                  <td className="px-6 py-4 font-semibold text-accent">{p.first}</td>
+                  <td className="px-6 py-4 text-text">{p.recurring}</td>
+                  <td className="px-6 py-4 text-text-muted">{p.model}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-5 max-w-3xl text-sm leading-relaxed text-text-muted">{t("partnersNote")}</p>
+      </Section>
+
+      <Section>
+        <p className="mb-16 max-w-4xl text-sm leading-relaxed text-text-muted">{t("disclaimer")}</p>
         <Faq title={c("faq")} items={t.raw("faq") as { q: string; a: string }[]} />
       </Section>
 

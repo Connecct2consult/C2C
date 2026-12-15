@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, PageHero, Steps } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
-import { ButtonLink, Card, IconBadge, Section, SectionHeader } from "@/components/site/ui";
+import { ArrowLink, ButtonLink, Card, CheckList, IconBadge, Section, SectionHeader } from "@/components/site/ui";
 import { RouteVisual } from "@/components/site/visuals";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,12 +12,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const SERVICE_ICONS: Record<string, IconName> = {
-  us: "building", uae: "landmark", banking: "briefcase", payments: "card", crossborder: "globe", compliance: "clipboard",
+  launch: "building", native: "landmark", banking: "card", operations: "workflow", growth: "target", technology: "layers",
 };
 
 export default async function BusinessSolutionsPage() {
   const t = await getTranslations("site.solutions");
-  const services = t.raw("services") as { key: string; title: string; body: string }[];
+  const services = t.raw("services") as { key: string; anchor: string; title: string; body: string; items: string[] }[];
   return (
     <>
       <PageHero
@@ -46,6 +46,11 @@ export default async function BusinessSolutionsPage() {
               <IconBadge name={SERVICE_ICONS[s.key] ?? "globe"} />
               <h3 className="mt-6 text-lg font-medium text-navy">{s.title}</h3>
               <p className="mt-2 leading-relaxed text-text-muted">{s.body}</p>
+              <CheckList items={s.items} className="mt-6 mb-8" />
+              <ArrowLink href={`/pricing#${s.anchor}`} className="mt-auto">
+                {t("pricesCta")}
+                <span className="sr-only"> — {s.title}</span>
+              </ArrowLink>
             </Card>
           ))}
         </div>

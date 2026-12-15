@@ -1,17 +1,45 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { LOGO_MARK, LOGO_WORDMARK } from "./logo-paths";
 
-/** PLACEHOLDER text wordmark. No approved C2C logo exists yet (DECISION_LOG D-12); replace with the
- *  supplied SVG (and the white dark-mode variant) when available. */
+/** The "2" logo mark alone (icons, small spaces). Decorative unless given a label. */
+export function LogoMark({ className = "h-8 w-auto", label }: { className?: string; label?: string }) {
+  return (
+    <svg
+      viewBox={`0 0 ${LOGO_MARK.width} ${LOGO_MARK.height}`}
+      className={className}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      focusable="false"
+    >
+      <path fill="var(--c2c-logo-ink)" fillRule="evenodd" d={LOGO_MARK.navy} />
+      <path fill="var(--c2c-coral)" fillRule="evenodd" d={LOGO_MARK.coral} />
+    </svg>
+  );
+}
+
+/** CONNECT2CONSULT lettering alone. */
+export function LogoWordmark({ className = "h-[0.72rem] w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox={`0 0 ${LOGO_WORDMARK.width} ${LOGO_WORDMARK.height}`} className={className} aria-hidden focusable="false">
+      <path fill="var(--c2c-logo-ink)" fillRule="evenodd" d={LOGO_WORDMARK.navy} />
+      <path fill="var(--c2c-coral)" fillRule="evenodd" d={LOGO_WORDMARK.coral} />
+    </svg>
+  );
+}
+
+/** The Connect2Consult logo (mark + lettering) as a home link. Used in every header and footer. */
 export function Wordmark({ href = "/" }: { href?: string }) {
   const t = useTranslations("common");
   return (
     <Link
       href={href}
-      className="text-[1.15rem] font-semibold tracking-[-0.02em] text-navy transition-opacity hover:opacity-80"
+      className="inline-flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-80"
       aria-label={t("homeLabel")}
     >
-      Connect<span className="text-accent">2</span>Consult
+      <LogoMark className="h-8 w-auto" />
+      <LogoWordmark className="h-[0.7rem] w-auto" />
     </Link>
   );
 }

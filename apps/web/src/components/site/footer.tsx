@@ -46,6 +46,10 @@ export async function SiteFooter() {
               <Icon name="pin" className="mt-0.5 size-4" />
               <span>{t("footer.contactLine")}</span>
             </p>
+            <p className="flex items-start gap-2.5 text-sm text-text-muted">
+              <Icon name="globe" className="mt-0.5 size-4" />
+              <span>{t("footer.regions")}</span>
+            </p>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
             {cols.map((col) => (

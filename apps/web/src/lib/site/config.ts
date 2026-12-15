@@ -23,11 +23,15 @@ export const SITE_PAGES = [
 ] as const;
 export type SitePath = (typeof SITE_PAGES)[number];
 
-/** Pricing (spec Part 13). Kept here as configuration until the subscription_plans table arrives with
- *  billing (M8), so prices are never hard-coded inside page markup. Amounts in whole US dollars. */
+/** C2C AI Back Office OS plans (spec Part 13, extended by the founder's 2026 Global Services & Pricing
+ *  brochure). Kept here as configuration until the subscription_plans table arrives with billing (M8), so
+ *  prices are never hard-coded inside page markup. Amounts in whole US dollars. The wider service
+ *  catalogue (flagship plans, per-service starting prices) is marketing copy in messages/en.json. */
 export const PLANS = [
   { key: "platform", monthly: 299, setup: 499, featured: false },
   { key: "foundation", monthly: 699, setup: null, featured: true },
+  { key: "growth", monthly: 1499, setup: null, featured: false },
+  { key: "scale", monthly: 2999, setup: null, featured: false },
   { key: "enterprise", monthly: null, setup: null, featured: false },
 ] as const;
 export type PlanKey = (typeof PLANS)[number]["key"];

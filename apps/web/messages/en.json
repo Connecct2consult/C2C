@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Connect2Consult",
-    "description": "AI-native business consulting, financial management and operations platform."
+    "description": "Your global business back office: finance, operations, growth, technology and AI from one multidisciplinary partner."
   },
   "common": {
     "working": "Working…",
@@ -150,7 +150,7 @@
     "badRecoveryCode": "That recovery code is not valid or was already used.",
     "recoverButton": "Use recovery code",
     "recoverTooMany": "Too many attempts. Please wait 15 minutes and try again.",
-    "recoverUnavailable":"We could not complete this right now. Please try again in a few minutes.",
+    "recoverUnavailable": "We could not complete this right now. Please try again in a few minutes.",
     "noCodesHelp": "Lost your recovery codes too? Contact C2C support. After checking it is really you, they can switch two-factor sign-in off for you.",
     "recovered": "You used a recovery code, so two-factor sign-in is now off. Please set it up again on your new phone.",
     "codesTitle": "Recovery codes",
@@ -246,7 +246,7 @@
       "toggleTheme": "Switch between light and dark mode"
     },
     "footer": {
-      "tagline": "AI-native business consulting, financial management and operations technology.",
+      "tagline": "Finance, operations, growth, technology and AI: one global back-office partner to launch, operate and scale your business.",
       "services": "Services",
       "company": "Company",
       "account": "Account",
@@ -257,14 +257,16 @@
       "disclaimer": "Regulated services (such as tax, legal, audit and company formation) are delivered by appropriately licensed partner firms. Nothing on this website is legal, tax or investment advice.",
       "privacy": "Privacy Policy",
       "terms": "Terms of Service",
-      "backToTop": "Back to top"
+      "backToTop": "Back to top",
+      "regions": "Global delivery · USA · UAE · UK · Canada · Pakistan"
     },
     "cta": {
-      "eyebrow": "Start with a conversation",
-      "title": "Let’s look at your business together.",
-      "body": "Book a consultation and we’ll recommend the right mix of advisory, AI employees and business solutions — with no obligation.",
+      "eyebrow": "Free 30-minute business assessment",
+      "title": "Everything your business needs to operate.",
+      "body": "Start with a free 30-minute business assessment. We’ll map the right combination of services, systems and support around your current stage.",
       "primary": "Book a consultation",
-      "secondary": "Contact us"
+      "secondary": "Contact us",
+      "titleAccent": "One partner."
     },
     "common": {
       "learnMore": "Learn more",
@@ -307,46 +309,22 @@
       "routeStepPay": "Payments"
     },
     "home": {
-      "metaTitle": "Human expertise and AI employees, working as one back office",
-      "metaDescription": "Connect2Consult combines professional advisory, a workforce of specialised AI employees and cross-border business solutions to help companies manage finances, decide faster and scale.",
-      "heroEyebrow": "Advisory · AI workforce · Business solutions",
-      "heroTitle": "The back office your business has been",
-      "heroTitleAccent": "waiting for.",
-      "heroLead": "Connect2Consult brings together experienced finance professionals and specialised AI employees, so your accounting, analysis and operations run smoothly — with you approving every decision that matters.",
-      "heroPrimary": "Book a consultation",
-      "heroSecondary": "Explore C2C AI",
+      "metaTitle": "Your global business back office, reimagined",
+      "metaDescription": "One multidisciplinary partner to launch, operate and scale modern businesses across borders: finance, operations, growth, technology and AI.",
+      "heroEyebrow": "Finance · Operations · Growth · Technology · AI",
+      "heroTitle": "Your global business back office.",
+      "heroTitleAccent": "Reimagined.",
+      "heroLead": "One multidisciplinary partner to launch, operate and scale modern businesses across borders.",
+      "heroPrimary": "Book a free assessment",
+      "heroSecondary": "See services and prices",
       "heroPoints": [
-        "Human approval on every important action",
-        "Regulated work delivered with licensed partners",
-        "Your data kept separate from every other client"
+        "Expert review where judgement matters",
+        "Clear pricing and defined scopes",
+        "Licensed partners for regulated work"
       ],
-      "pillarsEyebrow": "What we do",
-      "pillarsTitle": "Three ways to strengthen your business — use one, or combine them.",
-      "pillarsLead": "Advisory brings expert judgement, C2C AI brings capacity, and Business Solutions removes the friction of operating across borders.",
-      "advisoryTitle": "C2C Advisory",
-      "advisoryBody": "Professional finance and consulting services, from bookkeeping and management accounts to financial models, valuations and investor reporting.",
-      "advisoryItems": [
-        "Finance and accounting",
-        "Financial planning and analysis",
-        "Business consulting",
-        "Startup and investment advisory"
-      ],
-      "aiTitle": "C2C AI",
-      "aiBody": "An AI workforce platform. Assign tasks to specialised AI employees, review their work and approve what goes out — all in one command center.",
-      "aiItems": [
-        "Specialised AI employees",
-        "Human approval workflows",
-        "Knowledge hub for your documents",
-        "Finance and analytics"
-      ],
-      "solutionsTitle": "C2C Business Solutions",
-      "solutionsBody": "Coordination for founders operating internationally: company formation in the US and UAE, business banking applications and payment setup.",
-      "solutionsItems": [
-        "US LLC and UAE company formation",
-        "Business banking applications",
-        "Stripe and Airwallex setup",
-        "Compliance coordination"
-      ],
+      "pillarsEyebrow": "What Connect2Consult is now",
+      "pillarsTitle": "More than accounting. More than outsourcing.",
+      "pillarsLead": "Connect2Consult combines expert-led business services, global execution capacity and an AI-powered operating layer into one coordinated back office.",
       "howEyebrow": "How it works",
       "howTitle": "AI does the heavy lifting. People stay in charge.",
       "howLead": "Every piece of work follows the same simple path, so you always know what is happening and nothing important happens without you.",
@@ -368,37 +346,95 @@
           "body": "Anything that leaves your business or changes your records waits for your sign-off."
         }
       ],
-      "workforceEyebrow": "The AI workforce",
-      "workforceTitle": "Specialists, not a single chatbot.",
-      "workforceLead": "Each AI employee has a defined role, its own tools and clear limits on what it may do. They are being introduced in stages.",
+      "workforceEyebrow": "C2C AI",
+      "workforceTitle": "AI-assisted. Expert-reviewed. Human-accountable.",
+      "workforceLead": "AI is a delivery layer across the firm, not a gimmick. We deploy automation where it improves speed, consistency and visibility, with human accountability for material business decisions.",
       "workforceCta": "Meet the AI workforce",
-      "principlesEyebrow": "Our principles",
-      "principlesTitle": "Built for trust from the first line of code.",
+      "principlesEyebrow": "Why Connect2Consult",
+      "principlesTitle": "One accountable relationship across the business lifecycle.",
       "principles": [
         {
-          "title": "You stay in control",
-          "body": "Approval policies decide which actions need a human sign-off. Nothing important happens silently."
+          "title": "Global by design",
+          "body": "Cross-border business support with region-aware execution."
         },
         {
-          "title": "Your data stays yours",
-          "body": "Each client’s information is kept separate from every other client’s, enforced in the database itself."
+          "title": "Multidisciplinary",
+          "body": "Finance, operations, growth, technology and AI under one umbrella."
         },
         {
-          "title": "Licensed where it counts",
-          "body": "Regulated services are delivered with appropriately licensed partner firms, never improvised."
+          "title": "Human accountable",
+          "body": "Expert review remains central where professional judgement matters."
         },
         {
-          "title": "Transparent pricing",
-          "body": "Clear monthly plans and usage credits you can see — no surprises on your invoice."
+          "title": "Modular",
+          "body": "Buy one service, one department or an entire operating layer."
+        },
+        {
+          "title": "AI-native",
+          "body": "Automation is built into delivery instead of bolted on as a separate tool."
+        },
+        {
+          "title": "Commercial clarity",
+          "body": "Clear pricing, defined scopes and expansion paths as your needs evolve."
         }
       ],
       "industriesEyebrow": "Who we work with",
       "industriesTitle": "Made for growing companies with ambitious plans.",
       "industriesCta": "See industries",
-      "pricingEyebrow": "Pricing",
-      "pricingTitle": "Simple plans for the C2C AI platform.",
-      "pricingLead": "Advisory and business solutions are scoped and quoted after a consultation.",
-      "pricingCta": "Compare plans"
+      "pricingEyebrow": "Flagship plans",
+      "pricingTitle": "Choose the operating depth you need.",
+      "pricingLead": "Standalone services remain available. Bundled plans deliver the strongest value and the simplest buying experience.",
+      "pricingCta": "All services and prices",
+      "heroRegions": "USA · UAE · UK · Canada · Pakistan · Global delivery",
+      "pillars": [
+        {
+          "key": "finance",
+          "title": "Finance",
+          "items": "Accounting · Tax · FP&A · CFO",
+          "href": "/advisory"
+        },
+        {
+          "key": "launch",
+          "title": "Launch",
+          "items": "Formation · Banking · Payments · Compliance",
+          "href": "/business-solutions"
+        },
+        {
+          "key": "growth",
+          "title": "Growth",
+          "items": "Startup · Fundraising · Marketing · Sales",
+          "href": "/business-solutions#services"
+        },
+        {
+          "key": "operations",
+          "title": "Operations",
+          "items": "BPO · SOPs · Admin · Process improvement",
+          "href": "/business-solutions#services"
+        },
+        {
+          "key": "technology",
+          "title": "Technology",
+          "items": "Web · Apps · CRM · BI · Integrations",
+          "href": "/business-solutions#services"
+        },
+        {
+          "key": "ai",
+          "title": "AI",
+          "items": "Automations · AI employees · Back Office OS",
+          "href": "/ai"
+        }
+      ],
+      "journeyLead": "Start with one service and expand into a fully managed human + AI operating partnership.",
+      "journey": [
+        "Start",
+        "Build",
+        "Grow",
+        "Automate",
+        "Scale",
+        "Operate"
+      ],
+      "offerTitle": "New client offer",
+      "offerBody": "A free 30-minute business assessment, plus a $250 C2C credit with qualifying annual plans."
     },
     "employees": [
       {
@@ -451,11 +487,11 @@
       }
     ],
     "advisory": {
-      "metaTitle": "Advisory: finance, FP&A, consulting and investment",
-      "metaDescription": "Bookkeeping, management accounts, financial modelling, forecasting, valuations, business strategy and fundraising support from C2C Advisory.",
+      "metaTitle": "Advisory: finance, tax, CFO, startup and strategy",
+      "metaDescription": "Bookkeeping from $199 a month, tax returns, FP&A, fractional CFO plans, fundraising support and executive advisory from Connect2Consult.",
       "eyebrow": "C2C Advisory",
-      "title": "Financial clarity and sound advice, from people who have done it before.",
-      "lead": "Our advisors work as an extension of your team — keeping your books in order, building the models behind your decisions and helping you prepare for growth and investment.",
+      "title": "Clarity, compliance and decision support.",
+      "lead": "From entry-level bookkeeping to fractional CFO leadership, fundraising and strategy: delivered by experienced advisors and accelerated by C2C AI.",
       "primary": "Book a consultation",
       "secondary": "See how we work",
       "areasEyebrow": "Areas of expertise",
@@ -463,66 +499,61 @@
       "areas": [
         {
           "key": "finance",
-          "title": "Finance and accounting",
-          "body": "Reliable books and clear reporting every month.",
+          "anchor": "finance",
+          "title": "Finance, accounting and tax",
+          "body": "Accessible at entry level, sophisticated enough to grow into fractional finance leadership.",
           "items": [
-            "Bookkeeping",
-            "Accounts payable and receivable",
-            "Reconciliation",
-            "Financial statements",
-            "Management accounts",
-            "Cash flow management",
-            "Budgeting and forecasting",
-            "Payroll administration and coordination",
-            "Financial controls",
-            "Tax preparation coordination"
+            "Bookkeeping for every stage",
+            "Catch-up bookkeeping and clean-up",
+            "US individual and business tax returns",
+            "Partnership, S-Corp and C-Corp returns",
+            "Sales tax registration and filing",
+            "Payroll management",
+            "International and multi-state tax"
           ]
         },
         {
-          "key": "fpa",
-          "title": "Financial planning and analysis",
-          "body": "Models and forecasts that stand up to scrutiny.",
+          "key": "cfo",
+          "anchor": "finance-leadership",
+          "title": "Finance leadership",
+          "body": "From reporting to strategic finance.",
           "items": [
-            "Financial modelling",
-            "Three-statement financial models",
-            "Budgeting and forecasting",
-            "Scenario and sensitivity analysis",
-            "Business valuation",
-            "Investment evaluation",
-            "Capital expenditure analysis",
-            "Unit economics",
-            "Investor reporting",
-            "Strategic financial planning"
-          ]
-        },
-        {
-          "key": "consulting",
-          "title": "Business consulting",
-          "body": "Practical strategy, grounded in your numbers.",
-          "items": [
-            "Business strategy",
-            "Business plans",
-            "Market research",
-            "Operational restructuring",
-            "Cost optimisation",
-            "Process improvement",
-            "Performance management",
-            "KPI development",
-            "Management reporting"
+            "Budgets and cash flow forecasts",
+            "Financial models and scenario analysis",
+            "Management reporting",
+            "KPI dashboards",
+            "Valuation support",
+            "Board and investor reporting",
+            "Fractional CFO plans"
           ]
         },
         {
           "key": "startup",
-          "title": "Startup and investment advisory",
-          "body": "Preparation for the moments that shape a company.",
+          "anchor": "startup",
+          "title": "Startup, fundraising and acceleration",
+          "body": "From idea to investor-ready operating company.",
           "items": [
-            "Startup planning",
-            "Fundraising preparation",
-            "Investor presentations",
-            "Financial due diligence support",
+            "Startup Launch, Investor Ready and Fundraise Pro packages",
+            "Pitch decks and financial models",
+            "Accelerator applications",
+            "Interview preparation",
+            "Grant research and applications",
+            "Startup Office for strategy, finance and operations"
+          ]
+        },
+        {
+          "key": "strategy",
+          "anchor": "strategy",
+          "title": "Strategy and executive advisory",
+          "body": "Evidence-led decisions. Practical execution.",
+          "items": [
+            "Business plans",
+            "Market research and feasibility studies",
             "Business valuation",
-            "Capital strategy",
-            "Expansion feasibility"
+            "Expansion and market-entry strategy",
+            "Restructuring and M&A support",
+            "Executive advisory retainers",
+            "Fractional COO, CMO and growth leads"
           ]
         }
       ],
@@ -561,9 +592,10 @@
         },
         {
           "q": "How is advisory work priced?",
-          "a": "After the discovery call we propose either a fixed project fee or a monthly retainer, agreed in writing before work begins."
+          "a": "Starting prices for every service are on our pricing page. Larger or more complex work is scoped and quoted after a consultation, and agreed in writing before work begins."
         }
-      ]
+      ],
+      "pricesCta": "See prices"
     },
     "ai": {
       "metaTitle": "C2C AI: your AI workforce platform",
@@ -664,48 +696,114 @@
           "title": "Role-based access",
           "body": "Owners, finance managers and team members each see only what their role allows."
         }
-      ]
+      ],
+      "servicesEyebrow": "C2C AI services",
+      "servicesTitle": "Turn recurring work into an orchestrated, AI-assisted operating system.",
+      "servicesLead": "AI is a delivery layer across the firm, not a gimmick. We deploy automation where it improves speed, consistency and visibility, with human accountability for material business decisions.",
+      "services": [
+        "AI automation audit",
+        "Single workflow automation",
+        "Advanced automation",
+        "Custom AI agent",
+        "Multi-agent system",
+        "Enterprise AI transformation"
+      ],
+      "rolesTitle": "Common AI roles",
+      "roles": [
+        "Finance AI",
+        "Operations AI",
+        "Research AI",
+        "Executive Assistant AI",
+        "Sales AI",
+        "Marketing AI",
+        "Customer Support AI",
+        "HR AI"
+      ],
+      "principle": "AI-assisted. Expert-reviewed. Human-accountable.",
+      "servicesCta": "See AI prices and the Back Office OS"
     },
     "solutions": {
-      "metaTitle": "Business Solutions: formation, banking and payments",
-      "metaDescription": "Coordinated US LLC and UAE company formation, business banking applications, Stripe and Airwallex setup and cross-border compliance, delivered with licensed partners.",
+      "metaTitle": "Business Solutions: US entry, banking, operations, growth and technology",
+      "metaDescription": "US market entry from $399 plus fees, banking and payments readiness, operations and BPO teams, sales and marketing, and the websites, apps and systems behind them.",
       "eyebrow": "C2C Business Solutions",
-      "title": "Set up and operate across borders, without the runaround.",
-      "lead": "We coordinate the practical steps of building an international business — the company, the bank account, the payment stack — working with licensed partners at every regulated step.",
+      "title": "Launch, operate and grow, across borders.",
+      "lead": "Practical execution for the parts of a business that keep it running: your US footprint, banking and payments, the operating team, the growth engine and the systems behind it.",
       "primary": "Book a consultation",
       "secondary": "Our services",
       "servicesEyebrow": "Services",
-      "servicesTitle": "From company formation to your first payment.",
+      "servicesTitle": "Everything it takes to get operational, and stay that way.",
       "services": [
         {
-          "key": "us",
-          "title": "US LLC formation",
-          "body": "Coordination of US company formation through registered agents and licensed providers."
+          "key": "launch",
+          "anchor": "us-entry",
+          "title": "US market entry",
+          "body": "Build an American operating footprint from anywhere.",
+          "items": [
+            "Entity formation support and EIN assistance",
+            "Operating agreement template",
+            "Banking and payments readiness",
+            "Bookkeeping setup and 90-day support"
+          ]
         },
         {
-          "key": "uae",
-          "title": "UAE company formation",
-          "body": "Guidance through free-zone and mainland options, coordinated with licensed setup partners."
+          "key": "native",
+          "anchor": "us-entry",
+          "title": "C2C US Native Partner™",
+          "body": "A dependable US-side operating partner for non-US owners.",
+          "items": [
+            "Administration and correspondence",
+            "Compliance coordination",
+            "Finance support",
+            "Essential, Growth and Managed plans"
+          ]
         },
         {
           "key": "banking",
-          "title": "Business banking",
-          "body": "Preparation and support for business bank account applications."
+          "anchor": "banking",
+          "title": "Banking, payments and commerce",
+          "body": "Get financially operational, without overpromising approvals.",
+          "items": [
+            "Banking readiness and application support",
+            "Stripe setup and payments optimisation",
+            "Merchant account applications",
+            "Receivables, invoicing and vendor payments"
+          ]
         },
         {
-          "key": "payments",
-          "title": "Payment processors",
-          "body": "Onboarding support for payment processors, with Stripe implementation and Airwallex integration."
+          "key": "operations",
+          "anchor": "operations",
+          "title": "Operations and BPO",
+          "body": "Flexible people, processes and operating capacity.",
+          "items": [
+            "Virtual, executive and operations assistants",
+            "Customer support and finance analysts",
+            "Operations managers and custom BPO teams",
+            "Operations audits, process maps and SOPs"
+          ]
         },
         {
-          "key": "crossborder",
-          "title": "Cross-border support",
-          "body": "Practical help operating across jurisdictions, currencies and time zones."
+          "key": "growth",
+          "anchor": "growth",
+          "title": "Sales and growth marketing",
+          "body": "Build repeatable demand, then support the engine.",
+          "items": [
+            "Sales strategy, CRM and pipeline setup",
+            "Outreach campaigns and SDR-as-a-service",
+            "Brand, content, social media and SEO",
+            "Paid ads, email and full growth departments"
+          ]
         },
         {
-          "key": "compliance",
-          "title": "Compliance coordination",
-          "body": "Keeping filings and obligations on track with the right licensed professionals."
+          "key": "technology",
+          "anchor": "technology",
+          "title": "Technology and digital",
+          "body": "The systems behind a modern operating company.",
+          "items": [
+            "Landing pages, websites and e-commerce",
+            "Client portals, SaaS MVPs and mobile apps",
+            "CRM and ERP implementation",
+            "Dashboards, BI and integrations"
+          ]
         }
       ],
       "journeyEyebrow": "Your journey",
@@ -729,7 +827,8 @@
         }
       ],
       "noteTitle": "Working with licensed partners",
-      "noteBody": "Connect2Consult coordinates these services. Company registration, legal, tax and other regulated work is carried out by appropriately licensed partner firms in each jurisdiction. Approval of any bank account or payment processor rests with that provider."
+      "noteBody": "C2C prepares, configures and supports applications. Bank accounts, merchant accounts, Stripe and other financial products remain subject to each institution’s eligibility, underwriting, KYC/AML requirements and approval. Company registration, legal, tax and other regulated work is carried out by appropriately licensed partner firms in each jurisdiction.",
+      "pricesCta": "See prices"
     },
     "industries": {
       "metaTitle": "Industries we serve",
@@ -804,59 +903,71 @@
       "notListedCta": "Talk to us"
     },
     "pricing": {
-      "metaTitle": "Pricing",
-      "metaDescription": "C2C AI platform plans: Platform at $299 per month, Foundation at $699 per month, and custom Enterprise plans. Advisory and business solutions quoted after consultation.",
-      "eyebrow": "Pricing",
-      "title": "Clear plans. No surprises.",
-      "lead": "Choose the C2C AI plan that fits your business today and move up as you grow. Advisory and business solutions are quoted separately after a consultation.",
+      "metaTitle": "Services and pricing",
+      "metaDescription": "2026 services and pricing: flagship plans from $299 a month, bookkeeping from $199 a month, US formation from $399 plus fees, CFO plans, operations, growth, technology and C2C AI.",
+      "eyebrow": "2026 global services and pricing",
+      "title": "Clear prices. Defined scopes. Room to grow.",
+      "lead": "Start with one service, add a department, or hand us your entire back office. Every price below is a starting price in US dollars.",
       "perMonth": "per month",
       "setupFee": "plus {amount} one-time setup",
       "noSetup": "No setup fee",
       "custom": "Custom",
       "customNote": "Tailored to your organisation",
       "popular": "Most popular",
-      "draftNote": "Prices in US dollars, taken from the business plan and awaiting final confirmation. Taxes may apply.",
       "plans": {
         "platform": {
           "name": "Platform",
-          "tagline": "The core C2C AI platform for growing teams.",
+          "tagline": "Core orchestration layer.",
           "cta": "Get started",
           "features": [
-            "Core C2C AI platform",
-            "Core AI employees",
-            "Task management",
-            "Knowledge hub",
-            "Approval workflows",
-            "Standard integrations",
-            "Monthly AI credit allocation"
+            "C2C AI workspace",
+            "Task orchestration",
+            "Document intelligence",
+            "Integrations and workflows"
           ]
         },
         "foundation": {
           "name": "Foundation",
-          "tagline": "An expanded AI workforce with finance and analytics.",
+          "tagline": "For small teams adopting AI.",
           "cta": "Get started",
           "features": [
-            "Everything in Platform",
-            "Expanded AI workforce",
+            "Up to 3 AI employees",
+            "Core automations",
+            "Human review layer",
+            "Shared workspace"
+          ]
+        },
+        "growth": {
+          "name": "Growth",
+          "tagline": "Multi-function AI support.",
+          "cta": "Get started",
+          "features": [
+            "Up to 7 AI employees",
             "Advanced workflows",
-            "Finance and analytics capabilities",
-            "Expanded integrations",
-            "Priority support",
-            "Higher AI credit allocation"
+            "Dashboards",
+            "Priority integrations"
+          ]
+        },
+        "scale": {
+          "name": "Scale",
+          "tagline": "Department-level orchestration.",
+          "cta": "Get started",
+          "features": [
+            "Up to 15 AI employees",
+            "Multi-department flows",
+            "Advanced integrations",
+            "Dedicated success lead"
           ]
         },
         "enterprise": {
           "name": "Enterprise",
-          "tagline": "A dedicated AI workforce for complex organisations.",
+          "tagline": "Designed around complex organisations.",
           "cta": "Talk to us",
           "features": [
-            "Dedicated AI workforce",
-            "Custom workflows",
-            "Enterprise access controls",
-            "Advanced reporting",
-            "Custom integrations",
-            "Dedicated implementation",
-            "Account management"
+            "Private workflows and custom agents",
+            "Governance and permissions",
+            "API and SSO",
+            "Enterprise support"
           ]
         }
       },
@@ -868,27 +979,942 @@
         "A full usage history for every task",
         "Never charged twice when a step is retried"
       ],
-      "advisoryTitle": "Advisory and Business Solutions",
-      "advisoryBody": "Professional services are scoped to your needs and quoted as a fixed project fee or monthly retainer after a consultation.",
-      "advisoryCta": "Book a consultation",
       "faq": [
         {
-          "q": "Can I change plans later?",
-          "a": "Yes. You can move between plans as your needs change; changes take effect from your next billing period."
+          "q": "Can I start with just one service?",
+          "a": "Yes. Most clients start with a single service or plan and add departments as they grow. You can move between plans as your needs change."
         },
         {
-          "q": "What happens if I run out of credits?",
-          "a": "You will see your remaining balance at all times. When it runs low you can top up or move to a plan with a larger allocation."
+          "q": "Are bank and merchant account approvals guaranteed?",
+          "a": "No. We prepare, configure and support applications, but every bank, payment processor and financial provider makes its own decision based on its eligibility, underwriting and KYC/AML requirements."
         },
         {
-          "q": "Is there a free trial?",
-          "a": "New accounts receive a small number of free introductory AI credits so you can see the platform working on a real task."
+          "q": "Are government and third-party fees included?",
+          "a": "No, unless a proposal says so. State filing fees, software subscriptions, media spend and other third-party costs are billed separately."
+        },
+        {
+          "q": "Do you offer discounts?",
+          "a": "Quarterly commitments save up to 5% and annual commitments up to 10% on recurring services. New clients also receive a free 30-minute business assessment and a $250 C2C credit with qualifying annual plans."
         },
         {
           "q": "How do payments work?",
-          "a": "Subscriptions are billed monthly by card through a secure payment provider. Enterprise plans can be invoiced."
+          "a": "Recurring services are billed monthly, quarterly or annually. Projects are invoiced as agreed in your engagement letter or proposal. Enterprise plans can be invoiced."
         }
-      ]
+      ],
+      "jumpLabel": "Jump to a service area",
+      "flagshipEyebrow": "Flagship plans",
+      "flagshipTitle": "Choose the operating depth you need.",
+      "flagshipLead": "Standalone services remain available. Bundled plans deliver the strongest value and the simplest buying experience.",
+      "flagshipCta": "Get a proposal",
+      "flagship": [
+        {
+          "key": "launch",
+          "name": "Launch",
+          "price": "$299",
+          "period": "/mo",
+          "tagline": "For founders, freelancers and micro-businesses.",
+          "features": [
+            "Core bookkeeping",
+            "Basic compliance calendar",
+            "Monthly business support",
+            "C2C workspace"
+          ]
+        },
+        {
+          "key": "build",
+          "name": "Build",
+          "price": "$699",
+          "period": "/mo",
+          "popular": true,
+          "tagline": "For small businesses building operating discipline.",
+          "features": [
+            "Accounting and reporting",
+            "Compliance coordination",
+            "Operational support",
+            "AI-enabled workflows"
+          ]
+        },
+        {
+          "key": "grow",
+          "name": "Grow",
+          "price": "$1,499",
+          "period": "/mo",
+          "tagline": "For businesses ready to professionalise and scale.",
+          "features": [
+            "Finance and FP&A",
+            "Operations support",
+            "AI employees",
+            "Growth advisory"
+          ]
+        },
+        {
+          "key": "scale",
+          "name": "Scale",
+          "price": "$2,999",
+          "period": "/mo",
+          "tagline": "Cross-functional execution for growth-stage teams.",
+          "features": [
+            "Finance and operations",
+            "Sales and marketing support",
+            "Automation",
+            "Fractional executive advisory"
+          ]
+        },
+        {
+          "key": "operate",
+          "name": "Operate",
+          "price": "$4,999+",
+          "period": "/mo",
+          "popular": true,
+          "tagline": "A complete outsourced business back office.",
+          "features": [
+            "Managed back office",
+            "Human + AI delivery",
+            "Cross-functional leadership",
+            "Priority support"
+          ]
+        },
+        {
+          "key": "enterprise",
+          "name": "Enterprise",
+          "price": "Custom",
+          "period": "",
+          "tagline": "Designed around complex organisations.",
+          "features": [
+            "Dedicated team",
+            "Custom workflows",
+            "Governance and permissions",
+            "Custom SLA and reporting"
+          ]
+        }
+      ],
+      "areas": [
+        {
+          "key": "finance",
+          "number": "01",
+          "nav": "Finance and tax",
+          "eyebrow": "Finance, accounting and tax",
+          "title": "Clarity, compliance and decision support.",
+          "lead": "Accessible at entry level, sophisticated enough to grow into fractional finance leadership.",
+          "lists": [
+            {
+              "items": [
+                {
+                  "name": "Bookkeeping: freelancer or micro-business",
+                  "price": "$199/mo"
+                },
+                {
+                  "name": "Bookkeeping: small business",
+                  "price": "$349/mo"
+                },
+                {
+                  "name": "Bookkeeping: growth business",
+                  "price": "$599/mo"
+                },
+                {
+                  "name": "Advanced or multi-entity bookkeeping",
+                  "price": "From $999/mo"
+                },
+                {
+                  "name": "Catch-up bookkeeping",
+                  "price": "From $300 per backlog month"
+                },
+                {
+                  "name": "Accounting clean-up",
+                  "price": "From $500"
+                },
+                {
+                  "name": "US individual tax return",
+                  "price": "From $299"
+                },
+                {
+                  "name": "US business tax return",
+                  "price": "From $799"
+                },
+                {
+                  "name": "Partnership or multi-member LLC return",
+                  "price": "From $999"
+                },
+                {
+                  "name": "S-Corp return",
+                  "price": "From $999"
+                },
+                {
+                  "name": "C-Corp return",
+                  "price": "From $1,199"
+                },
+                {
+                  "name": "International or multi-state tax",
+                  "price": "Custom"
+                },
+                {
+                  "name": "Sales tax registration",
+                  "price": "From $199 per state"
+                },
+                {
+                  "name": "Sales tax filing",
+                  "price": "From $75 per filing"
+                },
+                {
+                  "name": "Payroll management",
+                  "price": "From $149/mo + $20 per employee"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "finance-leadership",
+          "number": "",
+          "nav": "CFO plans",
+          "eyebrow": "Finance leadership",
+          "title": "From reporting to strategic finance.",
+          "packages": [
+            {
+              "name": "CFO Essential",
+              "price": "$999/mo",
+              "tagline": "Foundational finance leadership.",
+              "features": [
+                "Monthly management reporting",
+                "Cash-flow oversight",
+                "KPI review",
+                "Quarterly strategy session"
+              ]
+            },
+            {
+              "name": "CFO Growth",
+              "price": "$1,999/mo",
+              "popular": true,
+              "tagline": "Ongoing FP&A and decision support.",
+              "features": [
+                "Monthly CFO review",
+                "Budgeting and forecasting",
+                "Performance analysis",
+                "Management decision support"
+              ]
+            },
+            {
+              "name": "CFO Executive",
+              "price": "$3,499+/mo",
+              "tagline": "Board-level finance partnership.",
+              "features": [
+                "Investor and board reporting",
+                "Capital strategy",
+                "Financial controls",
+                "Executive advisory"
+              ]
+            }
+          ],
+          "lists": [
+            {
+              "items": [
+                {
+                  "name": "Budget creation",
+                  "price": "From $500"
+                },
+                {
+                  "name": "Cash flow forecast",
+                  "price": "From $500"
+                },
+                {
+                  "name": "Financial model",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Management reporting",
+                  "price": "From $299/mo"
+                },
+                {
+                  "name": "KPI dashboard",
+                  "price": "From $500"
+                },
+                {
+                  "name": "Scenario or sensitivity analysis",
+                  "price": "From $500"
+                },
+                {
+                  "name": "Valuation support",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Board or investor reporting",
+                  "price": "From $750"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "us-entry",
+          "number": "02",
+          "nav": "US market entry",
+          "eyebrow": "Global business and US market entry",
+          "title": "Build an American operating footprint from anywhere.",
+          "packages": [
+            {
+              "name": "US Launch",
+              "price": "$399 + fees",
+              "tagline": "A practical formation starting point.",
+              "features": [
+                "Entity formation support",
+                "EIN assistance",
+                "Operating agreement template",
+                "Initial compliance checklist"
+              ]
+            },
+            {
+              "name": "Launch Plus",
+              "price": "$799 + fees",
+              "popular": true,
+              "tagline": "Formation plus financial infrastructure readiness.",
+              "features": [
+                "Everything in US Launch",
+                "Banking readiness",
+                "Payments readiness",
+                "Accounting setup"
+              ]
+            },
+            {
+              "name": "Business in America",
+              "price": "$1,499 + fees",
+              "tagline": "Launch and stabilise your US back office.",
+              "features": [
+                "Banking application support",
+                "Payment processor readiness",
+                "Bookkeeping setup",
+                "90-day C2C support"
+              ]
+            }
+          ],
+          "lists": [
+            {
+              "title": "C2C US Native Partner™",
+              "body": "For non-US owners who need ongoing administration, correspondence, compliance coordination, finance support and a dependable US-side operating partner.",
+              "items": [
+                {
+                  "name": "Essential",
+                  "price": "$299/mo"
+                },
+                {
+                  "name": "Growth",
+                  "price": "$599/mo"
+                },
+                {
+                  "name": "Managed",
+                  "price": "$999+/mo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "banking",
+          "number": "03",
+          "nav": "Banking and payments",
+          "eyebrow": "Banking, payments and commerce",
+          "title": "Get financially operational, without overpromising approvals.",
+          "lists": [
+            {
+              "items": [
+                {
+                  "name": "US banking readiness review",
+                  "price": "$199"
+                },
+                {
+                  "name": "Business bank application support",
+                  "price": "$299"
+                },
+                {
+                  "name": "Stripe setup and configuration",
+                  "price": "$299"
+                },
+                {
+                  "name": "Stripe and payments optimisation",
+                  "price": "$499"
+                },
+                {
+                  "name": "Payment processor review",
+                  "price": "$299"
+                },
+                {
+                  "name": "Merchant account application support",
+                  "price": "From $399"
+                },
+                {
+                  "name": "Payment operations management",
+                  "price": "From $199/mo"
+                },
+                {
+                  "name": "Complex or high-risk payments consulting",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Accounts receivable process setup",
+                  "price": "From $399"
+                },
+                {
+                  "name": "Invoicing and collections workflow",
+                  "price": "From $399"
+                },
+                {
+                  "name": "AP and vendor payments workflow",
+                  "price": "From $399"
+                }
+              ]
+            }
+          ],
+          "note": {
+            "title": "Important",
+            "body": "C2C prepares, configures and supports applications. Bank accounts, merchant accounts, Stripe and other financial products remain subject to each institution’s eligibility, underwriting, KYC/AML requirements and approval."
+          }
+        },
+        {
+          "key": "startup",
+          "number": "04",
+          "nav": "Startup and fundraising",
+          "eyebrow": "Startup, fundraising and acceleration",
+          "title": "From idea to investor-ready operating company.",
+          "packages": [
+            {
+              "name": "Startup Launch",
+              "price": "$499",
+              "tagline": "Sharpen the model and build the operating roadmap.",
+              "features": [
+                "Business model review",
+                "Positioning",
+                "Basic financial framework",
+                "Launch roadmap"
+              ]
+            },
+            {
+              "name": "Investor Ready",
+              "price": "$1,499",
+              "popular": true,
+              "tagline": "Build the core fundraising package.",
+              "features": [
+                "Pitch deck",
+                "Financial model",
+                "Market sizing",
+                "Fundraising narrative"
+              ]
+            },
+            {
+              "name": "Fundraise Pro",
+              "price": "$2,999",
+              "tagline": "A more hands-on fundraising engagement.",
+              "features": [
+                "Investor targeting",
+                "Outreach infrastructure",
+                "Pitch preparation",
+                "Ongoing advisory"
+              ]
+            }
+          ],
+          "lists": [
+            {
+              "items": [
+                {
+                  "name": "Accelerator application review",
+                  "price": "$149"
+                },
+                {
+                  "name": "Application preparation",
+                  "price": "$399"
+                },
+                {
+                  "name": "Premium accelerator application",
+                  "price": "$599"
+                },
+                {
+                  "name": "Founder video script",
+                  "price": "$199"
+                },
+                {
+                  "name": "Interview preparation",
+                  "price": "$299"
+                },
+                {
+                  "name": "Pitch deck optimisation",
+                  "price": "$499"
+                },
+                {
+                  "name": "Grant research",
+                  "price": "From $299"
+                },
+                {
+                  "name": "Grant application",
+                  "price": "From $499"
+                },
+                {
+                  "name": "Accelerator campaign",
+                  "price": "From $1,499"
+                },
+                {
+                  "name": "Startup Office: strategy, finance and operations",
+                  "price": "$999–$2,999/mo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "strategy",
+          "number": "05",
+          "nav": "Strategy",
+          "eyebrow": "Strategy and executive advisory",
+          "title": "Evidence-led decisions. Practical execution.",
+          "lead": "Designed for operators, founders and leadership teams who need analysis that leads to action, not reports that sit on a shelf.",
+          "lists": [
+            {
+              "items": [
+                {
+                  "name": "Business plan",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Investor-grade business plan",
+                  "price": "From $1,500"
+                },
+                {
+                  "name": "Market research",
+                  "price": "$500–$2,500+"
+                },
+                {
+                  "name": "Feasibility study",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Business valuation",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Expansion or market-entry strategy",
+                  "price": "From $1,000"
+                },
+                {
+                  "name": "Business restructuring",
+                  "price": "From $1,500"
+                },
+                {
+                  "name": "M&A support",
+                  "price": "From $2,500"
+                },
+                {
+                  "name": "Executive advisory",
+                  "price": "From $200/hr"
+                },
+                {
+                  "name": "Executive advisory retainer",
+                  "price": "From $1,500/mo"
+                },
+                {
+                  "name": "Fractional COO",
+                  "price": "From $1,999/mo"
+                },
+                {
+                  "name": "Fractional CMO",
+                  "price": "From $1,499/mo"
+                },
+                {
+                  "name": "Fractional strategy or growth lead",
+                  "price": "From $1,499/mo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "operations",
+          "number": "06",
+          "nav": "Operations and BPO",
+          "eyebrow": "Operations and BPO",
+          "title": "Flexible people, processes and operating capacity.",
+          "lists": [
+            {
+              "title": "Dedicated team members",
+              "items": [
+                {
+                  "name": "Virtual assistant",
+                  "price": "From $499/mo"
+                },
+                {
+                  "name": "Dedicated operations assistant",
+                  "price": "From $799/mo"
+                },
+                {
+                  "name": "Customer support agent",
+                  "price": "From $899/mo"
+                },
+                {
+                  "name": "Bookkeeping resource",
+                  "price": "From $999/mo"
+                },
+                {
+                  "name": "Sales development representative",
+                  "price": "From $999/mo + incentive"
+                },
+                {
+                  "name": "Executive assistant",
+                  "price": "From $1,199/mo"
+                },
+                {
+                  "name": "Business analyst",
+                  "price": "From $1,499/mo"
+                },
+                {
+                  "name": "Finance analyst",
+                  "price": "From $1,499/mo"
+                },
+                {
+                  "name": "Dedicated operations manager",
+                  "price": "From $1,999/mo"
+                },
+                {
+                  "name": "Custom BPO team",
+                  "price": "From $2,500/mo"
+                }
+              ]
+            },
+            {
+              "title": "Process and operating design",
+              "items": [
+                {
+                  "name": "Operations audit",
+                  "price": "$499"
+                },
+                {
+                  "name": "Process mapping",
+                  "price": "$500+"
+                },
+                {
+                  "name": "SOP development",
+                  "price": "$150 per process+"
+                },
+                {
+                  "name": "Full SOP library",
+                  "price": "$1,500+"
+                },
+                {
+                  "name": "Workflow optimisation",
+                  "price": "$750+"
+                },
+                {
+                  "name": "KPI framework",
+                  "price": "$500+"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "growth",
+          "number": "07",
+          "nav": "Sales and marketing",
+          "eyebrow": "Sales and growth marketing",
+          "title": "Build repeatable demand, then support the engine.",
+          "lists": [
+            {
+              "title": "Sales",
+              "items": [
+                {
+                  "name": "Sales strategy",
+                  "price": "From $750"
+                },
+                {
+                  "name": "CRM setup",
+                  "price": "From $499"
+                },
+                {
+                  "name": "Sales pipeline development",
+                  "price": "From $499"
+                },
+                {
+                  "name": "Lead generation setup",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Outreach campaign",
+                  "price": "$499 setup + $499/mo"
+                },
+                {
+                  "name": "SDR-as-a-service",
+                  "price": "From $999/mo"
+                },
+                {
+                  "name": "Full sales engine",
+                  "price": "From $1,999/mo"
+                }
+              ]
+            },
+            {
+              "title": "Marketing",
+              "items": [
+                {
+                  "name": "Brand starter",
+                  "price": "From $499"
+                },
+                {
+                  "name": "Brand identity",
+                  "price": "From $999"
+                },
+                {
+                  "name": "Social media management",
+                  "price": "From $499/mo"
+                },
+                {
+                  "name": "Content marketing",
+                  "price": "From $599/mo"
+                },
+                {
+                  "name": "SEO",
+                  "price": "From $499/mo"
+                },
+                {
+                  "name": "Local SEO",
+                  "price": "From $299/mo"
+                },
+                {
+                  "name": "Paid ads management",
+                  "price": "$499/mo or 10–15% of spend"
+                },
+                {
+                  "name": "Email marketing",
+                  "price": "From $399/mo"
+                },
+                {
+                  "name": "Marketing strategy",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Full growth department",
+                  "price": "From $2,499/mo"
+                }
+              ]
+            }
+          ],
+          "note": {
+            "title": "Third-party costs",
+            "body": "Media spend, software subscriptions, data costs and third-party platform fees are separate unless explicitly included in a proposal."
+          }
+        },
+        {
+          "key": "technology",
+          "number": "08",
+          "nav": "Technology",
+          "eyebrow": "Technology and digital",
+          "title": "The systems behind a modern operating company.",
+          "lead": "Technology engagements can be delivered standalone or bundled into an operating transformation, growth programme or C2C AI implementation.",
+          "lists": [
+            {
+              "items": [
+                {
+                  "name": "Landing page",
+                  "price": "From $499"
+                },
+                {
+                  "name": "Professional business website",
+                  "price": "From $999"
+                },
+                {
+                  "name": "Advanced website",
+                  "price": "From $1,999"
+                },
+                {
+                  "name": "E-commerce build",
+                  "price": "From $2,499"
+                },
+                {
+                  "name": "Client portal",
+                  "price": "From $2,500"
+                },
+                {
+                  "name": "SaaS MVP",
+                  "price": "From $5,000"
+                },
+                {
+                  "name": "Mobile application",
+                  "price": "From $7,500"
+                },
+                {
+                  "name": "UI/UX design",
+                  "price": "From $500"
+                },
+                {
+                  "name": "Technical maintenance",
+                  "price": "$149–$499/mo"
+                },
+                {
+                  "name": "CRM implementation",
+                  "price": "From $750"
+                },
+                {
+                  "name": "ERP implementation",
+                  "price": "From $2,500"
+                },
+                {
+                  "name": "Data dashboard",
+                  "price": "From $750"
+                },
+                {
+                  "name": "Business intelligence",
+                  "price": "From $999"
+                },
+                {
+                  "name": "Custom business system or integrations",
+                  "price": "Custom"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "ai",
+          "number": "09",
+          "nav": "C2C AI",
+          "eyebrow": "C2C AI",
+          "title": "Turn recurring work into an orchestrated, AI-assisted operating system.",
+          "lead": "AI is a delivery layer across the firm, not a gimmick. Automation goes where it improves speed, consistency and visibility, with human accountability for material business decisions.",
+          "lists": [
+            {
+              "items": [
+                {
+                  "name": "AI automation audit",
+                  "price": "$299"
+                },
+                {
+                  "name": "Single workflow automation",
+                  "price": "From $499"
+                },
+                {
+                  "name": "Advanced automation",
+                  "price": "From $999"
+                },
+                {
+                  "name": "Custom AI agent",
+                  "price": "From $1,499"
+                },
+                {
+                  "name": "Multi-agent system",
+                  "price": "From $3,500"
+                },
+                {
+                  "name": "Enterprise AI transformation",
+                  "price": "Custom"
+                }
+              ]
+            }
+          ],
+          "note": {
+            "title": "C2C principle",
+            "body": "AI-assisted. Expert-reviewed. Human-accountable."
+          }
+        }
+      ],
+      "osNav": "AI Back Office OS",
+      "osEyebrow": "C2C AI Back Office OS",
+      "osTitle": "One workspace for people, workflows and AI employees.",
+      "osNote": "Reasonable usage allowances apply. Material third-party API or model consumption may be billed separately.",
+      "departmentsNav": "Human + AI departments",
+      "departmentsEyebrow": "Human + AI departments",
+      "departmentsTitle": "Buy an outcome, not another disconnected tool.",
+      "departments": [
+        {
+          "name": "Finance department",
+          "price": "From $1,499/mo",
+          "body": "Bookkeeping · reporting · FP&A · AI finance workflows"
+        },
+        {
+          "name": "Sales department",
+          "price": "From $1,999/mo",
+          "body": "CRM · prospecting · outreach · SDR · sales automation"
+        },
+        {
+          "name": "Operations department",
+          "price": "From $1,999/mo",
+          "body": "Process ownership · admin · SOPs · AI operations"
+        },
+        {
+          "name": "Marketing department",
+          "price": "From $1,999/mo",
+          "body": "Strategy · content · campaigns · growth workflows"
+        },
+        {
+          "name": "Complete back office",
+          "price": "From $3,999/mo",
+          "body": "Accounting · finance · operations · admin · AI"
+        },
+        {
+          "name": "Business operating partner",
+          "price": "From $7,500/mo",
+          "body": "Finance · operations · sales · marketing · technology · AI · executive advisory"
+        }
+      ],
+      "commercialEyebrow": "Commercial model",
+      "commercialTitle": "Simple enough to buy. Flexible enough to scale.",
+      "commercial": [
+        {
+          "name": "Monthly",
+          "value": "List price",
+          "body": "Maximum flexibility."
+        },
+        {
+          "name": "Quarterly",
+          "value": "Up to 5% savings",
+          "body": "For committed operating engagements."
+        },
+        {
+          "name": "Annual",
+          "value": "Up to 10% savings",
+          "body": "Best value on recurring services."
+        },
+        {
+          "name": "Custom scope",
+          "value": "Proposal-based",
+          "body": "Complex, multi-entity or enterprise work."
+        }
+      ],
+      "offerTitle": "New client offer",
+      "offerBody": "A free 30-minute business assessment, plus a $250 C2C credit with qualifying annual plans.",
+      "offerCta": "Book your free assessment",
+      "partnersNav": "Partner programme",
+      "partnersEyebrow": "Partner programme",
+      "partnersTitle": "Make C2C worth recommending.",
+      "partnersLead": "For introducers, consultants, agencies, accountants and channel partners.",
+      "partnersHead": {
+        "partner": "Partner",
+        "first": "New revenue",
+        "recurring": "Recurring",
+        "model": "Model"
+      },
+      "partners": [
+        {
+          "name": "Referral partner",
+          "first": "15% of first invoice",
+          "recurring": "5% for 12 months",
+          "model": "Warm introduction; C2C sells and delivers"
+        },
+        {
+          "name": "Sales partner",
+          "first": "20% of first invoice",
+          "recurring": "7.5% for 12 months",
+          "model": "Prospects, qualifies and assists the close"
+        },
+        {
+          "name": "Strategic channel",
+          "first": "25% of first invoice",
+          "recurring": "10% for 12 months",
+          "model": "Approved high-volume or strategic partners"
+        },
+        {
+          "name": "White label",
+          "first": "Custom",
+          "recurring": "20–35% gross margin",
+          "model": "Sell C2C delivery under your own brand"
+        }
+      ],
+      "partnersNote": "Commission is calculated on net collected service revenue after refunds, credits, discounts, taxes and pass-through third-party costs.",
+      "partnersCta": "Talk to us about partnering",
+      "disclaimer": "Pricing shown is indicative starting pricing in US dollars and may vary by scope, volume, complexity, jurisdiction, turnaround time and required specialist involvement. Government, software, media, banking, filing and third-party fees are excluded unless expressly stated. Final scope, deliverables, professional responsibility and third-party costs are governed by the applicable engagement letter or proposal."
     },
     "insights": {
       "metaTitle": "Insights",
@@ -924,7 +1950,7 @@
       "metaDescription": "Connect2Consult is an AI-native business consulting, financial management and operations technology company building an AI-powered back office for businesses.",
       "eyebrow": "About us",
       "title": "We are building the back office of the future — with people at its heart.",
-      "lead": "Connect2Consult is an AI-native business consulting, financial management and operations technology company. We help businesses operate, manage their finances, make decisions and scale.",
+      "lead": "Connect2Consult combines expert-led business services, global execution capacity and an AI-powered operating layer into one coordinated back office, so modern businesses can launch, operate and scale across borders.",
       "missionEyebrow": "Our mission",
       "missionTitle": "Help every business run like a well-run business.",
       "missionBody": "Great finance and operations used to require a large team. We combine human professional expertise, specialised AI employees, intelligent automation and a network of licensed partners so that growing companies get the same quality of support as large ones.",

@@ -5,53 +5,67 @@
 
 /* ─────────────────────────────────────────────────────────────────────────────
    C2C design system (Phase 2). Source of truth: docs/DESIGN_SYSTEM.md.
-   Colours are DRAFT from spec Part 4.1 (navy/charcoal, silver and blue accents, white and
-   off-white surfaces). Replace with approved brand values when supplied (DECISION_LOG D-12).
+   Brand colours from the founder's 2026 Global Services & Pricing brochure: navy #142B50 and
+   coral #D26061, on soft off-white and deep-navy surfaces. Muted on purpose ("less vibrant"):
+   coral is used for small highlights only; navy carries buttons and headings.
+   Text colours meet WCAG AA (4.5:1) on every surface they are used on.
    ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  --c2c-bg: #fafaf8;
+  --c2c-bg: #f6f7fa;
   --c2c-surface: #ffffff;
-  --c2c-surface-muted: #f2f3f5;
-  --c2c-border: #e4e6ea;
-  --c2c-border-strong: #cfd4dc;
-  --c2c-text: #1b2130;
-  --c2c-text-muted: #576072;
-  --c2c-navy: #0f1b33;
-  --c2c-accent: #2a56c6;
-  --c2c-accent-hover: #2148ab;
+  --c2c-surface-muted: #eef1f6;
+  --c2c-border: #e1e5ec;
+  --c2c-border-strong: #c9d0db;
+  --c2c-text: #1c2a40;
+  --c2c-text-muted: #5a6476;
+  --c2c-navy: #142b50;
+  --c2c-accent: #a94d4c; /* coral, darkened so small text passes AA */
+  --c2c-accent-hover: #93403f;
   --c2c-accent-contrast: #ffffff;
-  --c2c-accent-soft: #edf1fb;
-  --c2c-silver: #c3c9d3;
-  --c2c-ink: #0f1b33; /* deep panels (CTA band, auth panel); stays dark in both modes */
+  --c2c-accent-soft: #eaeef5;
+  --c2c-coral: #d26061; /* brand coral for shapes, waves and the logo (not for small text) */
+  --c2c-silver: #c9d0db;
+  --c2c-ink: #0b1426; /* deep panels (CTA band, AI section, auth panel); dark in both modes */
   --c2c-on-ink: #eef1f6;
-  --c2c-on-ink-muted: #aeb7c6;
+  --c2c-on-ink-muted: #a9b3c3;
+  --c2c-on-ink-accent: #e59a98;
+  --c2c-ink-raised: #18233a;
+  --c2c-logo-ink: #142b50;
+  --c2c-wave-1: rgb(20 43 80 / 0.07);
+  --c2c-wave-2: rgb(210 96 97 / 0.14);
   --c2c-danger: #b42318;
   --c2c-success: #067647;
-  --c2c-glass: rgb(250 250 248 / 0.72);
-  --c2c-shadow-color: 222 40% 18%;
+  --c2c-glass: rgb(246 247 250 / 0.74);
+  --c2c-shadow-color: 218 60% 20%;
 }
 
 .dark {
-  --c2c-bg: #0a0e15;
-  --c2c-surface: #111723;
-  --c2c-surface-muted: #171e2c;
-  --c2c-border: #232c3b;
-  --c2c-border-strong: #33405a;
-  --c2c-text: #e7eaf0;
-  --c2c-text-muted: #9aa4b4;
-  --c2c-navy: #f2f4f8;
-  --c2c-accent: #8aabff;
-  --c2c-accent-hover: #a7c0ff;
-  --c2c-accent-contrast: #0a0e15;
-  --c2c-accent-soft: #151f36;
-  --c2c-silver: #4b5668;
-  --c2c-ink: #121a2a;
+  --c2c-bg: #0b1426;
+  --c2c-surface: #121d33;
+  --c2c-surface-muted: #18243c;
+  --c2c-border: #24314a;
+  --c2c-border-strong: #33435f;
+  --c2c-text: #e6eaf1;
+  --c2c-text-muted: #9aa6b8;
+  --c2c-navy: #f3f5f9;
+  --c2c-accent: #e59a98;
+  --c2c-accent-hover: #efb3b1;
+  --c2c-accent-contrast: #0b1426;
+  --c2c-accent-soft: #1b2944;
+  --c2c-coral: #d26061;
+  --c2c-silver: #3b4a66;
+  --c2c-ink: #101b30;
   --c2c-on-ink: #eef1f6;
-  --c2c-on-ink-muted: #a5afc0;
+  --c2c-on-ink-muted: #a9b3c3;
+  --c2c-on-ink-accent: #e59a98;
+  --c2c-ink-raised: #1a2740;
+  --c2c-logo-ink: #f3f5f9;
+  --c2c-wave-1: rgb(169 179 195 / 0.07);
+  --c2c-wave-2: rgb(210 96 97 / 0.16);
   --c2c-danger: #f97066;
   --c2c-success: #47cd89;
-  --c2c-glass: rgb(10 14 21 / 0.7);
-  --c2c-shadow-color: 222 60% 2%;
+  --c2c-glass: rgb(11 20 38 / 0.72);
+  --c2c-shadow-color: 220 70% 3%;
 }
 
 @theme inline {
@@ -68,14 +82,18 @@
   --color-accent-contrast: var(--c2c-accent-contrast);
   --color-accent-soft: var(--c2c-accent-soft);
   --color-silver: var(--c2c-silver);
+  --color-coral: var(--c2c-coral);
   --color-ink: var(--c2c-ink);
+  --color-ink-raised: var(--c2c-ink-raised);
   --color-on-ink: var(--c2c-on-ink);
   --color-on-ink-muted: var(--c2c-on-ink-muted);
+  --color-on-ink-accent: var(--c2c-on-ink-accent);
   --color-danger: var(--c2c-danger);
   --color-success: var(--c2c-success);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-display-serif), Georgia, "Times New Roman", serif;
+  /* Headings are a confident, tight sans (as in the brochure), not a serif. */
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-soft: 0 1px 2px hsl(var(--c2c-shadow-color) / 0.04), 0 4px 12px hsl(var(--c2c-shadow-color) / 0.05);
   --shadow-lift: 0 2px 4px hsl(var(--c2c-shadow-color) / 0.04), 0 16px 40px -8px hsl(var(--c2c-shadow-color) / 0.14);
@@ -103,27 +121,32 @@ html {
 /* ── Website type ramp ─────────────────────────────────────────────────────── */
 @utility display-xl {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.75rem, 1.6rem + 4.6vw, 5.25rem);
+  font-weight: 650;
+  font-size: clamp(2.6rem, 1.5rem + 4.4vw, 4.9rem);
   line-height: 1.02;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 @utility display-lg {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);
+  font-weight: 650;
+  font-size: clamp(2.1rem, 1.4rem + 2.8vw, 3.5rem);
   line-height: 1.06;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 @utility display-md {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(1.875rem, 1.4rem + 1.8vw, 2.75rem);
+  font-weight: 650;
+  font-size: clamp(1.75rem, 1.3rem + 1.7vw, 2.6rem);
   line-height: 1.1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
+}
+/* Prices and short headings set with font-display get the same weight and tracking. */
+.font-display {
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
 @utility eyebrow {
   font-family: var(--font-mono);
@@ -132,6 +155,13 @@ html {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+
+/* Flowing brand waves (see components/site/waves.tsx): drawn in slowly, then drift gently. */
+@keyframes c2c-wave-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-2.5%); }
+}
+.wave-drift { animation: c2c-wave-drift 18s ease-in-out infinite; }
 
 /* Fine dotted grid used behind heroes. */
 @utility bg-grid {

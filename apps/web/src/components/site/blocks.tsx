@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Icon } from "./icons";
 import { ButtonLink, Container, Eyebrow } from "./ui";
+import { Waves } from "./waves";
 
 /** Top banner for inner pages. */
 export function PageHero({
@@ -21,8 +22,7 @@ export function PageHero({
 }) {
   return (
     <section className="relative overflow-hidden border-b border-border">
-      <div aria-hidden className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_right,black_10%,transparent_65%)] opacity-60" />
-      <div aria-hidden className="pointer-events-none absolute -top-40 right-[-10%] size-[42rem] rounded-full bg-accent/[0.07] blur-3xl" />
+      <Waves className="opacity-90" />
       <Container className="relative py-20 sm:py-28">
         <div className={`grid items-center gap-14 ${aside ? "lg:grid-cols-[1.15fr_1fr]" : ""}`}>
           <div className="flex max-w-3xl flex-col gap-6">
@@ -58,12 +58,13 @@ export async function CtaBand() {
     <section className="py-20 sm:py-28">
       <Container>
         <div className="reveal relative overflow-hidden rounded-[2rem] bg-ink px-7 py-14 text-on-ink sm:px-14 sm:py-20">
-          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.15] [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:28px_28px] [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
-          <div aria-hidden className="pointer-events-none absolute -right-24 -bottom-40 size-[30rem] rounded-full bg-[#2a56c6]/40 blur-3xl" />
+          <Waves tone="ink" />
           <div className="relative grid items-end gap-10 lg:grid-cols-[1.5fr_1fr]">
             <div className="flex flex-col gap-5">
-              <p className="eyebrow text-on-ink-muted">{t("eyebrow")}</p>
-              <h2 className="display-lg text-on-ink">{t("title")}</h2>
+              <p className="eyebrow text-on-ink-accent">{t("eyebrow")}</p>
+              <h2 className="display-lg text-on-ink">
+                {t("title")} <span className="text-on-ink-accent">{t("titleAccent")}</span>
+              </h2>
               <p className="max-w-xl text-lg leading-relaxed text-on-ink-muted">{t("body")}</p>
             </div>
             <div className="flex flex-wrap gap-3 lg:justify-end">
@@ -106,7 +107,7 @@ export function Faq({ title, items }: { title: string; items: { q: string; a: st
 /** Numbered process steps. */
 export function Steps({ steps, columns = 4 }: { steps: { title: string; body: string }[]; columns?: 3 | 4 }) {
   return (
-    <ol className={`grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 ${columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+    <ol className={`grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2 ${columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
       {steps.map((step, i) => (
         <li key={step.title} className="reveal flex flex-col gap-3 bg-surface p-7">
           <span className="font-mono text-xs tracking-widest text-accent">{String(i + 1).padStart(2, "0")}</span>

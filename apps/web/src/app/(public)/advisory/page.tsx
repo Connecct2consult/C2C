@@ -11,12 +11,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/advisory" } };
 }
 
-const AREA_ICONS: Record<string, IconName> = { finance: "calculator", fpa: "chart", consulting: "compass", startup: "rocket" };
+const AREA_ICONS: Record<string, IconName> = { finance: "calculator", cfo: "chart", startup: "rocket", strategy: "compass" };
 
 export default async function AdvisoryPage() {
   const t = await getTranslations("site.advisory");
   const c = await getTranslations("site.common");
-  const areas = t.raw("areas") as { key: string; title: string; body: string; items: string[] }[];
+  const areas = t.raw("areas") as { key: string; anchor: string; title: string; body: string; items: string[] }[];
   return (
     <>
       <PageHero
@@ -49,7 +49,11 @@ export default async function AdvisoryPage() {
                   <p className="text-text-muted">{a.body}</p>
                 </div>
               </div>
-              <CheckList items={a.items} className="mt-7 sm:grid-cols-2 sm:gap-x-6" />
+              <CheckList items={a.items} className="mt-7 mb-8 sm:grid-cols-2 sm:gap-x-6" />
+              <ArrowLink href={`/pricing#${a.anchor}`} className="mt-auto">
+                {t("pricesCta")}
+                <span className="sr-only"> — {a.title}</span>
+              </ArrowLink>
             </Card>
           ))}
         </div>

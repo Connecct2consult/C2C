@@ -21,7 +21,7 @@ Decisions are never edited silently. To change one, add a new entry that superse
 | D-09 | AI provider budget and default providers; offline-first development | Needs input | Founder |
 | D-10 | Thin in-house LLM provider layer; no agent framework in MVP | Accepted (2026-12-12) | Engineering |
 | D-11 | Defer n8n until Phase 9+ | Accepted (2026-12-12) | Founder |
-| D-12 | Brand assets must be supplied; neutral placeholder until then | Needs input | Founder |
+| D-12 | Brand assets: logo and colours taken from the founder's 2026 brochure | Accepted (2026-12-15) | Founder |
 | D-13 | Production hosting chosen in Phase 11 | Deferred | Founder |
 | D-14 | pnpm workspaces + uv as package managers | Accepted (2026-12-12) | Engineering |
 | D-15 | Install WSL2 and run Docker Desktop on the WSL2 backend | Needs input (founder action) | Founder |
@@ -149,7 +149,9 @@ Decisions are never edited silently. To change one, add a new entry that superse
 - **Decision:** Don't include n8n in the MVP stack. Internal automation runs on the worker. Reconsider in Phase 9+ for customer-configurable automations, and check n8n's licence terms (Sustainable Use License) against C2C's commercial embedding plans at that point.
 
 ## D-12 — Brand assets
-- **Status:** Needs input
+- **Status:** Accepted, 2026-12-15. The founder supplied the *2026 Global Services & Pricing* brochure with the logo and asked for it to be used everywhere, with a fluid style and less vibrant colours.
+- **Outcome:** logo traced from the brochure's vector artwork (`apps/web/src/components/logo-paths.ts`) and used in the header, footer, sign-in panel, site icon and social-sharing image. Brand navy `#142B50` and coral `#D26061`, softened (see `docs/DESIGN_SYSTEM.md`). Headings now use a bold sans instead of a serif, matching the brochure. Still welcome: the designer's original logo SVG files.
+- **Original note (2026-12-12):**
 - **Context:** No C2C logo or brand guide exists on this machine (PROJECT_AUDIT §3.1). The spec forbids inventing a conflicting logo.
 - **Proposal:**
   - Until assets arrive, the UI uses a **text wordmark** ("Connect2Consult") set in the chosen typeface, with design tokens drafted from Part 4.1 (navy/charcoal/silver/blue).
