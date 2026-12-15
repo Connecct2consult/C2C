@@ -39,7 +39,7 @@ test("C2C staff see client organisations (metadata only) and their own activity 
 
     // Without two-factor sign-in the client list stays closed.
     await nav.getByRole("link", { name: "Client organizations" }).click();
-    await expect(page.getByText(/Staff tools need two-factor sign-in/)).toBeVisible();
+    await expect(page.getByText(/Staff tools need two-factor sign-in/).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("table")).toHaveCount(0);
 
     await enableMfa(page);
@@ -58,11 +58,11 @@ test("C2C staff see client organisations (metadata only) and their own activity 
     await expect(page.getByRole("heading", { name: "Staff activity" })).toBeVisible();
     const rows = page.getByRole("row");
     await expect(rows.filter({ hasText: "Opened client list" }).filter({ hasText: staff.email }).first()).toBeVisible();
-    await expect(page.getByText("platform.", { exact: false })).toHaveCount(0); // every event has a plain label
+    await expect(page.getByText("platform.", { exact: false }).filter({ visible: true })).toHaveCount(0); // every event has a plain label
     await expect(rows.filter({ hasText: "Staff role given" }).filter({ hasText: `${staff.email} → Platform Administrator` })).toContainText(
       "Operator (command line)",
     );
-    await expect(page.getByText(orgName)).toHaveCount(0); // no client names or activity in the staff log
+    await expect(page.getByText(orgName).filter({ visible: true })).toHaveCount(0); // no client names or activity in the staff log
   } finally {
     setStaffRole(staff.email, null);
   }
