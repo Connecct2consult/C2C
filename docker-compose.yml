@@ -6,6 +6,7 @@ services:
   redis:
     image: redis:7.4-alpine
     command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped        # comes back after Docker Desktop or Windows restarts
     ports:
       - "127.0.0.1:6379:6379"   # bound to localhost only
     volumes:
