@@ -41,8 +41,8 @@
 | E1-11 | `next-intl` + RTL-ready layout + locale formatting utilities (D-18) | P1 | — | Done for one locale (next-intl, all strings in messages/en.json, lang/dir, RTL helper, money/number/date formatting); URL locale prefixes deferred to Phase 2 (D-25, needs founder OK) |
 | E1-12 | OpenAPI → generated TS types (`apps/web/openapi.json` → `src/lib/api-types.ts`, `pnpm api:types`) | P1 | — | Done; CI fails if either file is stale |
 | E1-13 | Rate limiting middleware (Redis) | P1 | — | Done + tested (per-user Redis limits, 429 + Retry-After, fail-open, readiness check) |
-| E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Done — pytest (incl. cross-tenant RLS), Vitest, Playwright browser tests; CI e2e job written, not yet run |
-| E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks; dependency alerts | P0 | — | Done locally (pre-commit hook; Dependabot config added 2026-12-15). CI workflow pushed to GitHub; first run result still to be read (needs founder's GitHub sign-in) |
+| E1-14 | Test harness: pytest + DB fixtures; **cross-tenant test suite**; Vitest; Playwright smoke | P0 | — | Done — pytest (incl. cross-tenant RLS), Vitest, Playwright; all green in CI (2026-12-15) |
+| E1-15 | CI: lint, types, tests, gitleaks; pre-commit hooks; dependency alerts | P0 | — | Done — CI green on GitHub (run #17, 2026-12-15); pre-commit hook; Dependabot (skips Node-types and TypeScript majors) |
 | E1-16 | Synthetic seed-data generator | P1 | — | Done — `pnpm seed:local` (real sign-up + API paths, local-only guard) |
 | E1-17 | Docs: README, ENVIRONMENT_SETUP, ARCHITECTURE, DATABASE_SCHEMA, SECURITY, TESTING, CHANGELOG | P0 | — | Done (architecture lives in MASTER_ARCHITECTURE.md) |
 | E1-18 | Two-factor sign-in (MFA): set up / code at login / turn off; API enforcement (D-27) | P0 | — | Done + tested (authenticator app only); recovery codes + operator `reset-mfa` done + tested (2026-12-14); D-27 accepted (owners reminded, not forced) |
