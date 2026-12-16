@@ -30,4 +30,7 @@ export const STAFF_SCREENS: Record<string, string> = {
   "platform.orgs.read": "/app/platform/orgs",
   "platform.audit.read": "/app/platform/audit",
   "platform.enquiries.read": "/app/platform/enquiries",
+  "platform.sales.read": "/app/platform/sales",
+  "platform.sales.write": "/app/platform/sales",
+  "platform.sales.delete": "/app/platform/sales",
 };

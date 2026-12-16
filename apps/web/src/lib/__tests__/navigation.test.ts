@@ -43,6 +43,16 @@ describe("appBreadcrumbs", () => {
     ]);
     expect(appBreadcrumbs("/app/platform", names)).toEqual([{ label: "navHome", href: "/app" }, { label: "navStaffHome" }]);
   });
+  it("a lead sits under the sales pipeline", () => {
+    const lead = "/app/platform/sales/3f2b8a9e-1c4d-4e5f-9a6b-7c8d9e0f1a2b";
+    expect(appBreadcrumbs(lead, names)).toEqual([
+      { label: "navHome", href: "/app" },
+      { label: "navStaffHome", href: "/app/platform" },
+      { label: "navStaffSales", href: "/app/platform/sales" },
+      { label: "navDetails" },
+    ]);
+    expect(appBreadcrumbs("/app/platform/sales/new", names).at(-1)).toEqual({ label: "navNew" });
+  });
   it("security page", () => {
     expect(appBreadcrumbs("/app/security", names)).toEqual([{ label: "navHome", href: "/app" }, { label: "navSecurity" }]);
   });
@@ -85,5 +95,8 @@ describe("platformNav", () => {
     expect(withEnquiries.map((i) => i.href)).toContain("/app/platform/enquiries");
     const admin = visibleNav(platformNav(), new Set(["platform.orgs.read", "platform.audit.read"]));
     expect(admin.map((i) => i.href)).toContain("/app/platform/audit");
+    expect(employee.map((i) => i.href)).not.toContain("/app/platform/sales");
+    const sales = visibleNav(platformNav(), new Set(["platform.sales.read"]));
+    expect(sales.map((i) => i.href)).toEqual(["/app/platform", "/app/platform/sales"]);
   });
 });

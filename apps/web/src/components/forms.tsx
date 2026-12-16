@@ -1,10 +1,38 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 export type FormState = { error?: string; message?: string; fieldErrors?: Record<string, string> } | undefined;
+
+export type Draft = Record<string, string | null | undefined>;
+
+/** useActionState for forms whose inputs use defaultValue. React clears such a form after every
+ *  submit, so when the save fails the person would lose what they typed. The values are copied as
+ *  the form is sent (onSubmit) and, after a failed save, become the inputs' defaults again; after a
+ *  successful one the form shows `initial`. The server action is passed through untouched, so its
+ *  redirects work as usual. Give the <form> key={version} and onSubmit={onSubmit}. */
+export function useDraftAction(
+  action: (prev: FormState, formData: FormData) => Promise<FormState>,
+  initial: Draft,
+): { state: FormState; formAction: (formData: FormData) => void; onSubmit: React.FormEventHandler<HTMLFormElement>; values: Draft; version: number } {
+  const [state, formAction] = useActionState(action, undefined);
+  const [draft, setDraft] = useState<Draft>(initial);
+  // A new result rebuilds the form (React's "adjust state while rendering" pattern).
+  const [seen, setSeen] = useState<FormState>(state);
+  const [version, setVersion] = useState(0);
+  if (state !== seen) {
+    setSeen(state);
+    setVersion(version + 1);
+  }
+  const onSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
+    const data = new FormData(e.currentTarget);
+    setDraft(Object.fromEntries([...data.entries()].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)])));
+  };
+  const failed = Boolean(state?.error || state?.fieldErrors);
+  return { state, formAction, onSubmit, values: failed ? draft : initial, version };
+}
 
 export function SubmitButton({ children, pendingText }: { children: React.ReactNode; pendingText?: string }) {
   const { pending } = useFormStatus();

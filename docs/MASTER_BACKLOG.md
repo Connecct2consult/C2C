@@ -141,7 +141,7 @@
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
 | E9-1 | Client: overview, AI workforce, tasks, approvals, knowledge, finance & analytics framework, billing, settings, support | P0 | — | Partly done 2026-12-16: company overview (welcome, role, team size, live counts of active clients / open projects / open requests / deliverables in progress, work overdue or due in 14 days, latest open requests, getting-started prompt; later-phase areas labelled with their phase, no sample numbers). AI workforce, tasks, approvals, knowledge, finance, billing, support pending (Phases 5-8) |
-| E9-2 | Founder: executive overview, financials, customers, sales pipeline, AI workforce monitoring, operations | P0 | — | Pending |
+| E9-2 | Founder: executive overview, financials, customers, sales pipeline, AI workforce monitoring, operations | P0 | — | Partly done + tested (Phase 3 step 4): overview of customers, website requests and the sales pipeline (leads, stages, activity, request → lead, conversion, follow-ups; D-31). Financials wait for billing (Phase 8), AI workforce for Phases 4–5 |
 | E9-3 | Admin: users, orgs, roles, agents, models, prompts, credits, plans, integrations, feature flags, logs, audit, health, jobs | P0 | — | Pending |
 | E9-4 | Metric definitions catalogue (formula + source) for every displayed metric | P0 | — | Pending |
 | E9-5 | Global search, breadcrumbs, notifications centre | P1 | — | Partly done 2026-12-16: shared app frame (side menu that slides in on phones, current page highlighted, Home › Organisation › Page trail, skip link); search and notifications pending |

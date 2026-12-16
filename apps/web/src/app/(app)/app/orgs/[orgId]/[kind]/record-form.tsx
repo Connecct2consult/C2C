@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useId } from "react";
-import { Field, FormMessage, SubmitButton } from "@/components/forms";
+import { useId } from "react";
+import { Field, FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
 import type { FieldDef } from "@/lib/business";
 import { saveRecord } from "./actions";
 
@@ -28,17 +28,21 @@ export function RecordForm({
   linkOptions: Record<string, LinkOption[]>;
   submitLabel: string;
 }) {
-  const [state, action] = useActionState(saveRecord.bind(null, orgId, kind, recordId), undefined);
+  // On a failed save the form shows what was typed; after a successful one, the saved values.
+  const { state, formAction: action, onSubmit, values: shown, version } = useDraftAction(
+    saveRecord.bind(null, orgId, kind, recordId),
+    values,
+  );
   const t = useTranslations("business");
   const c = useTranslations("common");
   const formId = useId();
 
   return (
-    <form action={action} className="flex flex-col gap-4 sm:max-w-xl" noValidate>
+    <form key={version} action={action} onSubmit={onSubmit} className="flex flex-col gap-4 sm:max-w-xl" noValidate>
       {fields.map((f) => {
         const label = t(`fields.${f.name}`);
         const error = state?.fieldErrors?.[f.name];
-        const value = values[f.name] ?? "";
+        const value = shown[f.name] ?? "";
         const id = `f${formId}-${f.name}`;
         const errorProps = error ? { "aria-invalid": true, "aria-describedby": `${id}-err` } : {};
         if (f.type === "text" || f.type === "email" || f.type === "tel" || f.type === "date")

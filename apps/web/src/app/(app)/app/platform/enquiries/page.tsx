@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { leadFromEnquiry } from "../sales/actions";
 import { StaffMfaNotice, requireStaff } from "../staff";
 
 type Enquiry = {
@@ -18,6 +20,7 @@ type Enquiry = {
   message: string | null;
   preferred_times: string | null;
   timezone: string | null;
+  lead_id?: string | null;
 };
 
 export async function generateMetadata() {
@@ -37,6 +40,9 @@ async function Enquiries() {
     );
   }
   const rows = await api<Enquiry[]>("/v1/platform/enquiries");
+  const perms = me.platform_permissions;
+  const canSeeLeads = perms.includes("platform.sales.read");
+  const canMakeLeads = canSeeLeads && perms.includes("platform.sales.write");
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -50,7 +56,7 @@ async function Enquiries() {
           <table className="w-full text-sm">
             <thead className="bg-surface-muted text-text-muted">
               <tr>
-                {["colWhen", "colType", "colFrom", "colTopic", "colMessage"].map((k) => (
+                {["colWhen", "colType", "colFrom", "colTopic", "colMessage", ...(canSeeLeads ? ["colLead"] : [])].map((k) => (
                   <th key={k} scope="col" className="px-4 py-2 text-start font-medium">
                     {t(k)}
                   </th>
@@ -76,6 +82,26 @@ async function Enquiries() {
                     {e.preferred_times ? <p>{t("preferred", { times: e.preferred_times })}</p> : null}
                     {e.timezone ? <p>{t("timezone", { tz: e.timezone })}</p> : null}
                   </td>
+                  {canSeeLeads ? (
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {e.lead_id ? (
+                        <Link href={`/app/platform/sales/${e.lead_id}`} className="text-accent">
+                          {t("openLead")}
+                          <span className="sr-only">: {e.name}</span>
+                        </Link>
+                      ) : canMakeLeads ? (
+                        <form action={leadFromEnquiry.bind(null, e.id)}>
+                          <button
+                            type="submit"
+                            className="rounded-md border border-border px-3 py-1 text-sm font-medium hover:bg-surface-muted"
+                          >
+                            {t("makeLead")}
+                            <span className="sr-only">: {e.name}</span>
+                          </button>
+                        </form>
+                      ) : null}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

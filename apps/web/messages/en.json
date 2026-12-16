@@ -81,7 +81,8 @@
     "navDeliverables": "Deliverables",
     "navNew": "New",
     "navDetails": "Details",
-    "openOrg": "Open overview →"
+    "openOrg": "Open overview →",
+    "navStaffSales": "Sales pipeline"
   },
   "members": {
     "title": "Members",
@@ -232,7 +233,78 @@
     "colTopic": "Topic",
     "colMessage": "Message",
     "preferred": "Preferred: {times}",
-    "timezone": "Time zone: {tz}"
+    "timezone": "Time zone: {tz}",
+    "perm_platform_sales_read": "See the sales pipeline (leads and their activity)",
+    "perm_platform_sales_write": "Add and update leads and log calls, meetings and notes",
+    "perm_platform_sales_delete": "Delete leads and logged activity",
+    "act_platform_overview_viewed": "Opened the overview",
+    "act_platform_sales_lead_created": "Added a lead",
+    "act_platform_sales_lead_updated": "Updated a lead",
+    "act_platform_sales_lead_deleted": "Deleted a lead",
+    "act_platform_sales_lead_from_enquiry": "Turned a website request into a lead",
+    "act_platform_sales_activity_logged": "Logged sales activity",
+    "act_platform_sales_activity_deleted": "Deleted sales activity",
+    "colLead": "Lead",
+    "makeLead": "Create lead",
+    "openLead": "Open lead",
+    "overviewTitle": "Overview",
+    "overviewIntro": "Live counts from C2C's own records. Each number says how it is counted.",
+    "permsTitle": "What your role can do",
+    "customersTitle": "Customers",
+    "customersActive": "Active client organizations",
+    "customersActiveHint": "Organizations not deleted",
+    "customersMembers": "People in client organizations",
+    "customersMembersHint": "Members across active organizations",
+    "customersNew": "New organizations, last 30 days",
+    "customersNewHint": "{previous} in the 30 days before",
+    "customersClosed": "Closed, last 30 days",
+    "customersClosedHint": "Organizations deleted in the last 30 days",
+    "enquiriesStatsTitle": "Website requests",
+    "enquiriesLast30": "Requests, last 30 days",
+    "enquiriesLast30Hint": "{previous} in the 30 days before",
+    "enquiriesAwaiting": "Awaiting a reply",
+    "enquiriesAwaitingHint": "Requests still marked New",
+    "pipelineTitle": "Sales pipeline",
+    "pipelineOpen": "Open leads",
+    "pipelineOpenHint": "New, contacted, meeting or proposal",
+    "pipelineValue": "Open pipeline value",
+    "pipelineValueHint": "Sum of estimates entered on open leads, per currency",
+    "pipelineNoValue": "No estimates yet",
+    "pipelineConversion": "Conversion, last 90 days",
+    "pipelineConversionHint": "Won ÷ (won + lost) among leads closed in 90 days: {won} won, {lost} lost",
+    "pipelineConversionNone": "Nothing closed yet",
+    "pipelineFollowUps": "Follow-ups",
+    "pipelineFollowUpsValue": "{overdue} overdue · {soon} in the next 7 days",
+    "pipelineFollowUpsHint": "Open leads only",
+    "pipelineNew": "New leads, last 30 days",
+    "pipelineNewHint": "{previous} in the 30 days before",
+    "pipelineByStage": "Leads by stage",
+    "viewPipeline": "Open the sales pipeline",
+    "laterTitle": "Coming in later phases",
+    "laterIntro": "These founder figures need parts of C2C that are not built yet. They will be calculated from real records when they arrive; nothing is estimated meanwhile.",
+    "later": {
+      "revenue": {
+        "name": "Revenue: subscriptions (MRR, ARR), consulting, implementation",
+        "when": "Phase 8"
+      },
+      "costs": {
+        "name": "Expenses, gross margin, cash flow, invoices",
+        "when": "Phase 8 and 9"
+      },
+      "churn": {
+        "name": "Subscription churn",
+        "when": "Phase 8"
+      },
+      "ai": {
+        "name": "AI usage, success rate and cost per task",
+        "when": "Phases 4 and 5"
+      },
+      "approvals": {
+        "name": "Outstanding approvals",
+        "when": "Phase 6"
+      }
+    },
+    "noSections": "Your role has no overview figures yet."
   },
   "site": {
     "notice": "Preview build. Wording is a draft awaiting the founder’s approval; details marked “to be confirmed” are placeholders.",
@@ -2461,5 +2533,128 @@
       }
     },
     "loading": "Loading overview…"
+  },
+  "sales": {
+    "title": "Sales pipeline",
+    "intro": "C2C's own prospects, from first contact to won or lost. Staff only; client organizations' data is never shown here.",
+    "newLead": "New lead",
+    "empty": "No leads yet. Add one, or create one from a website request.",
+    "noMatch": "No leads match these filters.",
+    "results": "{count, plural, =0 {No leads} one {# lead} other {# leads}}",
+    "fields": {
+      "name": "Contact name",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "source": "Source",
+      "interest": "Interested in",
+      "stage": "Stage",
+      "estimated_value": "Estimated value",
+      "currency": "Currency",
+      "next_follow_up": "Next follow-up",
+      "owner_id": "Owner",
+      "lost_reason": "Why it was lost",
+      "notes": "Notes"
+    },
+    "hints": {
+      "estimated_value": "Your own estimate of the deal, for example 12500.00",
+      "currency": "Three letters, for example USD or AED",
+      "lost_reason": "Only kept when the stage is Lost",
+      "owner_id": "The staff member following up"
+    },
+    "options": {
+      "stage": {
+        "new": "New",
+        "contacted": "Contacted",
+        "meeting": "Meeting",
+        "proposal": "Proposal",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "source": {
+        "website_contact": "Website message",
+        "website_consultation": "Website booking",
+        "referral": "Referral",
+        "event": "Event",
+        "outbound": "Outreach",
+        "other": "Other"
+      },
+      "interest": {
+        "advisory": "Advisory",
+        "ai": "C2C AI",
+        "solutions": "Business solutions",
+        "other": "Other"
+      },
+      "kind": {
+        "note": "Note",
+        "call": "Call",
+        "email": "Email",
+        "meeting": "Meeting",
+        "proposal": "Proposal sent"
+      },
+      "follow_up": {
+        "overdue": "Follow-up overdue",
+        "next_7_days": "Follow-up in the next 7 days"
+      }
+    },
+    "filters": "Filters",
+    "search": "Search",
+    "searchPlaceholder": "Name, company or email",
+    "all": "All",
+    "anyone": "Anyone",
+    "apply": "Apply",
+    "clear": "Clear",
+    "colLead": "Lead",
+    "colStage": "Stage",
+    "colValue": "Value",
+    "colOwner": "Owner",
+    "colFollowUp": "Next follow-up",
+    "colSource": "Source",
+    "table": "Leads",
+    "none": "—",
+    "unassigned": "Unassigned",
+    "overdue": "Overdue",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "create": "Create lead",
+    "save": "Save changes",
+    "saved": "Saved.",
+    "detailsTitle": "Lead details",
+    "readOnly": "You can view this lead but not change it.",
+    "meta": "Added {created} · Stage since {stage}",
+    "closedOn": "Closed {date}",
+    "fromEnquiry": "Created from a website request",
+    "activityTitle": "Activity",
+    "activityIntro": "Calls, meetings, emails and notes, newest first.",
+    "activityEmpty": "Nothing logged yet.",
+    "activityBy": "{who} · {when} UTC",
+    "logTitle": "Log activity",
+    "logKind": "Type",
+    "logSummary": "What happened",
+    "logWhen": "When (optional, UTC)",
+    "logWhenHint": "Leave empty for now. Not in the future: use Next follow-up for that.",
+    "logButton": "Log it",
+    "logged": "Logged.",
+    "deleteActivity": "Delete",
+    "deleteTitle": "Delete lead",
+    "deleteHint": "This cannot be undone. Its logged activity is deleted too; the website request it came from is kept.",
+    "deleteConfirm": "Yes, delete this lead and its activity.",
+    "deleteButton": "Delete lead",
+    "back": "Back to the pipeline",
+    "loading": "Loading…",
+    "errors": {
+      "fix": "Please fix the highlighted fields.",
+      "required": "Please fill this in.",
+      "tooShort": "Please enter at least 2 characters.",
+      "tooLong": "This is too long.",
+      "email": "Enter an email address like name@company.com.",
+      "date": "Enter a valid date.",
+      "money": "Enter an amount like 12500 or 12500.50.",
+      "currency": "Use a three-letter currency code like USD.",
+      "currencyNeeded": "Choose the currency of the estimated value.",
+      "summary": "Please describe what happened."
+    },
+    "byStage": "Leads by stage"
   }
 }

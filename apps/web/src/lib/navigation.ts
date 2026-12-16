@@ -16,6 +16,7 @@ export type NavLabel =
   | "navStaffHome"
   | "navStaffOrgs"
   | "navStaffEnquiries"
+  | "navStaffSales"
   | "navStaffAudit";
 
 export type NavItem = {
@@ -44,6 +45,7 @@ export function platformNav(): NavItem[] {
   return [
     { label: "navStaffHome", href: "/app/platform", icon: "shield" },
     { label: "navStaffOrgs", href: "/app/platform/orgs", icon: "building", requires: "platform.orgs.read" },
+    { label: "navStaffSales", href: "/app/platform/sales", icon: "target", requires: "platform.sales.read" },
     { label: "navStaffEnquiries", href: "/app/platform/enquiries", icon: "mail", requires: "platform.enquiries.read" },
     { label: "navStaffAudit", href: "/app/platform/audit", icon: "clipboard", requires: "platform.audit.read" },
   ];
@@ -66,6 +68,7 @@ export type Crumb = { href?: string } & ({ label: NavLabel } | { text: string })
 const STAFF_PAGES: Record<string, NavLabel> = {
   orgs: "navStaffOrgs",
   enquiries: "navStaffEnquiries",
+  sales: "navStaffSales",
   audit: "navStaffAudit",
 };
 const ORG_PAGES: Record<string, NavLabel> = {
@@ -87,7 +90,11 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
   if (section === "security") trail.push({ label: "navSecurity" });
   else if (section === "platform") {
     trail.push({ label: "navStaffHome", href: "/app/platform" });
-    if (id && STAFF_PAGES[id]) trail.push({ label: STAFF_PAGES[id] });
+    if (id && STAFF_PAGES[id] && page) {
+      // A record inside a staff list (e.g. a lead): the list links back, then "New" or "Details".
+      trail.push({ label: STAFF_PAGES[id], href: `/app/platform/${id}` });
+      trail.push({ label: page === "new" ? "navNew" : "navDetails" });
+    } else if (id && STAFF_PAGES[id]) trail.push({ label: STAFF_PAGES[id] });
   } else if (section === "orgs" && id && !page) {
     if (orgNames[id]) trail.push({ text: orgNames[id] }); // the company overview
   } else if (section === "orgs" && id && page && ORG_PAGES[page]) {
