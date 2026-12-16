@@ -483,6 +483,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Founder Overview
+         * @description Real counts only (spec Part 11: every metric from database records with a defined rule).
+         *     Revenue, recurring revenue, churn and AI usage arrive with billing and AI phases.
+         */
+        get: operations["founder_overview_v1_platform_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sales/from-enquiry/{enquiry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lead From Enquiry
+         * @description Copies the enquiry into a new lead owned by the caller and marks the enquiry in progress.
+         *     Needs platform.enquiries.read and platform.sales.write (checked inside the database).
+         */
+        post: operations["lead_from_enquiry_v1_platform_sales_from_enquiry__enquiry_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sales/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Leads */
+        get: operations["list_leads_v1_platform_sales_leads_get"];
+        put?: never;
+        /** Create Lead */
+        post: operations["create_lead_v1_platform_sales_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sales/leads/{lead_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lead */
+        get: operations["get_lead_v1_platform_sales_leads__lead_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Lead
+         * @description Its activities go with it. The website enquiry it came from is kept.
+         */
+        delete: operations["delete_lead_v1_platform_sales_leads__lead_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Lead */
+        patch: operations["update_lead_v1_platform_sales_leads__lead_id__patch"];
+        trace?: never;
+    };
+    "/v1/platform/sales/leads/{lead_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Activity */
+        post: operations["add_activity_v1_platform_sales_leads__lead_id__activities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sales/leads/{lead_id}/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Activity */
+        delete: operations["delete_activity_v1_platform_sales_leads__lead_id__activities__activity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sales/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Staff
+         * @description People who can own leads (anyone holding a C2C staff role).
+         */
+        get: operations["list_staff_v1_platform_sales_staff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sales/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Summary */
+        get: operations["get_summary_v1_platform_sales_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/enquiries": {
         parameters: {
             query?: never;
@@ -504,6 +657,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityIn */
+        ActivityIn: {
+            /** Happened At */
+            happened_at?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "note" | "call" | "email" | "meeting" | "proposal";
+            /** Summary */
+            summary: string;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Created By */
+            created_by: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
+            /**
+             * Happened At
+             * Format: date-time
+             */
+            happened_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "note" | "call" | "email" | "meeting" | "proposal";
+            /** Summary */
+            summary: string;
+        };
+        /** Amount */
+        Amount: {
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Action */
@@ -637,6 +833,32 @@ export interface components {
             created_at: string | null;
             /** Remaining */
             remaining: number;
+        };
+        /** Conversion */
+        Conversion: {
+            /** Lost */
+            lost: number;
+            /** Rate */
+            rate: number | null;
+            /** Won */
+            won: number;
+        };
+        /**
+         * CustomerStats
+         * @description From the organisation directory (metadata only). Active = not deleted; members = the
+         *     sum of active organisations' member counts; closed = organisations deleted in the window.
+         */
+        CustomerStats: {
+            /** Active Members */
+            active_members: number;
+            /** Active Organisations */
+            active_organisations: number;
+            /** Closed Last 30 Days */
+            closed_last_30_days: number;
+            /** New Last 30 Days */
+            new_last_30_days: number;
+            /** New Previous 30 Days */
+            new_previous_30_days: number;
         };
         /** DeliverableIn */
         DeliverableIn: {
@@ -806,6 +1028,8 @@ export interface components {
             id: string;
             /** Kind */
             kind: string;
+            /** Lead Id */
+            lead_id?: string | null;
             /** Message */
             message: string | null;
             /** Name */
@@ -820,6 +1044,36 @@ export interface components {
             timezone: string | null;
             /** Topic */
             topic: string;
+        };
+        /**
+         * EnquiryStats
+         * @description Website contact and booking enquiries. Awaiting reply = status still 'new'.
+         */
+        EnquiryStats: {
+            /** Awaiting Reply */
+            awaiting_reply: number;
+            /** By Kind Last 30 Days */
+            by_kind_last_30_days: {
+                [key: string]: number;
+            };
+            /** Last 30 Days */
+            last_30_days: number;
+            /** Previous 30 Days */
+            previous_30_days: number;
+        };
+        /**
+         * FounderOverview
+         * @description Each section is present only for staff holding its permission; null otherwise.
+         */
+        FounderOverview: {
+            customers: components["schemas"]["CustomerStats"] | null;
+            enquiries: components["schemas"]["EnquiryStats"] | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            sales: components["schemas"]["PipelineSummary"] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -861,6 +1115,213 @@ export interface components {
             id: string;
             /** Role */
             role: string;
+        };
+        /** LeadDetail */
+        LeadDetail: {
+            /** Activities */
+            activities: components["schemas"]["ActivityOut"][];
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string | null;
+            /** Email */
+            email: string | null;
+            /** Enquiry Id */
+            enquiry_id: string | null;
+            /** Estimated Value */
+            estimated_value: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Interest
+             * @enum {string}
+             */
+            interest: "advisory" | "ai" | "solutions" | "other";
+            /** Lost Reason */
+            lost_reason: string | null;
+            /** Name */
+            name: string;
+            /** Next Follow Up */
+            next_follow_up: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Phone */
+            phone: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "website_contact" | "website_consultation" | "referral" | "event" | "outbound" | "other";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "meeting" | "proposal" | "won" | "lost";
+            /**
+             * Stage Changed At
+             * Format: date-time
+             */
+            stage_changed_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** LeadIn */
+        LeadIn: {
+            /** Company */
+            company?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Estimated Value */
+            estimated_value?: number | string | null;
+            /**
+             * Interest
+             * @default other
+             * @enum {string}
+             */
+            interest: "advisory" | "ai" | "solutions" | "other";
+            /** Lost Reason */
+            lost_reason?: string | null;
+            /** Name */
+            name: string;
+            /** Next Follow Up */
+            next_follow_up?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Source
+             * @default other
+             * @enum {string}
+             */
+            source: "website_contact" | "website_consultation" | "referral" | "event" | "outbound" | "other";
+            /**
+             * Stage
+             * @default new
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "meeting" | "proposal" | "won" | "lost";
+        };
+        /** LeadOut */
+        LeadOut: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string | null;
+            /** Email */
+            email: string | null;
+            /** Enquiry Id */
+            enquiry_id: string | null;
+            /** Estimated Value */
+            estimated_value: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Interest
+             * @enum {string}
+             */
+            interest: "advisory" | "ai" | "solutions" | "other";
+            /** Lost Reason */
+            lost_reason: string | null;
+            /** Name */
+            name: string;
+            /** Next Follow Up */
+            next_follow_up: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Phone */
+            phone: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "website_contact" | "website_consultation" | "referral" | "event" | "outbound" | "other";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "meeting" | "proposal" | "won" | "lost";
+            /**
+             * Stage Changed At
+             * Format: date-time
+             */
+            stage_changed_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** LeadPage */
+        LeadPage: {
+            /** Items */
+            items: components["schemas"]["LeadOut"][];
+            /** Total */
+            total: number;
+        };
+        /** LeadPatch */
+        LeadPatch: {
+            /** Company */
+            company?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Estimated Value */
+            estimated_value?: number | string | null;
+            /** Interest */
+            interest?: ("advisory" | "ai" | "solutions" | "other") | null;
+            /** Lost Reason */
+            lost_reason?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Next Follow Up */
+            next_follow_up?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Source */
+            source?: ("website_contact" | "website_consultation" | "referral" | "event" | "outbound" | "other") | null;
+            /** Stage */
+            stage?: ("new" | "contacted" | "meeting" | "proposal" | "won" | "lost") | null;
         };
         /** MeOut */
         MeOut: {
@@ -964,6 +1425,41 @@ export interface components {
         OrgUpdate: {
             /** Name */
             name: string;
+        };
+        /**
+         * PipelineSummary
+         * @description Counted from the leads table. Rules: open = new, contacted, meeting or proposal;
+         *     conversion = won / (won + lost) among leads closed in the window; values are the estimates
+         *     staff entered, totalled per currency (never converted).
+         */
+        PipelineSummary: {
+            /** By Source */
+            by_source: {
+                [key: string]: number;
+            };
+            /** By Stage */
+            by_stage: {
+                [key: string]: number;
+            };
+            conversion_all_time: components["schemas"]["Conversion"];
+            conversion_last_90_days: components["schemas"]["Conversion"];
+            /** Follow Ups Next 7 Days */
+            follow_ups_next_7_days: number;
+            /** Follow Ups Overdue */
+            follow_ups_overdue: number;
+            /** New Last 30 Days */
+            new_last_30_days: number;
+            /** New Previous 30 Days */
+            new_previous_30_days: number;
+            /** Open Leads */
+            open_leads: number;
+            /** Open Value */
+            open_value: components["schemas"]["Amount"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
         };
         /** ProjectIn */
         ProjectIn: {
@@ -1143,6 +1639,20 @@ export interface components {
         };
         /** RoleChange */
         RoleChange: {
+            /** Role */
+            role: string;
+        };
+        /** StaffOut */
+        StaffOut: {
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Role */
             role: string;
         };
@@ -2493,6 +3003,329 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgDirectoryEntry"][];
+                };
+            };
+        };
+    };
+    founder_overview_v1_platform_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderOverview"];
+                };
+            };
+        };
+    };
+    lead_from_enquiry_v1_platform_sales_from_enquiry__enquiry_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_leads_v1_platform_sales_leads_get: {
+        parameters: {
+            query?: {
+                /** @description Words in name, company or email */
+                q?: string | null;
+                stage?: ("new" | "contacted" | "meeting" | "proposal" | "won" | "lost") | null;
+                source?: ("website_contact" | "website_consultation" | "referral" | "event" | "outbound" | "other") | null;
+                owner_id?: string | null;
+                open_only?: boolean;
+                follow_up?: ("overdue" | "next_7_days") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_lead_v1_platform_sales_leads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lead_v1_platform_sales_leads__lead_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_lead_v1_platform_sales_leads__lead_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_lead_v1_platform_sales_leads__lead_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_activity_v1_platform_sales_leads__lead_id__activities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_activity_v1_platform_sales_leads__lead_id__activities__activity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_staff_v1_platform_sales_staff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"][];
+                };
+            };
+        };
+    };
+    get_summary_v1_platform_sales_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineSummary"];
                 };
             };
         };

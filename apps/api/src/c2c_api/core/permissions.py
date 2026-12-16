@@ -49,6 +49,9 @@ PERMISSIONS: dict[str, tuple[Scope, str]] = {
     "platform.support_access": (Scope.PLATFORM, "Request time-limited, reasoned support access"),
     "platform.financials.read": (Scope.PLATFORM, "View C2C company financials (founder dashboard)"),
     "platform.enquiries.read": (Scope.PLATFORM, "Read website contact and consultation requests"),
+    "platform.sales.read": (Scope.PLATFORM, "View the sales pipeline (leads and activities)"),
+    "platform.sales.write": (Scope.PLATFORM, "Add and edit leads and log sales activities"),
+    "platform.sales.delete": (Scope.PLATFORM, "Delete leads and sales activities"),
 }
 
 _ORG_ALL = [k for k, (s, _) in PERMISSIONS.items() if s is Scope.ORGANIZATION]
@@ -65,7 +68,13 @@ ROLES: dict[str, tuple[Scope, str, list[str]]] = {
     "internal_employee": (
         Scope.PLATFORM,
         "Internal C2C Employee",
-        ["platform.orgs.read", "platform.support_access", "platform.enquiries.read"],
+        [
+            "platform.orgs.read",
+            "platform.support_access",
+            "platform.enquiries.read",
+            "platform.sales.read",
+            "platform.sales.write",
+        ],
     ),
     "org_owner": (Scope.ORGANIZATION, "Organization Owner", _ORG_ALL),
     "org_admin": (

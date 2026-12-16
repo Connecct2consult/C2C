@@ -84,6 +84,7 @@ class EnquiryOut(BaseModel):
     message: str | None
     preferred_times: str | None
     timezone: str | None
+    lead_id: UUID | None = None  # the sales lead this enquiry became, if any
 
 
 @platform_router.get("/enquiries", response_model=list[EnquiryOut])
