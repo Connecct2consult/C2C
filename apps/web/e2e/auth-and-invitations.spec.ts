@@ -104,6 +104,6 @@ test("owner renames and deletes an organisation", async ({ page }) => {
   await page.getByRole("button", { name: "Delete organization" }).click();
   await expect(page).toHaveURL(/\/app$/);
   // Only the visible page counts: Next.js keeps the previous page hidden in memory.
-  await expect(page.getByRole("navigation", { name: "Organizations" })).toContainText("No organization yet.");
+  await expect(page.getByRole("complementary")).toContainText("No organization yet."); // the side menu
   await expect(page.getByText("Lifecycle Renamed Co").filter({ visible: true })).toHaveCount(0);
 });

@@ -144,7 +144,7 @@
 | E9-2 | Founder: executive overview, financials, customers, sales pipeline, AI workforce monitoring, operations | P0 | — | Pending |
 | E9-3 | Admin: users, orgs, roles, agents, models, prompts, credits, plans, integrations, feature flags, logs, audit, health, jobs | P0 | — | Pending |
 | E9-4 | Metric definitions catalogue (formula + source) for every displayed metric | P0 | — | Pending |
-| E9-5 | Global search, breadcrumbs, notifications centre | P1 | — | Pending |
+| E9-5 | Global search, breadcrumbs, notifications centre | P1 | — | Partly done 2026-12-16: shared app frame (side menu that slides in on phones, current page highlighted, Home › Organisation › Page trail, skip link); search and notifications pending |
 | E9-6 | Business ops entities: clients, projects, service requests, deliverables, reports | P0 | — | Pending |
 | E9-9 | Time-limited support access: a client owner grants C2C support staff read access to their organisation for a set time, with a reason; every use audited (moved from E1-8) | P1 | — | Pending (Phase 3) |
 

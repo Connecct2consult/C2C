@@ -66,11 +66,18 @@
     "navStaffAudit": "Staff activity",
     "notFoundTitle": "This page could not be found.",
     "notFoundBody": "It may have been moved or deleted, or it is not open to your account.",
-    "notFoundBack": "Back to your overview"
+    "notFoundBack": "Back to your overview",
+    "navHome": "Home",
+    "navStaffEnquiries": "Website enquiries",
+    "orgMenu": "{name} menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "breadcrumb": "Breadcrumb",
+    "skip": "Skip to content",
+    "toggleTheme": "Switch between light and dark mode"
   },
   "members": {
     "title": "Members",
-    "breadcrumbOrg": "Organization",
     "loading": "Loading members…",
     "inviteTitle": "Invite a member",
     "createInvitation": "Create invitation",

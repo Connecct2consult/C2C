@@ -32,9 +32,6 @@ async function Settings({ params }: { params: PageProps<"/app/orgs/[orgId]/setti
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <nav aria-label="Breadcrumb" className="text-sm text-text-muted">
-          {org.name} / {t("title")}
-        </nav>
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
       </div>
       <section aria-labelledby="details" className="rounded-lg border border-border bg-surface p-6">

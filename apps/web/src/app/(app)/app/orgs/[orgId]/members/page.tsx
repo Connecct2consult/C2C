@@ -33,9 +33,6 @@ async function Members({ params }: { params: PageProps<"/app/orgs/[orgId]/member
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <nav aria-label="Breadcrumb" className="text-sm text-text-muted">
-          {membership?.org_name ?? t("breadcrumbOrg")} / {t("title")}
-        </nav>
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
       </div>
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">

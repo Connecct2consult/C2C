@@ -1,5 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { orgNav, platformNav, uiPermissions, visibleNav } from "../navigation";
+import { activeHref, appBreadcrumbs, orgNav, platformNav, uiPermissions, visibleNav } from "../navigation";
+
+describe("activeHref", () => {
+  const hrefs = ["/app", "/app/orgs/o1/members", "/app/platform", "/app/platform/orgs"];
+  it("picks the most specific item the page sits under", () => {
+    expect(activeHref("/app", hrefs)).toBe("/app");
+    expect(activeHref("/app/orgs/o1/members", hrefs)).toBe("/app/orgs/o1/members");
+    expect(activeHref("/app/platform/orgs", hrefs)).toBe("/app/platform/orgs");
+    expect(activeHref("/app/platform/orgs/x", hrefs)).toBe("/app/platform/orgs");
+  });
+  it("does not match on a shared prefix that is not a path step", () => {
+    expect(activeHref("/app/platformx", ["/app/platform"])).toBeUndefined();
+  });
+});
+
+describe("appBreadcrumbs", () => {
+  const names = { o1: "Acme Ltd" };
+  it("home alone on the overview", () => {
+    expect(appBreadcrumbs("/app", names)).toEqual([{ label: "navHome" }]);
+  });
+  it("organisation pages show the organisation's name", () => {
+    expect(appBreadcrumbs("/app/orgs/o1/members", names)).toEqual([
+      { label: "navHome", href: "/app" },
+      { text: "Acme Ltd" },
+      { label: "navMembers" },
+    ]);
+  });
+  it("leaves out names of organisations the person does not belong to", () => {
+    expect(appBreadcrumbs("/app/orgs/zz/settings", names)).toEqual([
+      { label: "navHome", href: "/app" },
+      { label: "navSettings" },
+    ]);
+  });
+  it("staff pages sit under staff home", () => {
+    expect(appBreadcrumbs("/app/platform/enquiries/", names)).toEqual([
+      { label: "navHome", href: "/app" },
+      { label: "navStaffHome", href: "/app/platform" },
+      { label: "navStaffEnquiries" },
+    ]);
+    expect(appBreadcrumbs("/app/platform", names)).toEqual([{ label: "navHome", href: "/app" }, { label: "navStaffHome" }]);
+  });
+  it("security page", () => {
+    expect(appBreadcrumbs("/app/security", names)).toEqual([{ label: "navHome", href: "/app" }, { label: "navSecurity" }]);
+  });
+});
 
 describe("navigation", () => {
   it("shows members to roles that can read members", () => {
@@ -27,6 +71,8 @@ describe("platformNav", () => {
   it("shows staff screens only for the permissions held", () => {
     const employee = visibleNav(platformNav(), new Set(["platform.orgs.read", "platform.support_access"]));
     expect(employee.map((i) => i.href)).toEqual(["/app/platform", "/app/platform/orgs"]);
+    const withEnquiries = visibleNav(platformNav(), new Set(["platform.enquiries.read"]));
+    expect(withEnquiries.map((i) => i.href)).toContain("/app/platform/enquiries");
     const admin = visibleNav(platformNav(), new Set(["platform.orgs.read", "platform.audit.read"]));
     expect(admin.map((i) => i.href)).toContain("/app/platform/audit");
   });
