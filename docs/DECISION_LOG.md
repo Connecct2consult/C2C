@@ -40,7 +40,7 @@ Decisions are never edited silently. To change one, add a new entry that superse
 | D-28 | Cloud-first, free-tier platform plan (GitHub, Supabase, Cloudflare, Render, Upstash, Resend, Sentry); see CLOUD_PLATFORM_PLAN.md | Proposed (refines D-13) | Founder |
 | D-29 | Website requests go to their own `website_enquiries` table, not `service_requests` | Accepted (engineering, 2026-12-13) | Engineering |
 | D-30 | Keep fast pre-built pages; scripts keep `'unsafe-inline'` CSP until launch review | Accepted (2026-12-14) | Founder |
-| D-31 | Sales pipeline is staff-only: employees read and edit leads, only owners and admins delete | Proposed (engineering default, 2026-12-16) | Founder |
+| D-31 | Sales pipeline is staff-only: employees read and edit every lead, only owners and admins delete | Accepted (2026-12-16) | Founder |
 
 ---
 
@@ -329,13 +329,13 @@ Decisions are never edited silently. To change one, add a new entry that superse
 - **Revisit:** at the Phase 11 security review, or if Next.js adds nonce support for pre-built pages.
 
 ## D-31 — Who can use the sales pipeline
-- **Date:** 2026-12-16 · **Status:** Proposed (engineering default; founder to confirm)
+- **Date:** 2026-12-16 · **Status:** Accepted 2026-12-16 by the founder: employees edit every lead
 - **Context:** Phase 3 adds C2C's own sales pipeline (leads, their stage, estimated value, follow-ups and a log of calls, meetings and notes). It holds prospects' contact details, so it needs clear access rules.
-- **Decision (default until confirmed):**
+- **Decision:**
   - Three new staff permissions: `platform.sales.read`, `platform.sales.write`, `platform.sales.delete`.
   - C2C owners, platform admins and internal employees can see and edit leads and log activity. Only owners and admins can delete a lead or a logged activity.
   - Like other staff tools: two-factor sign-in is required, the database itself enforces the rules, and every change is recorded in the staff activity log (ids only, no names).
   - A website request can become a lead once; the lead keeps a link to the request, and the request is marked "in progress".
   - Values are the staff member's own estimates, stored per currency and never added across currencies. Conversion = won ÷ (won + lost).
-- **Founder to confirm:** whether internal employees should edit every lead or only their own.
+- **Founder's answer:** internal employees can edit every lead, not only the ones they own.
 
