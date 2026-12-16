@@ -2043,7 +2043,27 @@
           "body": "A focused conversation about your goals, and practical next steps."
         }
       ],
-      "assurance": "No obligation. Your details are used only to arrange and prepare for the consultation."
+      "assurance": "No obligation. Your details are used only to arrange and prepare for the consultation.",
+      "leadCal": "Pick a time that suits you and it is booked straight away. You will get a confirmation by email.",
+      "nextCal": [
+        {
+          "title": "Pick a time",
+          "body": "Choose a free 15-minute slot in the calendar. It is confirmed instantly."
+        },
+        {
+          "title": "We prepare",
+          "body": "A member of our team reviews your details before the call."
+        },
+        {
+          "title": "We talk",
+          "body": "A focused conversation about your goals, and practical next steps."
+        }
+      ],
+      "calTitle": "Pick a time",
+      "calFrameTitle": "Consultation booking calendar",
+      "calOpen": "Open the calendar in a new tab",
+      "fallbackTitle": "Prefer to send a request?",
+      "fallbackLead": "If the calendar does not load, or no time suits you, send your preferred times and we will confirm by email."
     },
     "form": {
       "name": "Full name",

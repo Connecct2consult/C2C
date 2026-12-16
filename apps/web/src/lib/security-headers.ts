@@ -8,8 +8,10 @@
  * and mitigations: DECISION_LOG D-30, SECURITY.md.
  */
 /** `httpsSite`: the site is served over https (NEXT_PUBLIC_SITE_URL), so plain-http requests can be
- *  upgraded. Off for local runs, including production builds tested on http://localhost. */
-export function securityHeaders(dev: boolean, httpsSite = false): { key: string; value: string }[] {
+ *  upgraded. Off for local runs, including production builds tested on http://localhost.
+ *  `frameOrigins`: origins the pages may embed in an iframe (only the booking calendar, E3-7);
+ *  empty means no embedded pages at all. */
+export function securityHeaders(dev: boolean, httpsSite = false, frameOrigins: string[] = []): { key: string; value: string }[] {
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
@@ -21,7 +23,7 @@ export function securityHeaders(dev: boolean, httpsSite = false): { key: string;
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    "frame-src 'none'", // no embedded pages (revisit if a booking calendar is embedded)
+    `frame-src ${frameOrigins.length > 0 ? frameOrigins.join(" ") : "'none'"}`,
     ...(httpsSite ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
   return [

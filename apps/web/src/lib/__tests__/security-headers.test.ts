@@ -28,3 +28,16 @@ describe("securityHeaders", () => {
     expect(get(true, "Strict-Transport-Security")).toBeUndefined();
   });
 });
+
+describe("securityHeaders frame-src (booking calendar, E3-7)", () => {
+  const csp = (origins?: string[]) => securityHeaders(false, false, origins).find((h) => h.key === "Content-Security-Policy")?.value;
+  it("allows only the given booking origin in iframes, and still forbids being framed", () => {
+    const value = csp(["http://localhost:3002"]);
+    expect(value).toContain("frame-src http://localhost:3002");
+    expect(value).not.toContain("frame-src 'none'");
+    expect(value).toContain("frame-ancestors 'none'");
+  });
+  it("embeds nothing when no booking calendar is configured", () => {
+    expect(csp([])).toContain("frame-src 'none'");
+  });
+});

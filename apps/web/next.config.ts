@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { calBooking } from "./src/lib/site/booking";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -16,7 +17,10 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-right" },
   async headers() {
     const httpsSite = (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://");
-    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production", httpsSite) }];
+    // The booking calendar (CAL_BOOKING_URL) is the only page allowed inside an iframe.
+    const cal = calBooking();
+    const frameOrigins = cal ? [cal.origin] : [];
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production", httpsSite, frameOrigins) }];
   },
   turbopack: {
     rules: {

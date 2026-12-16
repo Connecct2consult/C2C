@@ -92,6 +92,8 @@ Implemented and tested:
     - Inputs are validated on the server.
     - Other directives are strict: `default-src 'self'`, `object-src 'none'`, `frame-src 'none'`,
       `frame-ancestors 'none'`, `base-uri 'self'` and `form-action 'self'`.
+    - `frame-src` is `'none'` unless `CAL_BOOKING_URL` is set; then it allows only that booking calendar's
+      origin, for the iframe on /book-consultation (E3-7). The site itself still can't be framed.
     - On https sites, `upgrade-insecure-requests` is added.
   - Founder accepted this trade-off on 2026-12-14; it is revisited at the Phase 11 security review.
 
