@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-15 |
-| **Current phase** | **Phase 1 — Foundation (M1): complete** (2026-12-15; CI green on GitHub, run #17). Phase 2 website built and in founder review |
+| **Last updated** | 2026-12-16 |
+| **Current phase** | **Phase 3 — Client, founder and admin dashboards: in progress** (steps 1–6 done 2026-12-16). Phase 1 complete (2026-12-15). Phase 2 website built and in founder review |
 | **Blocking** | Nothing. Docker, local Supabase (Postgres 17, Auth) and Redis run since 2026-12-12 |
 | **Project folder** | `D:\AI-Lab\c2c` (git on `main`, pushed to private GitHub repo `Connecct2consult/C2C`) |
 
@@ -26,7 +26,8 @@
 | 1 | Foundation | M1 | ✅ Complete | All Phase 1 acceptance criteria met; CI green on GitHub (2026-12-15) |
 | 4a/6a | AI walking skeleton | M2 | ⏳ Pending | Needs AI budget decision (D-09) |
 | 2 | Website | M3 | 🟡 Built, ready for founder review | 12 public pages, sign-in pages restyled, contact and booking forms saved to the database, staff screen for requests. Draft wording and placeholders until the founder supplies logo, copy, contact details and legal review. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and MASTER_BACKLOG E3 |
-| 3–11 | Remaining phases | M4–M13 | ⏳ Pending | — |
+| 3 | Dashboards | M9 | 🟡 In progress | Done: app frame, business records (clients, projects, requests, deliverables), company overview, founder overview and sales pipeline, support access, admin users and health, notifications and search. Left: metric definitions (E9-4), reports (E9-6), a final Phase 3 check. AI, billing and finance parts of the dashboards come with Phases 4–8 |
+| 4–11 | Remaining phases | M4–M13 | ⏳ Pending | — |
 
 ## 3. Phase 1 acceptance criteria (EXECUTION_PLAN M1)
 

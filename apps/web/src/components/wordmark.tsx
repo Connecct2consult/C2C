@@ -30,7 +30,8 @@ export function LogoWordmark({ className = "h-[0.72rem] w-auto" }: { className?:
 }
 
 /** The Connect2Consult logo (mark + lettering) as a home link. Used in every header and footer. */
-export function Wordmark({ href = "/" }: { href?: string }) {
+/** `compact`: on phones show only the mark, for crowded bars (the link keeps its accessible name). */
+export function Wordmark({ href = "/", compact = false }: { href?: string; compact?: boolean }) {
   const t = useTranslations("common");
   return (
     <Link
@@ -39,7 +40,7 @@ export function Wordmark({ href = "/" }: { href?: string }) {
       aria-label={t("homeLabel")}
     >
       <LogoMark className="h-8 w-auto" />
-      <LogoWordmark className="h-[0.7rem] w-auto" />
+      <LogoWordmark className={compact ? "h-[0.7rem] w-auto max-sm:hidden" : "h-[0.7rem] w-auto"} />
     </Link>
   );
 }

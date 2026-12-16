@@ -121,7 +121,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         topBar={
           <>
             <div className="lg:hidden">
-              <Wordmark href="/app" />
+              <Wordmark href="/app" compact />
             </div>
             <div className="ms-auto flex items-center gap-2">
               <HeaderSearch />

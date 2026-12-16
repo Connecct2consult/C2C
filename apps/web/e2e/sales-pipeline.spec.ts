@@ -77,7 +77,7 @@ test("staff turn a website request into a lead, work it through the pipeline and
 
     // Pipeline list: filter by stage and search.
     await nav.getByRole("link", { name: "Sales pipeline" }).click();
-    await page.getByLabel("Search").fill(visitor);
+    await page.getByRole("searchbox", { name: "Search", exact: true }).fill(visitor);
     await page.getByLabel("Stage", { exact: true }).selectOption("proposal");
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page.getByRole("status")).toHaveText("1 lead");
@@ -110,7 +110,7 @@ test("staff turn a website request into a lead, work it through the pipeline and
     await page.getByLabel("Yes, delete this lead and its activity.").check();
     await page.getByRole("button", { name: "Delete lead" }).click();
     await expect(page).toHaveURL(/\/app\/platform\/sales$/);
-    await page.getByLabel("Search").fill(visitor);
+    await page.getByRole("searchbox", { name: "Search", exact: true }).fill(visitor);
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page.getByText("No leads match these filters.")).toBeVisible();
 

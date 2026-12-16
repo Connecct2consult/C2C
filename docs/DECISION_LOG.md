@@ -351,3 +351,15 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Every page a staff member opens is logged, and the client's owners and admins see that log ("Viewed your projects", who, when).
   - Giving access does not need a two-factor sign-in from the client, to keep it easy; ending it never needs anything.
 - **Open questions for the founder:** should giving access need two-factor too? Is 7 days the right maximum?
+
+## D-33 — Who is told what (in-app notifications)
+- **Date:** 2026-12-16 · **Status:** Proposed (built this way; the founder can change any rule)
+- **Context:** Phase 3 adds a notifications centre (E9-5). Notifications must never leak one organisation's data to another.
+- **Decision:**
+  - In-app only for now. Email notifications come once an email service is chosen.
+  - Members are told about: new service requests, status changes to requests they submitted, deliverables marked delivered, and changes to their own role. Owners and admins are also told when C2C support access is given or ended, and the first time support looks at each kind of record.
+  - C2C staff are told about new website enquiries or bookings and sales leads given to them. Staff notifications carry no client names or details, only a link to the record (which needs two-factor to open).
+  - Nobody is told about their own action. Each person can switch any type off.
+  - The database decides who receives a notification, and only for members who may see that kind of record. A notification from one organisation can never reach another. If someone leaves an organisation, its notifications disappear from their list.
+  - If saving a notification fails, the action itself still succeeds and the failure is logged.
+- **Open questions for the founder:** should anything also go by email once that is set up (for example new requests to owners)?

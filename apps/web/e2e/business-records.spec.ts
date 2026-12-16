@@ -35,13 +35,13 @@ test("an owner adds, finds, edits and deletes business records", async ({ page }
   await expect(page.getByText("2 records")).toBeVisible();
 
   // Search and filter.
-  await field("Search").fill("north");
+  await page.getByRole("searchbox", { name: "Search", exact: true }).filter({ visible: true }).fill("north");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("1 record", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Northwind Ltd" })).toBeVisible();
   await page.getByRole("link", { name: "Clear" }).click();
   await expect(page).toHaveURL(/\/clients$/);
-  await expect(field("Search")).toHaveValue("");
+  await expect(page.getByRole("searchbox", { name: "Search", exact: true }).filter({ visible: true })).toHaveValue("");
   await page.getByRole("search").getByLabel("Status").selectOption("lead");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByRole("link", { name: "Contoso" })).toBeVisible();
