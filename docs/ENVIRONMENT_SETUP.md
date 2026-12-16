@@ -59,7 +59,8 @@ git config core.hooksPath .githooks   # enables the pre-commit checks
 pnpm install && (cd apps/api && uv sync)
 pnpm supabase:start                    # Postgres 17 + pgvector, Auth, Storage, Studio (54321-54324)
 docker compose up -d                   # Redis
-set -a; . ./.env; set +a; pnpm api:migrate   # Git Bash: load .env first (alembic needs MIGRATION_DATABASE_URL as a real env var)
+export MIGRATION_DATABASE_URL="$(grep -E '^MIGRATION_DATABASE_URL=' .env | cut -d= -f2- | tr -d '"')"   # Git Bash: alembic reads it only as a real env var
+pnpm api:migrate
 psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v app_password="'<pick>'" -f scripts/db-bootstrap.sql
 pnpm api:dev                           # http://127.0.0.1:8000/docs
 pnpm dev:web                           # http://localhost:3000

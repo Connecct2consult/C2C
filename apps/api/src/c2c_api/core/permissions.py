@@ -37,6 +37,9 @@ PERMISSIONS: dict[str, tuple[Scope, str]] = {
     "agents.use": (Scope.ORGANIZATION, "Assign work to AI employees"),
     "integrations.manage": (Scope.ORGANIZATION, "Connect and disconnect integrations"),
     "settings.manage": (Scope.ORGANIZATION, "Manage organisation settings"),
+    "business.read": (Scope.ORGANIZATION, "View clients, projects, service requests and deliverables"),
+    "business.write": (Scope.ORGANIZATION, "Create and edit clients, projects, service requests and deliverables"),
+    "business.delete": (Scope.ORGANIZATION, "Delete clients, projects, service requests and deliverables"),
     # Platform scope
     "platform.orgs.read": (Scope.PLATFORM, "List organisations (metadata only, no customer content)"),
     "platform.users.manage": (Scope.PLATFORM, "Manage platform users"),
@@ -85,6 +88,8 @@ ROLES: dict[str, tuple[Scope, str, list[str]]] = {
             "approvals.decide",
             "knowledge.read",
             "agents.use",
+            "business.read",
+            "business.write",
         ],
     ),
     "department_manager": (
@@ -99,17 +104,29 @@ ROLES: dict[str, tuple[Scope, str, list[str]]] = {
             "knowledge.read",
             "knowledge.manage",
             "agents.use",
+            "business.read",
+            "business.write",
+            "business.delete",
         ],
     ),
     "standard_employee": (
         Scope.ORGANIZATION,
         "Standard Employee",
-        ["org.read", "members.read", "tasks.create", "tasks.read", "knowledge.read", "agents.use"],
+        [
+            "org.read",
+            "members.read",
+            "tasks.create",
+            "tasks.read",
+            "knowledge.read",
+            "agents.use",
+            "business.read",
+            "business.write",
+        ],
     ),
     "read_only_viewer": (
         Scope.ORGANIZATION,
         "Read-only Viewer",
-        ["org.read", "members.read", "tasks.read", "knowledge.read"],
+        ["org.read", "members.read", "tasks.read", "knowledge.read", "business.read"],
     ),
 }
 

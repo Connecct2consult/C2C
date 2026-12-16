@@ -7,6 +7,7 @@ from c2c_api.core.config import get_settings
 from c2c_api.core.errors import register_error_handlers
 from c2c_api.core.headers import SecurityHeadersMiddleware
 from c2c_api.core.logging import RequestIdMiddleware, configure_logging
+from c2c_api.modules.business.router import router as business_router
 from c2c_api.modules.health.router import router as health_router
 from c2c_api.modules.identity.mfa import router as mfa_router
 from c2c_api.modules.identity.router import router as identity_router
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(identity_router)
     app.include_router(mfa_router)
     app.include_router(tenancy_router)
+    app.include_router(business_router)
     app.include_router(platform_router)
     app.include_router(website_public_router)
     app.include_router(website_platform_router)
