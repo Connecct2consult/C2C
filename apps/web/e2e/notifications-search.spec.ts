@@ -6,6 +6,7 @@ const SHOTS = process.env.E2E_SCREENSHOT_DIR; // set locally to keep screenshots
 test("members are notified about requests, manage their notifications, and search only their own records", async ({
   page,
 }) => {
+  test.setTimeout(120_000); // three sign-ups, two log-ins and an invitation: longer than most tests
   const field = (label: string | RegExp) => page.getByLabel(label).filter({ visible: true });
   const tag = Date.now().toString(36);
   const owner = newPerson("notify-owner");
@@ -36,6 +37,7 @@ test("members are notified about requests, manage their notifications, and searc
   await page.getByRole("button", { name: "Accept invitation" }).click();
   await expect(page.getByRole("heading", { level: 1, name: orgName })).toBeVisible();
   await menu.getByRole("link", { name: "Service requests" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Service requests" })).toBeVisible();
   await page.getByRole("link", { name: "New service request" }).click();
   await field("Title").fill(title);
   await page.getByRole("button", { name: "Create" }).click();
