@@ -72,7 +72,7 @@
 | E3-3 | Contact and booking forms → `service_requests` + staff notification | P0 | — | Partly done 2026-12-13: forms save to `c2c.website_enquiries` (D-29) and staff see them at `/app/platform/enquiries`; email notification waits for an email provider |
 | E3-4 | Privacy Policy, Terms (legal review required) | P0 | Legal | Drafts done 2026-12-13, marked for legal review |
 | E3-5 | SEO metadata, sitemap, robots, OG images | P1 | — | Done 2026-12-13 (search engines blocked until `NEXT_PUBLIC_SITE_INDEXABLE=true` at launch) |
-| E3-6 | Responsive + accessibility pass (Lighthouse ≥ 90) | P1 | — | Partly done 2026-12-13: every page checked at phone (375 px), tablet (768 px) and desktop, light and dark, with breadcrumbs on every inner page, keyboard and labels; Lighthouse score not yet measured |
+| E3-6 | Responsive + accessibility pass (Lighthouse ≥ 90) | P1 | — | Done 2026-12-15: every page checked at phone (375 px), tablet (768 px) and desktop, light and dark, with breadcrumbs on every inner page, keyboard and labels; Lighthouse (mobile) Accessibility 100, Best Practices 100, SEO 66 only because indexing is blocked until launch; LCP 1.1 s, CLS 0 on throttled 4G |
 | E3-7 | Calendar booking integration (e.g. calendar provider link) | P2 | Calendar | Pending |
 
 ## E4 — Orchestration engine (M4, Phase 4)
