@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 import { useFormStatus } from "react-dom";
 
 export type FormState = { error?: string; message?: string; fieldErrors?: Record<string, string> } | undefined;
@@ -35,7 +36,9 @@ export function Field({
   error,
   ...rest
 }: { label: string; name: string; type?: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  const id = `f-${name}`;
+  // Unique per form: Next.js keeps the previous page mounted (hidden), and a repeated id would tie
+  // this label to another page's input.
+  const id = `f${useId()}-${name}`;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium">

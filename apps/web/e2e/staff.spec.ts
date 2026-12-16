@@ -13,7 +13,7 @@ test("C2C staff see client organisations (metadata only) and their own activity 
   const orgName = `Hidden Books ${Date.now().toString(36)}`;
   await page.goto("/register");
   await register(page, client);
-  await page.getByLabel("Organization name").fill(orgName);
+  await page.getByLabel("Organization name").filter({ visible: true }).fill(orgName);
   await page.getByRole("button", { name: "Create organization" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
   const clientMembersUrl = page.url();

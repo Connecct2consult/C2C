@@ -48,7 +48,14 @@ describe("appBreadcrumbs", () => {
 describe("navigation", () => {
   it("shows members to roles that can read members", () => {
     const items = visibleNav(orgNav("o1"), uiPermissions("read_only_viewer"));
-    expect(items.map((i) => i.label)).toEqual(["navOverview", "navMembers"]);
+    expect(items.map((i) => i.label)).toEqual([
+      "navOverview",
+      "navClients",
+      "navProjects",
+      "navRequests",
+      "navDeliverables",
+      "navMembers",
+    ]);
   });
   it("shows settings to owners and admins only", () => {
     for (const r of ["org_owner", "org_admin"])

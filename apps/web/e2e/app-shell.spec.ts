@@ -12,7 +12,7 @@ test("app menu: highlights the current page, shows the trail, and works as a sli
 
   await page.goto("/register");
   await register(page, owner);
-  await page.getByLabel("Organization name").fill(orgName);
+  await page.getByLabel("Organization name").filter({ visible: true }).fill(orgName);
   await page.getByRole("button", { name: "Create organization" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
 

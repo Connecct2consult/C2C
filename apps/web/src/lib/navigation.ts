@@ -5,6 +5,12 @@ export type NavLabel =
   | "navHome"
   | "navOverview"
   | "navMembers"
+  | "navClients"
+  | "navProjects"
+  | "navRequests"
+  | "navDeliverables"
+  | "navNew"
+  | "navDetails"
   | "navSettings"
   | "navSecurity"
   | "navStaffHome"
@@ -24,6 +30,10 @@ export type NavItem = {
 export function orgNav(orgId: string): NavItem[] {
   return [
     { label: "navOverview", href: "/app", icon: "layers" },
+    { label: "navClients", href: `/app/orgs/${orgId}/clients`, icon: "handshake", requires: "business.read" },
+    { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read" },
+    { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
+    { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read" },
     { label: "navSettings", href: `/app/orgs/${orgId}/settings`, icon: "key", requires: "org.update" },
   ];
@@ -58,14 +68,21 @@ const STAFF_PAGES: Record<string, NavLabel> = {
   enquiries: "navStaffEnquiries",
   audit: "navStaffAudit",
 };
-const ORG_PAGES: Record<string, NavLabel> = { members: "navMembers", settings: "navSettings" };
+const ORG_PAGES: Record<string, NavLabel> = {
+  members: "navMembers",
+  settings: "navSettings",
+  clients: "navClients",
+  projects: "navProjects",
+  requests: "navRequests",
+  deliverables: "navDeliverables",
+};
 
 /** Trail for an /app address. The last step has no link (it is the page you are on).
  *  `orgNames` maps organisation ids the person belongs to onto their names. */
 export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<string, string>>): Crumb[] {
   const parts = pathname.replace(/\/+$/, "").split("/").filter(Boolean); // ["app", ...]
   const trail: Crumb[] = [{ label: "navHome", href: "/app" }];
-  const [, section, id, page] = parts;
+  const [, section, id, page, sub] = parts;
 
   if (section === "security") trail.push({ label: "navSecurity" });
   else if (section === "platform") {
@@ -73,7 +90,11 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
     if (id && STAFF_PAGES[id]) trail.push({ label: STAFF_PAGES[id] });
   } else if (section === "orgs" && id && page && ORG_PAGES[page]) {
     if (orgNames[id]) trail.push({ text: orgNames[id] });
-    trail.push({ label: ORG_PAGES[page] });
+    if (sub) {
+      // A record inside a list: the list links back, then "New" or "Details".
+      trail.push({ label: ORG_PAGES[page], href: `/app/orgs/${id}/${page}` });
+      trail.push({ label: sub === "new" ? "navNew" : "navDetails" });
+    } else trail.push({ label: ORG_PAGES[page] });
   }
 
   const last = trail[trail.length - 1];
@@ -82,13 +103,22 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
 }
 
 /** Read permissions by role, for showing/hiding UI only (mirrors the backend seed). */
+const BUSINESS_ALL = ["business.read", "business.write", "business.delete"];
 const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
-  org_owner: ["members.read", "members.invite", "members.manage_roles", "members.remove", "org.update", "org.delete"],
-  org_admin: ["members.read", "members.invite", "members.manage_roles", "members.remove", "org.update"],
-  finance_manager: ["members.read"],
-  department_manager: ["members.read"],
-  standard_employee: ["members.read"],
-  read_only_viewer: ["members.read"],
+  org_owner: [
+    "members.read",
+    "members.invite",
+    "members.manage_roles",
+    "members.remove",
+    "org.update",
+    "org.delete",
+    ...BUSINESS_ALL,
+  ],
+  org_admin: ["members.read", "members.invite", "members.manage_roles", "members.remove", "org.update", ...BUSINESS_ALL],
+  finance_manager: ["members.read", "business.read", "business.write"],
+  department_manager: ["members.read", ...BUSINESS_ALL],
+  standard_employee: ["members.read", "business.read", "business.write"],
+  read_only_viewer: ["members.read", "business.read"],
 };
 
 export function uiPermissions(role: string): ReadonlySet<string> {

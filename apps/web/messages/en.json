@@ -74,7 +74,13 @@
     "closeMenu": "Close menu",
     "breadcrumb": "Breadcrumb",
     "skip": "Skip to content",
-    "toggleTheme": "Switch between light and dark mode"
+    "toggleTheme": "Switch between light and dark mode",
+    "navClients": "Clients",
+    "navProjects": "Projects",
+    "navRequests": "Service requests",
+    "navDeliverables": "Deliverables",
+    "navNew": "New",
+    "navDetails": "Details"
   },
   "members": {
     "title": "Members",
@@ -2250,6 +2256,120 @@
       "label": "Breadcrumb",
       "home": "Home",
       "services": "Services"
+    }
+  },
+  "business": {
+    "kinds": {
+      "clients": {
+        "title": "Clients",
+        "intro": "People and companies you work with.",
+        "new": "New client",
+        "empty": "No clients yet.",
+        "deleteConfirm": "Yes, delete this client. Its projects are kept, without a client."
+      },
+      "projects": {
+        "title": "Projects",
+        "intro": "Work you are delivering, with its status and dates.",
+        "new": "New project",
+        "empty": "No projects yet.",
+        "deleteConfirm": "Yes, delete this project. Its service requests are kept, without a project."
+      },
+      "requests": {
+        "title": "Service requests",
+        "intro": "Help you have asked C2C for, and where each request stands.",
+        "new": "New service request",
+        "empty": "No service requests yet.",
+        "deleteConfirm": "Yes, delete this service request."
+      },
+      "deliverables": {
+        "title": "Deliverables",
+        "intro": "What each project hands over, and when.",
+        "new": "New deliverable",
+        "empty": "No deliverables yet.",
+        "deleteConfirm": "Yes, delete this deliverable."
+      }
+    },
+    "fields": {
+      "name": "Name",
+      "title": "Title",
+      "email": "Email",
+      "phone": "Phone",
+      "status": "Status",
+      "notes": "Notes",
+      "client_id": "Client",
+      "project_id": "Project",
+      "start_date": "Start date",
+      "due_date": "Due date",
+      "description": "Description",
+      "category": "Category",
+      "priority": "Priority",
+      "created_at": "Added",
+      "updated_at": "Last changed"
+    },
+    "options": {
+      "status": {
+        "lead": "Lead",
+        "active": "Active",
+        "inactive": "Inactive",
+        "planned": "Planned",
+        "on_hold": "On hold",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "submitted": "Submitted",
+        "in_review": "In review",
+        "in_progress": "In progress",
+        "closed": "Closed",
+        "not_started": "Not started",
+        "delivered": "Delivered",
+        "accepted": "Accepted"
+      },
+      "category": {
+        "advisory": "Advisory",
+        "ai": "C2C AI",
+        "solutions": "Business solutions",
+        "other": "Other"
+      },
+      "priority": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High",
+        "urgent": "Urgent"
+      }
+    },
+    "errors": {
+      "required": "Please fill this in.",
+      "tooShort": "Use at least 2 characters.",
+      "tooLong": "This is too long.",
+      "email": "Enter an email address like name@company.com.",
+      "date": "Enter a date.",
+      "dueBeforeStart": "The due date cannot be before the start date.",
+      "fix": "Please check the highlighted fields."
+    },
+    "ui": {
+      "search": "Search",
+      "searchPlaceholder": "Search by name or title",
+      "all": "All",
+      "apply": "Apply",
+      "clear": "Clear",
+      "none": "—",
+      "noLink": "None",
+      "results": "{count, plural, =0 {No records} one {# record} other {# records}}",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "filters": "Filters",
+      "create": "Create",
+      "saveChanges": "Save changes",
+      "saved": "Saved.",
+      "readOnly": "You can view these records but not change them.",
+      "deleteTitle": "Delete",
+      "deleteHint": "This cannot be undone.",
+      "deleteButton": "Delete",
+      "editTitle": "Edit",
+      "detailsTitle": "Details",
+      "back": "Back to the list",
+      "loading": "Loading records…",
+      "table": "{kind} list"
     }
   }
 }

@@ -29,15 +29,15 @@ test("owner creates an organisation, invites a new person, who signs up and join
   await page.goto("/register");
   await register(page, owner);
   await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
-  await page.getByLabel("Organization name").fill(orgName);
+  await page.getByLabel("Organization name").filter({ visible: true }).fill(orgName);
   await page.getByRole("button", { name: "Create organization" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
 
   // Invites someone who has no account yet, as Finance Manager.
-  await page.getByLabel("Email").fill(invitee.email);
-  await page.getByLabel("Role").last().selectOption("finance_manager");
+  await page.getByLabel("Email").filter({ visible: true }).fill(invitee.email);
+  await page.getByLabel("Role").filter({ visible: true }).last().selectOption("finance_manager");
   await page.getByRole("button", { name: "Create invitation" }).click();
-  const link = await page.getByLabel("Invitation link").inputValue();
+  const link = await page.getByLabel("Invitation link").filter({ visible: true }).inputValue();
   expect(link).toMatch(/\/invite\/[\w-]{40,}$/);
   await logOut(page);
 
@@ -79,13 +79,13 @@ test("owner renames and deletes an organisation", async ({ page }) => {
   const owner = newPerson("lifecycle");
   await page.goto("/register");
   await register(page, owner);
-  await page.getByLabel("Organization name").fill("Lifecycle Co");
+  await page.getByLabel("Organization name").filter({ visible: true }).fill("Lifecycle Co");
   await page.getByRole("button", { name: "Create organization" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Organization settings" })).toBeVisible();
-  await page.getByLabel("Organization name").fill("Lifecycle Renamed Co");
+  await page.getByLabel("Organization name").filter({ visible: true }).fill("Lifecycle Renamed Co");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Organization renamed")).toBeVisible();
 
@@ -96,7 +96,7 @@ test("owner renames and deletes an organisation", async ({ page }) => {
   await enableMfa(page);
   await page.goto(settingsUrl);
 
-  const confirm = page.getByLabel("Type Lifecycle Renamed Co to confirm");
+  const confirm = page.getByLabel("Type Lifecycle Renamed Co to confirm").filter({ visible: true });
   await confirm.fill("not the name");
   await page.getByRole("button", { name: "Delete organization" }).click();
   await expect(page.getByText("does not match")).toBeVisible();

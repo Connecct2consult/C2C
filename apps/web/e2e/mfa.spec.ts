@@ -43,15 +43,15 @@ test("two-factor sign-in: switch on, required at every login, refused without th
 
   // A wrong code is refused; the right one opens the page they asked for.
   const right = totp(secret);
-  await page.getByLabel("6-digit code").fill(right === "000000" ? "111111" : "000000");
+  await page.getByLabel("6-digit code").filter({ visible: true }).fill(right === "000000" ? "111111" : "000000");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText(/That code did not work/)).toBeVisible();
-  await page.getByLabel("6-digit code").fill(await freshCode(secret));
+  await page.getByLabel("6-digit code").filter({ visible: true }).fill(await freshCode(secret));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/app\/security$/);
 
   // Switching it off needs a current code.
-  await page.getByLabel("6-digit code").fill(await freshCode(secret));
+  await page.getByLabel("6-digit code").filter({ visible: true }).fill(await freshCode(secret));
   await page.getByRole("button", { name: "Turn off" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Two-factor sign-in is off." })).toBeVisible();
   await logOut(page);
@@ -83,10 +83,10 @@ test("lost phone: a saved recovery code switches two-factor off once, and only o
   await logIn(page, p);
   await expect(page).toHaveURL(/\/login\/mfa/);
   await page.getByText("Lost your phone? Use a recovery code").click();
-  await page.getByLabel("Recovery code").fill("AAAA-BBBB-CCCC-DDDD");
+  await page.getByLabel("Recovery code").filter({ visible: true }).fill("AAAA-BBBB-CCCC-DDDD");
   await page.getByRole("button", { name: "Use recovery code" }).click();
   await expect(page.getByText("That recovery code is not valid or was already used.")).toBeVisible();
-  await page.getByLabel("Recovery code").fill(codes[2].toLowerCase());
+  await page.getByLabel("Recovery code").filter({ visible: true }).fill(codes[2].toLowerCase());
   await page.getByRole("button", { name: "Use recovery code" }).click();
   await expect(page).toHaveURL(/\/app\/security\?recovered=1$/);
   await expect(page.getByText(/You used a recovery code/)).toBeVisible();
@@ -103,7 +103,7 @@ test("organisation owners are reminded to switch on two-factor sign-in", async (
   await page.goto("/register");
   await register(page, p);
   await expect(page.getByText(/Protect your account with two-factor sign-in/)).toHaveCount(0); // not an owner yet
-  await page.getByLabel("Organization name").fill("Reminder Co");
+  await page.getByLabel("Organization name").filter({ visible: true }).fill("Reminder Co");
   await page.getByRole("button", { name: "Create organization" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
   await page.goto("/app");
