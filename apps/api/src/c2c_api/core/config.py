@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     rate_limit_prefix: str = "c2c:rl"
 
     invitation_ttl_hours: int = 168
+
+    # Cal booking webhook (E3-7): the signing secret set on the Cal webhook. Unset = endpoint off.
+    cal_webhook_secret: SecretStr | None = None
     web_base_url: str = "http://localhost:3000"
 
     @property
