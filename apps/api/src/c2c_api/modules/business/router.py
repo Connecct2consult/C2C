@@ -16,7 +16,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import InstrumentedAttribute
 
-from c2c_api.core import audit
+from c2c_api.core import audit, notify
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import AppError, Conflict, NotFound
 from c2c_api.db.models import Client, Deliverable, Project, ServiceRequest
@@ -290,10 +290,13 @@ def _check_dates(start: date | None, due: date | None) -> None:
         raise AppError("The due date cannot be before the start date", code="invalid_dates")
 
 
-async def _save(ctx: OrgContext, row: Row, action: str, kind: str) -> None:
+async def _save(ctx: OrgContext, row: Row, action: str, kind: str, *, notice: dict[str, Any] | None = None) -> None:
+    """`notice`: an in-app notification to send with the change (notify.org keyword arguments)."""
     await ctx.session.flush()
     await ctx.session.refresh(row)
     await audit.record(ctx.actor, f"business.{kind}.{action}", org_id=ctx.org_id, target_type=kind, target_id=row.id)
+    if notice:
+        await notify.org(ctx.session, ctx.org_id, entity_id=row.id, permission="business.read", **notice)
     await ctx.session.commit()
 
 
@@ -472,7 +475,7 @@ async def create_service_request(body: RequestIn, ctx: OrgContext = WRITE) -> Re
     row = ServiceRequest(org_id=ctx.org_id, created_by=ctx.actor.user.id, **body.model_dump())
     ctx.session.add(row)
     name = await _project_name(ctx, row.project_id)
-    await _save(ctx, row, "created", "service_request")
+    await _save(ctx, row, "created", "service_request", notice={"kind": "request.created", "subject": row.title})
     return _request_out(row, name)
 
 
@@ -488,10 +491,14 @@ async def update_service_request(request_id: uuid.UUID, body: RequestPatch, ctx:
     data = _patch_fields(body, {"title", "category", "priority", "status"})
     if "project_id" in data:
         await _check_link(ctx, Project, data["project_id"], "project_id", "Project")
+    old_status = row.status
     for k, v in data.items():
         setattr(row, k, v)
     name = await _project_name(ctx, row.project_id)
-    await _save(ctx, row, "updated", "service_request")
+    notice = None
+    if row.status != old_status and row.created_by is not None:  # tell the person who submitted it
+        notice = {"kind": "request.status", "subject": row.title, "detail": row.status, "only_user": row.created_by}
+    await _save(ctx, row, "updated", "service_request", notice=notice)
     return _request_out(row, name)
 
 
@@ -533,7 +540,8 @@ async def create_deliverable(body: DeliverableIn, ctx: OrgContext = WRITE) -> De
     row = Deliverable(org_id=ctx.org_id, created_by=ctx.actor.user.id, **body.model_dump())
     ctx.session.add(row)
     name = await _project_name(ctx, row.project_id)
-    await _save(ctx, row, "created", "deliverable")
+    delivered = {"kind": "deliverable.delivered", "subject": row.title} if row.status == "delivered" else None
+    await _save(ctx, row, "created", "deliverable", notice=delivered)
     return _deliverable_out(row, name)
 
 
@@ -551,10 +559,13 @@ async def update_deliverable(
     data = _patch_fields(body, {"title", "project_id", "status"})
     if "project_id" in data:
         await _check_link(ctx, Project, data["project_id"], "project_id", "Project")
+    old_status = row.status
     for k, v in data.items():
         setattr(row, k, v)
     name = await _project_name(ctx, row.project_id)
-    await _save(ctx, row, "updated", "deliverable")
+    newly_delivered = row.status == "delivered" and old_status != "delivered"
+    notice = {"kind": "deliverable.delivered", "subject": row.title} if newly_delivered else None
+    await _save(ctx, row, "updated", "deliverable", notice=notice)
     return _deliverable_out(row, name)
 
 

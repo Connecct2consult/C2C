@@ -20,7 +20,9 @@ export type NavLabel =
   | "navStaffSales"
   | "navStaffSupport"
   | "navStaffAdmin"
-  | "navStaffAudit";
+  | "navStaffAudit"
+  | "navNotifications"
+  | "navSearch";
 
 export type NavItem = {
   label: NavLabel;
@@ -97,6 +99,8 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
   const [, section, id, page, sub] = parts;
 
   if (section === "security") trail.push({ label: "navSecurity" });
+  else if (section === "notifications") trail.push({ label: "navNotifications" });
+  else if (section === "search") trail.push({ label: "navSearch" });
   else if (section === "platform") {
     trail.push({ label: "navStaffHome", href: "/app/platform" });
     if (id && STAFF_PAGES[id] && page) {

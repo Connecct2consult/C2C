@@ -16,7 +16,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("dashboard"))("title") };
 }
 
-const LATER = ["notifications", "aiEmployees", "tasks", "knowledge", "billing"] as const;
+const LATER = ["aiEmployees", "tasks", "knowledge", "billing"] as const;
 const box = "rounded-lg border border-border bg-surface p-5";
 
 async function Dashboard({ params }: Pick<Props, "params">) {

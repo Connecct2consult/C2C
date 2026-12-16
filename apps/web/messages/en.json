@@ -85,7 +85,12 @@
     "navStaffSales": "Sales pipeline",
     "navSupport": "Support access",
     "navStaffSupport": "Support access",
-    "navStaffAdmin": "Administration"
+    "navStaffAdmin": "Administration",
+    "navNotifications": "Notifications",
+    "navSearch": "Search",
+    "searchLabel": "Search records",
+    "searchPlaceholder": "Search…",
+    "bell": "{count, plural, =0 {Notifications, none unread} one {Notifications, # unread} other {Notifications, # unread}}"
   },
   "members": {
     "title": "Members",
@@ -2515,10 +2520,6 @@
     "laterTitle": "Coming in later phases",
     "laterIntro": "These parts of your workspace are still being built. They will show your real data when they arrive; no sample numbers are shown meanwhile.",
     "later": {
-      "notifications": {
-        "name": "Notifications",
-        "when": "Later in Phase 3"
-      },
       "aiEmployees": {
         "name": "AI employees",
         "when": "Phase 5"
@@ -2822,5 +2823,79 @@
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {pages}"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "What happened in your organisations, newest first. Only you see your notifications.",
+    "loading": "Loading…",
+    "unreadCount": "{count, plural, =0 {Nothing unread} one {# unread} other {# unread}}",
+    "all": "All",
+    "unread": "Unread",
+    "filter": "Show",
+    "markAll": "Mark all as read",
+    "open": "Open",
+    "unreadMark": "Unread",
+    "empty": "No notifications yet.",
+    "emptyUnread": "Nothing unread.",
+    "pages": "Pages",
+    "previous": "Newer",
+    "next": "Older",
+    "pageOf": "Page {page} of {pages}",
+    "kind": {
+      "request_created": "New service request: {subject}",
+      "request_status": "Your request “{subject}” is now {status}",
+      "deliverable_delivered": "Delivered: {subject}",
+      "member_role": "Your role is now {role}",
+      "support_granted": "C2C support access was given: {subject}",
+      "support_ended": "C2C support access was ended",
+      "support_viewed": "C2C support looked at your {kind}",
+      "staff_enquiry": "New website enquiry or booking",
+      "staff_lead_assigned": "A sales lead was given to you"
+    },
+    "kindName": {
+      "request_created": "New service requests",
+      "request_status": "Status changes to requests I submitted",
+      "deliverable_delivered": "Deliverables marked delivered",
+      "member_role": "Changes to my role",
+      "support_granted": "C2C support access given (owners and admins)",
+      "support_ended": "C2C support access ended (owners and admins)",
+      "support_viewed": "C2C support starting to look (owners and admins)",
+      "staff_enquiry": "New website enquiries and bookings (C2C staff)",
+      "staff_lead_assigned": "Sales leads given to me (C2C staff)"
+    },
+    "prefsTitle": "What to notify me about",
+    "prefsIntro": "These are shown here in the app. Email notifications will come once an email service is set up.",
+    "prefsSave": "Save settings",
+    "prefsSaved": "Settings saved.",
+    "staffArea": "C2C staff",
+    "supportKinds": {
+      "clients": "clients",
+      "projects": "projects",
+      "service-requests": "requests",
+      "deliverables": "deliverables"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "intro": "Searches everything you can open: your organisations’ clients, projects, requests and deliverables{staff, select, yes {, and for C2C staff also organisation names, sales leads and website enquiries} other {}}.",
+    "label": "Search for",
+    "hint": "At least 2 characters. Matches names, titles and client emails.",
+    "submit": "Search",
+    "loading": "Searching…",
+    "tooShort": "Type at least 2 characters.",
+    "none": "Nothing found for “{q}”.",
+    "results": "Results for “{q}”",
+    "groups": {
+      "clients": "Clients",
+      "projects": "Projects",
+      "service_requests": "Service requests",
+      "deliverables": "Deliverables",
+      "orgs": "Client organisations",
+      "leads": "Sales leads",
+      "enquiries": "Website enquiries"
+    },
+    "more": "See all matching {group}",
+    "staffTitle": "C2C staff",
+    "staffMfa": "Sign in with two-factor to also search sales leads and website enquiries."
   }
 }

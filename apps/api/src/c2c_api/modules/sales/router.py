@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import DBAPIError
 
-from c2c_api.core import audit
+from c2c_api.core import audit, notify
 from c2c_api.core.deps import Actor, get_actor, require_mfa
 from c2c_api.core.errors import AppError, Conflict, Forbidden, NotFound
 from c2c_api.db.models import SalesActivity, SalesLead
@@ -242,6 +242,18 @@ def _check(row: SalesLead, staff: dict[uuid.UUID, StaffOut]) -> None:
         row.lost_reason = None
 
 
+async def _tell_owner(actor: Actor, row: SalesLead) -> None:
+    """A lead given to someone else: tell them (no names in the notification, only a link)."""
+    if row.owner_id is not None and row.owner_id != actor.user.id:
+        await notify.staff(
+            actor.session,
+            "staff.lead_assigned",
+            permission="platform.sales.read",
+            entity_id=row.id,
+            only_user=row.owner_id,
+        )
+
+
 async def _commit_audit(actor: Actor, action: str, lead_id: uuid.UUID) -> None:
     await audit.record(actor, f"platform.sales.{action}", target_type="sales_lead", target_id=lead_id)
     await actor.session.commit()
@@ -309,6 +321,7 @@ async def create_lead(body: LeadIn, actor: Actor = WRITE) -> LeadOut:
     await actor.session.flush()
     await actor.session.refresh(row)
     out = _lead_out(row, staff)
+    await _tell_owner(actor, row)
     await _commit_audit(actor, "lead_created", row.id)
     return out
 
@@ -343,6 +356,7 @@ async def update_lead(lead_id: uuid.UUID, body: LeadPatch, actor: Actor = WRITE)
     for field in {"name", "source", "interest", "stage"} & data.keys():
         if data[field] is None:
             raise AppError(f"{field} cannot be empty", code="validation_error")
+    old_owner = row.owner_id
     for k, v in data.items():
         setattr(row, k, v)
     staff = await _staff(actor)
@@ -350,6 +364,8 @@ async def update_lead(lead_id: uuid.UUID, body: LeadPatch, actor: Actor = WRITE)
     await actor.session.flush()
     await actor.session.refresh(row)
     out = _lead_out(row, staff)
+    if row.owner_id != old_owner:
+        await _tell_owner(actor, row)
     await _commit_audit(actor, "lead_updated", row.id)
     return out
 

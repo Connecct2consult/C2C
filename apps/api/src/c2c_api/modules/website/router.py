@@ -20,7 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from c2c_api.core import audit, ratelimit
+from c2c_api.core import audit, notify, ratelimit
 from c2c_api.core.config import get_settings
 from c2c_api.core.deps import Actor, get_actor, get_session, require_mfa
 from c2c_api.core.errors import AppError, Forbidden, NotFound, RateLimited, Unauthorized
@@ -81,6 +81,8 @@ async def _store(session: AsyncSession, body: EnquiryIn) -> UUID:
         if "enquiry_rate_limited" in str(exc.orig):
             raise RateLimited(retry_after=3600) from exc
         raise
+    # Staff who read enquiries get an in-app notice with a link (no names or contact details).
+    await notify.staff(session, "staff.enquiry", permission="platform.enquiries.read", entity_id=new_id)
     await session.commit()
     return new_id
 

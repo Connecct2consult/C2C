@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import aliased
 
-from c2c_api.core import audit
+from c2c_api.core import audit, notify
 from c2c_api.core.db import set_org_context
 from c2c_api.core.deps import Actor, OrgContext, get_actor, require, require_mfa
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
@@ -175,6 +175,14 @@ async def open_support_access(body: GrantIn, ctx: OrgContext = MANAGE) -> GrantO
         target_id=grant.id,
         metadata={"hours": body.hours},
     )
+    await notify.org(
+        ctx.session,
+        ctx.org_id,
+        "support.granted",
+        permission="support.manage",
+        entity_id=grant.id,
+        subject=grant.reason,
+    )
     out = (await _grants(ctx, now, grant.id))[0]
     await ctx.session.commit()
     return out
@@ -196,6 +204,9 @@ async def end_support_access(grant_id: uuid.UUID, ctx: OrgContext = MANAGE) -> G
     grant.revoked_by = ctx.actor.user.id
     await ctx.session.flush()
     await audit.record(ctx.actor, "support.ended", org_id=ctx.org_id, target_type="support_grant", target_id=grant.id)
+    await notify.org(
+        ctx.session, ctx.org_id, "support.ended", permission="support.manage", entity_id=grant.id, subject=grant.reason
+    )
     out = (await _grants(ctx, now, grant.id))[0]
     await ctx.session.commit()
     return out
@@ -299,6 +310,10 @@ async def view_org_records(
         target_type="organization",
         target_id=org_id,
         metadata={"kind": kind, "grant_id": str(grant.grant_id)},
+    )
+    # The client's owners and admins hear when support starts looking (once per grant).
+    await notify.org(
+        session, org_id, "support.viewed", permission="support.manage", entity_id=grant.grant_id, detail=kind
     )
     await session.commit()
     return view

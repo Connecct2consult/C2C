@@ -83,6 +83,10 @@ describe("navigation", () => {
     for (const r of ["finance_manager", "department_manager", "standard_employee", "read_only_viewer"])
       expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.label)).not.toContain("navSupport");
   });
+  it("names the notifications and search pages in the trail", () => {
+    expect(appBreadcrumbs("/app/notifications", {})).toEqual([{ label: "navHome", href: "/app" }, { label: "navNotifications" }]);
+    expect(appBreadcrumbs("/app/search", {})).toEqual([{ label: "navHome", href: "/app" }, { label: "navSearch" }]);
+  });
   it("hides permissioned items for unknown roles", () => {
     expect(visibleNav(orgNav("o1"), uiPermissions("nope")).map((i) => i.label)).toEqual(["navOverview"]);
   });

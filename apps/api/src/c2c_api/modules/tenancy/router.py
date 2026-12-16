@@ -12,7 +12,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from c2c_api.core import audit
+from c2c_api.core import audit, notify
 from c2c_api.core.config import get_settings
 from c2c_api.core.db import set_org_context
 from c2c_api.core.deps import Actor, OrgContext, get_actor, load_permissions, require, require_mfa
@@ -246,6 +246,10 @@ async def change_member_role(
         target_id=member.id,
         metadata={"from": current_role, "to": new_role.key},
     )
+    if new_role.key != current_role:
+        await notify.org(
+            ctx.session, ctx.org_id, "member.role", permission="org.read", detail=new_role.key, only_user=member.user_id
+        )
     user = (await ctx.session.execute(select(User).where(User.id == member.user_id))).scalar_one()
     await ctx.session.commit()
     return MemberOut(

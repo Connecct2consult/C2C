@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AppBreadcrumbs, AppFrame, NavGroups, type ShellNavGroup } from "@/components/app/app-shell";
+import { HeaderSearch, NotificationBell } from "@/components/app/header-tools";
 import { LoadingText } from "@/components/loading";
 import { ThemeIconButton, ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
@@ -30,6 +31,8 @@ const NAV_LABELS: NavLabel[] = [
   "navStaffAdmin",
   "navSupport",
   "navStaffAudit",
+  "navNotifications",
+  "navSearch",
 ];
 
 async function Sidebar() {
@@ -120,7 +123,11 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             <div className="lg:hidden">
               <Wordmark href="/app" />
             </div>
-            <div className="ms-auto">
+            <div className="ms-auto flex items-center gap-2">
+              <HeaderSearch />
+              <Suspense fallback={null}>
+                <NotificationBell />
+              </Suspense>
               <div className="sm:hidden">
                 <ThemeIconButton label={t("toggleTheme")} />
               </div>
