@@ -140,7 +140,7 @@
 
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
-| E9-1 | Client: overview, AI workforce, tasks, approvals, knowledge, finance & analytics framework, billing, settings, support | P0 | — | Pending |
+| E9-1 | Client: overview, AI workforce, tasks, approvals, knowledge, finance & analytics framework, billing, settings, support | P0 | — | Partly done 2026-12-16: company overview (welcome, role, team size, live counts of active clients / open projects / open requests / deliverables in progress, work overdue or due in 14 days, latest open requests, getting-started prompt; later-phase areas labelled with their phase, no sample numbers). AI workforce, tasks, approvals, knowledge, finance, billing, support pending (Phases 5-8) |
 | E9-2 | Founder: executive overview, financials, customers, sales pipeline, AI workforce monitoring, operations | P0 | — | Pending |
 | E9-3 | Admin: users, orgs, roles, agents, models, prompts, credits, plans, integrations, feature flags, logs, audit, health, jobs | P0 | — | Pending |
 | E9-4 | Metric definitions catalogue (formula + source) for every displayed metric | P0 | — | Pending |

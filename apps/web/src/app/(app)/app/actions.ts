@@ -33,7 +33,7 @@ export async function createOrg(_prev: FormState, formData: FormData): Promise<F
     return { error: await apiMessage(e) };
   }
   revalidatePath("/app");
-  redirect(`/app/orgs/${orgId}/members`);
+  redirect(`/app/orgs/${orgId}`);
 }
 
 export async function renameOrg(orgId: string, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -99,5 +99,5 @@ export async function acceptInvitation(token: string): Promise<FormState> {
   } catch (e) {
     return { error: await apiMessage(e) };
   }
-  redirect(`/app/orgs/${orgId}/members`);
+  redirect(`/app/orgs/${orgId}`);
 }

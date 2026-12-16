@@ -91,7 +91,7 @@ describe("business navigation", () => {
   it("trail inside a list: list link, then New or Details", () => {
     expect(appBreadcrumbs("/app/orgs/o1/projects/new", { o1: "Acme" })).toEqual([
       { label: "navHome", href: "/app" },
-      { text: "Acme" },
+      { text: "Acme", href: "/app/orgs/o1" },
       { label: "navProjects", href: "/app/orgs/o1/projects" },
       { label: "navNew" },
     ]);

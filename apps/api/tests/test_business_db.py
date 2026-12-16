@@ -2,6 +2,7 @@
 CRUD, search and filters, role permissions, links, and isolation between organisations."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -191,6 +192,53 @@ async def test_links_dates_deletion_rules_and_summary(client) -> None:  # type: 
     assert (await client.delete(f"{v1}/projects/{pr['id']}", headers=owner.headers)).status_code == 204
     kept = (await client.get(f"{v1}/service-requests/{sr['id']}", headers=owner.headers)).json()
     assert kept["project_id"] is None and kept["project_name"] is None
+
+
+async def test_dashboard_shows_only_real_open_work(client) -> None:  # type: ignore[no-untyped-def]
+    owner, viewer, stranger = TestUser("dash-own"), TestUser("dash-view"), TestUser("dash-other")
+    org = await _org(client, owner)
+    other = await _org(client, stranger, "Other Co")
+    await _join(client, owner, org, viewer, "read_only_viewer")
+    v1 = f"/v1/orgs/{org}"
+    today = datetime.now(UTC).date()
+
+    def day(n: int) -> str:
+        return (today + timedelta(days=n)).isoformat()
+
+    async def post(path: str, body: dict) -> dict:  # type: ignore[type-arg]
+        r = await client.post(f"{v1}/{path}", json=body, headers=owner.headers)
+        assert r.status_code == 201, r.text
+        return r.json()  # type: ignore[no-any-return]
+
+    empty = (await client.get(f"{v1}/business/dashboard", headers=owner.headers)).json()
+    assert empty["due"] == [] and empty["open_requests"] == [] and empty["summary"]["clients"] == {}
+    assert empty["today"] == today.isoformat() and empty["due_window_days"] == 14
+
+    cl = await post("clients", {"name": "Northwind"})
+    late = await post(
+        "projects", {"name": "Late project", "client_id": cl["id"], "status": "active", "due_date": day(-3)}
+    )
+    await post("projects", {"name": "Far project", "due_date": day(40)})  # outside the window
+    await post("projects", {"name": "Done project", "status": "completed", "due_date": day(1)})  # finished
+    await post("projects", {"name": "Undated project"})
+    soon = await post("deliverables", {"title": "Pack", "project_id": late["id"], "due_date": day(5)})
+    await post("deliverables", {"title": "Sent", "project_id": late["id"], "status": "delivered", "due_date": day(2)})
+    await post("service-requests", {"title": "Closed one", "status": "closed"})
+    req = await post("service-requests", {"title": "Open one", "project_id": late["id"]})
+    # Another company's due work never appears.
+    r = await client.post(
+        f"/v1/orgs/{other}/projects", json={"name": "Not yours", "due_date": day(1)}, headers=stranger.headers
+    )
+    assert r.status_code == 201
+
+    dash = (await client.get(f"{v1}/business/dashboard", headers=viewer.headers)).json()
+    assert [(i["kind"], i["title"]) for i in dash["due"]] == [("project", "Late project"), ("deliverable", "Pack")]
+    assert dash["due"][0]["client_name"] == "Northwind" and dash["due"][0]["due_date"] == day(-3)
+    assert dash["due"][1]["id"] == soon["id"] and dash["due"][1]["project_name"] == "Late project"
+    assert [r["id"] for r in dash["open_requests"]] == [req["id"]]
+    assert dash["open_requests"][0]["project_name"] == "Late project"
+    assert dash["summary"]["projects"] == {"active": 1, "planned": 2, "completed": 1}
+    assert (await client.get(f"/v1/orgs/{other}/business/dashboard", headers=owner.headers)).status_code == 404
 
 
 async def test_database_hides_records_without_context(client, app_conn) -> None:  # type: ignore[no-untyped-def]

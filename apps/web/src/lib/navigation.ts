@@ -29,7 +29,7 @@ export type NavItem = {
  *  Later phases add Command Center, Tasks, Approvals, Knowledge, Billing, etc. */
 export function orgNav(orgId: string): NavItem[] {
   return [
-    { label: "navOverview", href: "/app", icon: "layers" },
+    { label: "navOverview", href: `/app/orgs/${orgId}`, icon: "layers" },
     { label: "navClients", href: `/app/orgs/${orgId}/clients`, icon: "handshake", requires: "business.read" },
     { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read" },
     { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
@@ -88,8 +88,10 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
   else if (section === "platform") {
     trail.push({ label: "navStaffHome", href: "/app/platform" });
     if (id && STAFF_PAGES[id]) trail.push({ label: STAFF_PAGES[id] });
+  } else if (section === "orgs" && id && !page) {
+    if (orgNames[id]) trail.push({ text: orgNames[id] }); // the company overview
   } else if (section === "orgs" && id && page && ORG_PAGES[page]) {
-    if (orgNames[id]) trail.push({ text: orgNames[id] });
+    if (orgNames[id]) trail.push({ text: orgNames[id], href: `/app/orgs/${id}` });
     if (sub) {
       // A record inside a list: the list links back, then "New" or "Details".
       trail.push({ label: ORG_PAGES[page], href: `/app/orgs/${id}/${page}` });

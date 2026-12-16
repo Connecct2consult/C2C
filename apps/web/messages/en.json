@@ -80,7 +80,8 @@
     "navRequests": "Service requests",
     "navDeliverables": "Deliverables",
     "navNew": "New",
-    "navDetails": "Details"
+    "navDetails": "Details",
+    "openOrg": "Open overview →"
   },
   "members": {
     "title": "Members",
@@ -2371,5 +2372,74 @@
       "loading": "Loading records…",
       "table": "{kind} list"
     }
+  },
+  "dashboard": {
+    "title": "Overview",
+    "yourRole": "Your role: {role}",
+    "team": "{count, plural, one {# member} other {# members}}",
+    "manageTeam": "Team",
+    "datesNote": "Dates use UTC. Today is {date}.",
+    "cards": {
+      "activeClients": {
+        "label": "Active clients",
+        "hint": "Clients with the status Active"
+      },
+      "openProjects": {
+        "label": "Open projects",
+        "hint": "Planned, active or on hold"
+      },
+      "openRequests": {
+        "label": "Open service requests",
+        "hint": "Submitted, in review or in progress"
+      },
+      "openDeliverables": {
+        "label": "Deliverables in progress",
+        "hint": "Not started or in progress"
+      }
+    },
+    "viewList": "View {name}",
+    "dueTitle": "Due soon",
+    "dueIntro": "Unfinished projects and deliverables that are overdue or due in the next {days} days.",
+    "dueEmpty": "Nothing is overdue or due in the next {days} days.",
+    "overdue": "{days, plural, one {# day overdue} other {# days overdue}}",
+    "dueToday": "Due today",
+    "dueIn": "{days, plural, one {Due tomorrow} other {Due in # days}}",
+    "kindProject": "Project",
+    "kindDeliverable": "Deliverable",
+    "forClient": "Client: {name}",
+    "inProject": "Project: {name}",
+    "requestsTitle": "Open service requests",
+    "requestsIntro": "The most recently updated requests that are not yet completed or closed.",
+    "requestsEmpty": "No open service requests.",
+    "allRequests": "All service requests",
+    "startTitle": "Get started",
+    "startText": "Your records are empty. Add your first client, then a project for them.",
+    "startClient": "Add a client",
+    "startProject": "Add a project",
+    "laterTitle": "Coming in later phases",
+    "laterIntro": "These parts of your workspace are still being built. They will show your real data when they arrive; no sample numbers are shown meanwhile.",
+    "later": {
+      "notifications": {
+        "name": "Notifications",
+        "when": "Later in Phase 3"
+      },
+      "aiEmployees": {
+        "name": "AI employees",
+        "when": "Phase 5"
+      },
+      "tasks": {
+        "name": "Tasks and approvals",
+        "when": "Phase 6"
+      },
+      "knowledge": {
+        "name": "Documents and knowledge",
+        "when": "Phase 7"
+      },
+      "billing": {
+        "name": "Subscription, credits and billing",
+        "when": "Phase 8"
+      }
+    },
+    "loading": "Loading overview…"
   }
 }

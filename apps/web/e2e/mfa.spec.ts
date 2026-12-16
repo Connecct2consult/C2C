@@ -105,7 +105,7 @@ test("organisation owners are reminded to switch on two-factor sign-in", async (
   await expect(page.getByText(/Protect your account with two-factor sign-in/)).toHaveCount(0); // not an owner yet
   await page.getByLabel("Organization name").filter({ visible: true }).fill("Reminder Co");
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Reminder Co" })).toBeVisible(); // lands on the company overview
   await page.goto("/app");
   await expect(page.getByText(/Protect your account with two-factor sign-in/)).toBeVisible();
   await enableMfa(page);

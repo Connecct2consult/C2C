@@ -164,6 +164,28 @@ export interface paths {
         patch: operations["rename_org_v1_orgs__org_id__patch"];
         trace?: never;
     };
+    "/v1/orgs/{org_id}/business/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Business Dashboard
+         * @description Everything the company overview shows, from the organisation's own records only:
+         *     counts by status, unfinished work that is overdue or due within 14 days (UTC dates),
+         *     and the most recently changed open service requests.
+         */
+        get: operations["business_dashboard_v1_orgs__org_id__business_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{org_id}/business/summary": {
         parameters: {
             query?: never;
@@ -504,6 +526,21 @@ export interface components {
             /** Target Type */
             target_type: string | null;
         };
+        /** BusinessDashboard */
+        BusinessDashboard: {
+            /** Due */
+            due: components["schemas"]["DueItem"][];
+            /** Due Window Days */
+            due_window_days: number;
+            /** Open Requests */
+            open_requests: components["schemas"]["RequestOut"][];
+            summary: components["schemas"]["BusinessSummary"];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /**
          * BusinessSummary
          * @description Record counts by status: the real numbers behind the dashboards (no estimates).
@@ -676,6 +713,37 @@ export interface components {
             status?: ("not_started" | "in_progress" | "delivered" | "accepted") | null;
             /** Title */
             title?: string | null;
+        };
+        /**
+         * DueItem
+         * @description An unfinished project or deliverable with a due date (overdue, or due within the window).
+         */
+        DueItem: {
+            /** Client Name */
+            client_name?: string | null;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "project" | "deliverable";
+            /** Project Id */
+            project_id?: string | null;
+            /** Project Name */
+            project_name?: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
         };
         /** EnquiryCreated */
         EnquiryCreated: {
@@ -1425,6 +1493,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    business_dashboard_v1_orgs__org_id__business_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDashboard"];
                 };
             };
             /** @description Validation Error */

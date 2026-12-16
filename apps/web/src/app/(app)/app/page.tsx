@@ -38,8 +38,8 @@ async function Overview() {
               <li key={m.org_id} className="rounded-lg border border-border bg-surface p-4">
                 <p className="font-medium">{m.org_name}</p>
                 <p className="text-sm text-text-muted">{roles.has(m.role) ? roles(m.role) : m.role}</p>
-                <Link href={`/app/orgs/${m.org_id}/members`} className="mt-2 inline-block text-sm text-accent">
-                  {t("membersLink")}
+                <Link href={`/app/orgs/${m.org_id}`} className="mt-2 inline-block text-sm text-accent">
+                  {t("openOrg")}
                 </Link>
               </li>
             ))}

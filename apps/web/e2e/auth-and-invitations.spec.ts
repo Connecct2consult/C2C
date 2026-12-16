@@ -31,6 +31,8 @@ test("owner creates an organisation, invites a new person, who signs up and join
   await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
   await page.getByLabel("Organization name").filter({ visible: true }).fill(orgName);
   await page.getByRole("button", { name: "Create organization" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: orgName })).toBeVisible(); // lands on the company overview
+  await page.getByRole("navigation", { name: `${orgName} menu` }).getByRole("link", { name: "Members" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
 
   // Invites someone who has no account yet, as Finance Manager.
@@ -62,6 +64,8 @@ test("owner creates an organisation, invites a new person, who signs up and join
   await page.getByRole("button", { name: "Accept invitation" }).click();
 
   // Joined with the invited role; sees members read-only and no settings.
+  await expect(page.getByRole("heading", { level: 1, name: orgName })).toBeVisible(); // lands on the company overview
+  await page.getByRole("navigation", { name: `${orgName} menu` }).getByRole("link", { name: "Members" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
   const rows = page.getByRole("row");
   await expect(rows.filter({ hasText: invitee.email })).toContainText("Finance Manager");
@@ -81,7 +85,7 @@ test("owner renames and deletes an organisation", async ({ page }) => {
   await register(page, owner);
   await page.getByLabel("Organization name").filter({ visible: true }).fill("Lifecycle Co");
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Lifecycle Co" })).toBeVisible(); // lands on the company overview
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Organization settings" })).toBeVisible();

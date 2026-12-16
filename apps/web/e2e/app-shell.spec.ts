@@ -14,6 +14,8 @@ test("app menu: highlights the current page, shows the trail, and works as a sli
   await register(page, owner);
   await page.getByLabel("Organization name").filter({ visible: true }).fill(orgName);
   await page.getByRole("button", { name: "Create organization" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: orgName })).toBeVisible(); // lands on the company overview
+  await page.getByRole("navigation", { name: `${orgName} menu` }).getByRole("link", { name: "Members" }).click();
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
 
   // Desktop: the menu is always there, the current page is marked, and the trail names the organisation.

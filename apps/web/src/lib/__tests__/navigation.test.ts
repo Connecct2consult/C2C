@@ -19,10 +19,13 @@ describe("appBreadcrumbs", () => {
   it("home alone on the overview", () => {
     expect(appBreadcrumbs("/app", names)).toEqual([{ label: "navHome" }]);
   });
-  it("organisation pages show the organisation's name", () => {
+  it("company overview: Home, then the company's name", () => {
+    expect(appBreadcrumbs("/app/orgs/o1", names)).toEqual([{ label: "navHome", href: "/app" }, { text: "Acme Ltd" }]);
+  });
+  it("organisation pages show the organisation's name, linking to its overview", () => {
     expect(appBreadcrumbs("/app/orgs/o1/members", names)).toEqual([
       { label: "navHome", href: "/app" },
-      { text: "Acme Ltd" },
+      { text: "Acme Ltd", href: "/app/orgs/o1" },
       { label: "navMembers" },
     ]);
   });

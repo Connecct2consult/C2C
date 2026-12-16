@@ -67,6 +67,45 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "BusinessDashboard": {
+        "properties": {
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/DueItem"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "due_window_days": {
+            "title": "Due Window Days",
+            "type": "integer"
+          },
+          "open_requests": {
+            "items": {
+              "$ref": "#/components/schemas/RequestOut"
+            },
+            "title": "Open Requests",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/BusinessSummary"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "due_window_days",
+          "summary",
+          "due",
+          "open_requests"
+        ],
+        "title": "BusinessDashboard",
+        "type": "object"
+      },
       "BusinessSummary": {
         "description": "Record counts by status: the real numbers behind the dashboards (no estimates).",
         "properties": {
@@ -599,6 +638,80 @@
           }
         },
         "title": "DeliverablePatch",
+        "type": "object"
+      },
+      "DueItem": {
+        "description": "An unfinished project or deliverable with a due date (overdue, or due within the window).",
+        "properties": {
+          "client_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Name"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "project",
+              "deliverable"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Name"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "status",
+          "due_date"
+        ],
+        "title": "DueItem",
         "type": "object"
       },
       "EnquiryCreated": {
@@ -2275,6 +2388,50 @@
         "summary": "Rename Org",
         "tags": [
           "organizations"
+        ]
+      }
+    },
+    "/v1/orgs/{org_id}/business/dashboard": {
+      "get": {
+        "description": "Everything the company overview shows, from the organisation's own records only:\ncounts by status, unfinished work that is overdue or due within 14 days (UTC dates),\nand the most recently changed open service requests.",
+        "operationId": "business_dashboard_v1_orgs__org_id__business_dashboard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDashboard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Business Dashboard",
+        "tags": [
+          "business"
         ]
       }
     },

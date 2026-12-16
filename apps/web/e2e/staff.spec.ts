@@ -15,7 +15,7 @@ test("C2C staff see client organisations (metadata only) and their own activity 
   await register(page, client);
   await page.getByLabel("Organization name").filter({ visible: true }).fill(orgName);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: orgName })).toBeVisible(); // lands on the company overview
   const clientMembersUrl = page.url();
   // Clients have no staff area.
   await expect(page.getByRole("navigation", { name: "C2C staff" })).toHaveCount(0);

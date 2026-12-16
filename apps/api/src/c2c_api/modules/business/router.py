@@ -7,8 +7,8 @@ Audit entries carry record ids only, never names or contact details.
 """
 
 import uuid
-from datetime import date, datetime
-from typing import Annotated, Any, Literal
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -206,6 +206,27 @@ class BusinessSummary(BaseModel):
     projects: dict[str, int]
     service_requests: dict[str, int]
     deliverables: dict[str, int]
+
+
+class DueItem(BaseModel):
+    """An unfinished project or deliverable with a due date (overdue, or due within the window)."""
+
+    kind: Literal["project", "deliverable"]
+    id: uuid.UUID
+    title: str
+    status: str
+    due_date: date
+    project_id: uuid.UUID | None = None
+    project_name: str | None = None
+    client_name: str | None = None
+
+
+class BusinessDashboard(BaseModel):
+    today: date
+    due_window_days: int
+    summary: BusinessSummary
+    due: list[DueItem]
+    open_requests: list[RequestOut]
 
 
 # ---------- helpers ----------
@@ -542,9 +563,16 @@ async def delete_deliverable(deliverable_id: uuid.UUID, ctx: OrgContext = DELETE
     return await _remove(ctx, await _get(ctx, Deliverable, deliverable_id, "Deliverable"), "deliverable")
 
 
-# ---------- summary (for dashboards) ----------
-@router.get("/business/summary", response_model=BusinessSummary)
-async def business_summary(ctx: OrgContext = READ) -> BusinessSummary:
+# ---------- summary and dashboard ----------
+OPEN_PROJECT = ("planned", "active", "on_hold")
+OPEN_REQUEST = ("submitted", "in_review", "in_progress")
+OPEN_DELIVERABLE = ("not_started", "in_progress")
+DUE_WINDOW_DAYS = 14
+DUE_LIMIT = 10
+REQUEST_LIMIT = 5
+
+
+async def _summary(ctx: OrgContext) -> BusinessSummary:
     async def by_status(model: Model) -> dict[str, int]:
         rows = await ctx.session.execute(
             select(model.status, func.count()).where(model.org_id == ctx.org_id).group_by(model.status)
@@ -556,4 +584,75 @@ async def business_summary(ctx: OrgContext = READ) -> BusinessSummary:
         projects=await by_status(Project),
         service_requests=await by_status(ServiceRequest),
         deliverables=await by_status(Deliverable),
+    )
+
+
+@router.get("/business/summary", response_model=BusinessSummary)
+async def business_summary(ctx: OrgContext = READ) -> BusinessSummary:
+    return await _summary(ctx)
+
+
+@router.get("/business/dashboard", response_model=BusinessDashboard)
+async def business_dashboard(ctx: OrgContext = READ) -> BusinessDashboard:
+    """Everything the company overview shows, from the organisation's own records only:
+    counts by status, unfinished work that is overdue or due within 14 days (UTC dates),
+    and the most recently changed open service requests."""
+    today = datetime.now(UTC).date()
+    horizon = today + timedelta(days=DUE_WINDOW_DAYS)
+
+    projects = await ctx.session.execute(
+        select(Project, Client.name)
+        .outerjoin(Client, (Client.id == Project.client_id) & (Client.org_id == Project.org_id))
+        .where(
+            Project.org_id == ctx.org_id,
+            Project.status.in_(OPEN_PROJECT),
+            Project.due_date.is_not(None),
+            Project.due_date <= horizon,
+        )
+        .order_by(Project.due_date, Project.name)
+        .limit(DUE_LIMIT)
+    )
+    deliverables = await ctx.session.execute(
+        select(Deliverable, Project.name)
+        .join(Project, (Project.id == Deliverable.project_id) & (Project.org_id == Deliverable.org_id))
+        .where(
+            Deliverable.org_id == ctx.org_id,
+            Deliverable.status.in_(OPEN_DELIVERABLE),
+            Deliverable.due_date.is_not(None),
+            Deliverable.due_date <= horizon,
+        )
+        .order_by(Deliverable.due_date, Deliverable.title)
+        .limit(DUE_LIMIT)
+    )
+    # cast(): the queries above keep only rows whose due date is set.
+    due = [
+        DueItem(kind="project", id=p.id, title=p.name, status=p.status, due_date=cast(date, p.due_date), client_name=c)
+        for p, c in projects.all()
+    ] + [
+        DueItem(
+            kind="deliverable",
+            id=d.id,
+            title=d.title,
+            status=d.status,
+            due_date=cast(date, d.due_date),  # the query keeps only dated rows
+            project_id=d.project_id,
+            project_name=n,
+        )
+        for d, n in deliverables.all()
+    ]
+    due.sort(key=lambda i: (i.due_date, i.title.lower()))
+
+    requests = await ctx.session.execute(
+        select(ServiceRequest, Project.name)
+        .outerjoin(Project, (Project.id == ServiceRequest.project_id) & (Project.org_id == ServiceRequest.org_id))
+        .where(ServiceRequest.org_id == ctx.org_id, ServiceRequest.status.in_(OPEN_REQUEST))
+        .order_by(ServiceRequest.updated_at.desc(), ServiceRequest.id)
+        .limit(REQUEST_LIMIT)
+    )
+    return BusinessDashboard(
+        today=today,
+        due_window_days=DUE_WINDOW_DAYS,
+        summary=await _summary(ctx),
+        due=due[:DUE_LIMIT],
+        open_requests=[_request_out(r, n) for r, n in requests.all()],
     )

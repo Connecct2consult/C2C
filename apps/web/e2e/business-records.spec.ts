@@ -13,7 +13,7 @@ test("an owner adds, finds, edits and deletes business records", async ({ page }
   await register(page, owner);
   await field("Organization name").fill(orgName);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: orgName })).toBeVisible(); // lands on the company overview
   const menu = page.getByRole("navigation", { name: `${orgName} menu` });
 
   // Clients: empty list, form problems shown next to the field, then two clients.
