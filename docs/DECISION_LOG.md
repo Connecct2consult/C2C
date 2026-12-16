@@ -339,3 +339,15 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Values are the staff member's own estimates, stored per currency and never added across currencies. Conversion = won ÷ (won + lost).
 - **Founder's answer:** internal employees can edit every lead, not only the ones they own.
 
+
+## D-32 — How C2C support may look at a client's records
+- **Date:** 2026-12-16 · **Status:** Proposed (built this way; the founder can change any default)
+- **Context:** Phase 3 adds time-limited support access (E9-9): a client lets C2C support read their records to help with a problem. Client data must never be visible to C2C staff without the client's say-so.
+- **Decision:**
+  - Only the client's owners and admins can give access (new permission `support.manage`). They give a reason and a length: 1 hour, 8 hours, 1 day, 3 days or at most 7 days. They can end it at any time; it ends on its own when the time runs out.
+  - Staff need the `platform.support_access` permission (owners, admins and internal employees) and a two-factor sign-in.
+  - Access is read-only and covers clients, projects, service requests and deliverables. Members, settings and anything added later are not included.
+  - The database enforces all of it: staff can read a client's rows only while an open grant exists, grants can only be ended (never extended or deleted), and the 7-day limit is a database rule.
+  - Every page a staff member opens is logged, and the client's owners and admins see that log ("Viewed your projects", who, when).
+  - Giving access does not need a two-factor sign-in from the client, to keep it easy; ending it never needs anything.
+- **Open questions for the founder:** should giving access need two-factor too? Is 7 days the right maximum?

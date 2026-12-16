@@ -77,6 +77,12 @@ describe("navigation", () => {
       expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.label)).not.toContain("navSettings");
     expect(uiPermissions("org_admin").has("org.delete")).toBe(false);
   });
+  it("shows support access to owners and admins only", () => {
+    for (const r of ["org_owner", "org_admin"])
+      expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.href)).toContain("/app/orgs/o1/support");
+    for (const r of ["finance_manager", "department_manager", "standard_employee", "read_only_viewer"])
+      expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.label)).not.toContain("navSupport");
+  });
   it("hides permissioned items for unknown roles", () => {
     expect(visibleNav(orgNav("o1"), uiPermissions("nope")).map((i) => i.label)).toEqual(["navOverview"]);
   });
@@ -90,7 +96,9 @@ describe("navigation", () => {
 describe("platformNav", () => {
   it("shows staff screens only for the permissions held", () => {
     const employee = visibleNav(platformNav(), new Set(["platform.orgs.read", "platform.support_access"]));
-    expect(employee.map((i) => i.href)).toEqual(["/app/platform", "/app/platform/orgs"]);
+    expect(employee.map((i) => i.href)).toEqual(["/app/platform", "/app/platform/orgs", "/app/platform/support"]);
+    const admin2 = visibleNav(platformNav(), new Set(["platform.users.manage"]));
+    expect(admin2.map((i) => i.href)).toEqual(["/app/platform", "/app/platform/admin"]);
     const withEnquiries = visibleNav(platformNav(), new Set(["platform.enquiries.read"]));
     expect(withEnquiries.map((i) => i.href)).toContain("/app/platform/enquiries");
     const admin = visibleNav(platformNav(), new Set(["platform.orgs.read", "platform.audit.read"]));

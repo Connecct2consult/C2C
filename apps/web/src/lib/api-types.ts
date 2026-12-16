@@ -426,6 +426,94 @@ export interface paths {
         patch: operations["update_service_request_v1_orgs__org_id__service_requests__request_id__patch"];
         trace?: never;
     };
+    "/v1/orgs/{org_id}/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support Overview */
+        get: operations["support_overview_v1_orgs__org_id__support_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/support/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Support Access */
+        post: operations["open_support_access_v1_orgs__org_id__support_grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/support/grants/{grant_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Support Access */
+        post: operations["end_support_access_v1_orgs__org_id__support_grants__grant_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/admin/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** System Health */
+        get: operations["system_health_v1_platform_admin_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Users
+         * @description Newest first. The directory is small (C2C's own users), so it is filtered here.
+         */
+        get: operations["list_users_v1_platform_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/audit": {
         parameters: {
             query?: never;
@@ -636,6 +724,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/support/orgs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orgs Allowing Support */
+        get: operations["orgs_allowing_support_v1_platform_support_orgs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/support/orgs/{org_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Org Records
+         * @description Read-only. Answers 404 unless the organisation has an active grant right now.
+         */
+        get: operations["view_org_records_v1_platform_support_orgs__org_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/enquiries": {
         parameters: {
             query?: never;
@@ -758,6 +883,21 @@ export interface components {
             service_requests: {
                 [key: string]: number;
             };
+        };
+        /** Check */
+        Check: {
+            /** Ms */
+            ms?: number | null;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "database" | "redis";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "unavailable" | "not_configured";
         };
         /** ClientIn */
         ClientIn: {
@@ -1074,6 +1214,44 @@ export interface components {
              */
             generated_at: string;
             sales: components["schemas"]["PipelineSummary"] | null;
+        };
+        /** GrantIn */
+        GrantIn: {
+            /**
+             * Hours
+             * @enum {integer}
+             */
+            hours: 1 | 8 | 24 | 72 | 168;
+            /** Reason */
+            reason: string;
+        };
+        /** GrantOut */
+        GrantOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Revoked By Name */
+            revoked_by_name: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1655,6 +1833,164 @@ export interface components {
             id: string;
             /** Role */
             role: string;
+        };
+        /** SupportCounts */
+        SupportCounts: {
+            /** Clients */
+            clients: number;
+            /** Deliverables */
+            deliverables: number;
+            /** Projects */
+            projects: number;
+            /** Service Requests */
+            service_requests: number;
+        };
+        /** SupportLogEntry */
+        SupportLogEntry: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Hours */
+            hours?: number | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind?: string | null;
+        };
+        /** SupportOrg */
+        SupportOrg: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Grant Id
+             * Format: uuid
+             */
+            grant_id: string;
+            /** Granted By */
+            granted_by: string | null;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Reason */
+            reason: string;
+        };
+        /** SupportOverview */
+        SupportOverview: {
+            /** Grants */
+            grants: components["schemas"]["GrantOut"][];
+            /** Log */
+            log: components["schemas"]["SupportLogEntry"][];
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+        };
+        /** SupportView */
+        SupportView: {
+            /**
+             * Clients
+             * @default []
+             */
+            clients: components["schemas"]["ClientOut"][];
+            counts: components["schemas"]["SupportCounts"];
+            /**
+             * Deliverables
+             * @default []
+             */
+            deliverables: components["schemas"]["DeliverableOut"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "clients" | "projects" | "service-requests" | "deliverables";
+            org: components["schemas"]["SupportOrg"];
+            /**
+             * Projects
+             * @default []
+             */
+            projects: components["schemas"]["ProjectOut"][];
+            /**
+             * Service Requests
+             * @default []
+             */
+            service_requests: components["schemas"]["RequestOut"][];
+            /** Total */
+            total: number;
+        };
+        /** SystemHealth */
+        SystemHealth: {
+            /** Active Support Grants */
+            active_support_grants: number;
+            /** Audit Entries 24H */
+            audit_entries_24h: number;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** Environment */
+            environment: string;
+            /** Organisations */
+            organisations: number;
+            /** Schema Version */
+            schema_version: string | null;
+            /** Users */
+            users: number;
+        };
+        /** UserEntry */
+        UserEntry: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Org Count */
+            org_count: number;
+            /** Platform Role */
+            platform_role: string | null;
+        };
+        /** UserPage */
+        UserPage: {
+            /** Items */
+            items: components["schemas"]["UserEntry"][];
+            /** Total */
+            total: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -2925,6 +3261,159 @@ export interface operations {
             };
         };
     };
+    support_overview_v1_orgs__org_id__support_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_support_access_v1_orgs__org_id__support_grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_support_access_v1_orgs__org_id__support_grants__grant_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    system_health_v1_platform_admin_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemHealth"];
+                };
+            };
+        };
+    };
+    list_users_v1_platform_admin_users_get: {
+        parameters: {
+            query?: {
+                /** @description Part of an email address or name */
+                q?: string | null;
+                staff_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     staff_audit_log_v1_platform_audit_get: {
         parameters: {
             query?: {
@@ -3326,6 +3815,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PipelineSummary"];
+                };
+            };
+        };
+    };
+    orgs_allowing_support_v1_platform_support_orgs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportOrg"][];
+                };
+            };
+        };
+    };
+    view_org_records_v1_platform_support_orgs__org_id__get: {
+        parameters: {
+            query?: {
+                kind?: "clients" | "projects" | "service-requests" | "deliverables";
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

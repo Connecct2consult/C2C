@@ -26,6 +26,9 @@ const NAV_LABELS: NavLabel[] = [
   "navStaffOrgs",
   "navStaffEnquiries",
   "navStaffSales",
+  "navStaffSupport",
+  "navStaffAdmin",
+  "navSupport",
   "navStaffAudit",
 ];
 

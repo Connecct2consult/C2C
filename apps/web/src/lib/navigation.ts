@@ -12,11 +12,14 @@ export type NavLabel =
   | "navNew"
   | "navDetails"
   | "navSettings"
+  | "navSupport"
   | "navSecurity"
   | "navStaffHome"
   | "navStaffOrgs"
   | "navStaffEnquiries"
   | "navStaffSales"
+  | "navStaffSupport"
+  | "navStaffAdmin"
   | "navStaffAudit";
 
 export type NavItem = {
@@ -36,6 +39,7 @@ export function orgNav(orgId: string): NavItem[] {
     { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
     { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read" },
+    { label: "navSupport", href: `/app/orgs/${orgId}/support`, icon: "handshake", requires: "support.manage" },
     { label: "navSettings", href: `/app/orgs/${orgId}/settings`, icon: "key", requires: "org.update" },
   ];
 }
@@ -47,6 +51,8 @@ export function platformNav(): NavItem[] {
     { label: "navStaffOrgs", href: "/app/platform/orgs", icon: "building", requires: "platform.orgs.read" },
     { label: "navStaffSales", href: "/app/platform/sales", icon: "target", requires: "platform.sales.read" },
     { label: "navStaffEnquiries", href: "/app/platform/enquiries", icon: "mail", requires: "platform.enquiries.read" },
+    { label: "navStaffSupport", href: "/app/platform/support", icon: "eye", requires: "platform.support_access" },
+    { label: "navStaffAdmin", href: "/app/platform/admin", icon: "cpu", requires: "platform.users.manage" },
     { label: "navStaffAudit", href: "/app/platform/audit", icon: "clipboard", requires: "platform.audit.read" },
   ];
 }
@@ -69,11 +75,14 @@ const STAFF_PAGES: Record<string, NavLabel> = {
   orgs: "navStaffOrgs",
   enquiries: "navStaffEnquiries",
   sales: "navStaffSales",
+  support: "navStaffSupport",
+  admin: "navStaffAdmin",
   audit: "navStaffAudit",
 };
 const ORG_PAGES: Record<string, NavLabel> = {
   members: "navMembers",
   settings: "navSettings",
+  support: "navSupport",
   clients: "navClients",
   projects: "navProjects",
   requests: "navRequests",
@@ -121,9 +130,18 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "members.remove",
     "org.update",
     "org.delete",
+    "support.manage",
     ...BUSINESS_ALL,
   ],
-  org_admin: ["members.read", "members.invite", "members.manage_roles", "members.remove", "org.update", ...BUSINESS_ALL],
+  org_admin: [
+    "members.read",
+    "members.invite",
+    "members.manage_roles",
+    "members.remove",
+    "org.update",
+    "support.manage",
+    ...BUSINESS_ALL,
+  ],
   finance_manager: ["members.read", "business.read", "business.write"],
   department_manager: ["members.read", ...BUSINESS_ALL],
   standard_employee: ["members.read", "business.read", "business.write"],

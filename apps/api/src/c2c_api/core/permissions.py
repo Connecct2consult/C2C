@@ -40,6 +40,7 @@ PERMISSIONS: dict[str, tuple[Scope, str]] = {
     "business.read": (Scope.ORGANIZATION, "View clients, projects, service requests and deliverables"),
     "business.write": (Scope.ORGANIZATION, "Create and edit clients, projects, service requests and deliverables"),
     "business.delete": (Scope.ORGANIZATION, "Delete clients, projects, service requests and deliverables"),
+    "support.manage": (Scope.ORGANIZATION, "Give C2C support time-limited read access and see its use"),
     # Platform scope
     "platform.orgs.read": (Scope.PLATFORM, "List organisations (metadata only, no customer content)"),
     "platform.users.manage": (Scope.PLATFORM, "Manage platform users"),

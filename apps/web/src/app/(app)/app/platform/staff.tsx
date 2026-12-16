@@ -33,4 +33,6 @@ export const STAFF_SCREENS: Record<string, string> = {
   "platform.sales.read": "/app/platform/sales",
   "platform.sales.write": "/app/platform/sales",
   "platform.sales.delete": "/app/platform/sales",
+  "platform.support_access": "/app/platform/support",
+  "platform.users.manage": "/app/platform/admin",
 };

@@ -82,7 +82,10 @@
     "navNew": "New",
     "navDetails": "Details",
     "openOrg": "Open overview →",
-    "navStaffSales": "Sales pipeline"
+    "navStaffSales": "Sales pipeline",
+    "navSupport": "Support access",
+    "navStaffSupport": "Support access",
+    "navStaffAdmin": "Administration"
   },
   "members": {
     "title": "Members",
@@ -214,11 +217,11 @@
     "detailRole": "{email} → {role}",
     "detailCount": "{count} shown",
     "perm_platform_orgs_read": "See the list of client organizations (no business data)",
-    "perm_platform_users_manage": "Manage staff accounts",
+    "perm_platform_users_manage": "See user accounts and system health",
     "perm_platform_agents_manage": "Manage AI employees, models and prompts",
     "perm_platform_config_manage": "Manage plans, credits and feature switches",
     "perm_platform_audit_read": "Read the staff activity and security log",
-    "perm_platform_support_access": "Ask for time-limited, recorded access to help a client",
+    "perm_platform_support_access": "Read a client's records while they have given support access (time-limited, shown to them)",
     "perm_platform_financials_read": "See C2C's own company financials",
     "notBuilt": "(screen not built yet)",
     "perm_platform_enquiries_read": "Read contact and consultation requests from the website",
@@ -304,7 +307,8 @@
         "when": "Phase 6"
       }
     },
-    "noSections": "Your role has no overview figures yet."
+    "noSections": "Your role has no overview figures yet.",
+    "act_platform_users_listed": "Opened the user list"
   },
   "site": {
     "notice": "Preview build. Wording is a draft awaiting the founder’s approval; details marked “to be confirmed” are placeholders.",
@@ -2656,5 +2660,167 @@
       "summary": "Please describe what happened."
     },
     "byStage": "Leads by stage"
+  },
+  "support": {
+    "title": "Support access",
+    "intro": "Let the C2C support team read your clients, projects, requests and deliverables for a limited time, for example to help you fix a problem. They can only look, never change anything. Every time they look is listed below.",
+    "loading": "Loading…",
+    "openTitle": "Give support access",
+    "reason": "What do you need help with?",
+    "reasonHint": "Support staff see this. At least 5 characters.",
+    "hours": "For how long",
+    "hoursOptions": {
+      "1": "1 hour",
+      "8": "8 hours",
+      "24": "1 day",
+      "72": "3 days",
+      "168": "7 days"
+    },
+    "open": "Give access",
+    "opened": "Support access given.",
+    "activeTitle": "Access now open",
+    "noneActive": "C2C support cannot see your records right now.",
+    "until": "Until {date} UTC",
+    "givenBy": "Given by {who} on {date} UTC",
+    "end": "End access now",
+    "ended": "Access ended.",
+    "historyTitle": "Earlier access",
+    "historyEmpty": "No earlier access.",
+    "endedOn": "Ended {date} UTC by {who}",
+    "expiredOn": "Ran out {date} UTC",
+    "logTitle": "What support did",
+    "logIntro": "Newest first. Shown here for everyone who can manage support access.",
+    "logEmpty": "Nothing yet.",
+    "colWhen": "When (UTC)",
+    "colWho": "Who",
+    "colWhat": "What",
+    "log": {
+      "granted": "Gave access for {hours} hours",
+      "ended": "Ended access",
+      "viewed": "Viewed your {kind}"
+    },
+    "kinds": {
+      "clients": "clients",
+      "projects": "projects",
+      "service-requests": "requests",
+      "deliverables": "deliverables"
+    },
+    "someone": "Someone",
+    "errors": {
+      "reason": "Please describe what you need help with (at least 5 characters).",
+      "hours": "Choose how long."
+    }
+  },
+  "staffSupport": {
+    "title": "Support access",
+    "intro": "Client organisations that have given C2C support read-only access right now. Every look is recorded and shown to the client.",
+    "loading": "Loading…",
+    "empty": "No client has given support access at the moment.",
+    "colOrg": "Organisation",
+    "colReason": "Reason",
+    "colUntil": "Until (UTC)",
+    "colBy": "Given by",
+    "open": "Open",
+    "banner": "Read-only support access, given by {who}, until {date} UTC. Reason: {reason}",
+    "bannerNote": "The client sees each page you open here.",
+    "tabs": "Records",
+    "kinds": {
+      "clients": "Clients",
+      "projects": "Projects",
+      "service-requests": "Requests",
+      "deliverables": "Deliverables"
+    },
+    "search": "Search",
+    "apply": "Search",
+    "clear": "Clear",
+    "total": "{count, plural, =0 {No records} one {# record} other {# records}}",
+    "empty_kind": "No records.",
+    "cols": {
+      "name": "Name",
+      "title": "Title",
+      "status": "Status",
+      "email": "Email",
+      "client": "Client",
+      "project": "Project",
+      "due": "Due",
+      "priority": "Priority",
+      "category": "Category",
+      "created": "Added"
+    },
+    "back": "Back to support access",
+    "ended": "This access has ended or was never given."
+  },
+  "admin": {
+    "title": "Administration",
+    "intro": "Live system checks and user accounts. Staff roles are still given only by the operator command (D-26).",
+    "loading": "Loading…",
+    "healthTitle": "System health",
+    "checkedAt": "Checked {date} UTC · environment: {env}",
+    "check": {
+      "database": "Database",
+      "redis": "Redis (rate limits)"
+    },
+    "status": {
+      "ok": "Working",
+      "unavailable": "Not reachable",
+      "not_configured": "Not set up"
+    },
+    "ms": "{ms} ms",
+    "schema": "Database version",
+    "totals": {
+      "users": "User accounts",
+      "organisations": "Organisations",
+      "active_support_grants": "Open support access",
+      "audit_entries_24h": "Logged events, last 24 hours"
+    },
+    "usersTitle": "User accounts",
+    "usersNote": "Opening this list is recorded in the staff activity log.",
+    "usersCount": "{count, plural, one {# account} other {# accounts}}",
+    "cols": {
+      "email": "Email",
+      "name": "Name",
+      "created": "Joined",
+      "lastSignIn": "Last sign-in",
+      "mfa": "Two-factor",
+      "role": "Staff role",
+      "orgs": "Organisations"
+    },
+    "yes": "On",
+    "no": "Off",
+    "none": "—",
+    "deleted": "Deleted",
+    "laterTitle": "Coming in later phases",
+    "laterIntro": "These administration tools need parts of C2C that are not built yet.",
+    "later": {
+      "agents": {
+        "name": "AI employees, providers, models and prompt versions",
+        "when": "Phases 4 and 5"
+      },
+      "credits": {
+        "name": "Credits, usage limits, plans and subscriptions",
+        "when": "Phase 8"
+      },
+      "flags": {
+        "name": "Feature switches tied to plans",
+        "when": "Phase 8"
+      },
+      "integrations": {
+        "name": "Integrations and webhooks",
+        "when": "Phase 9"
+      },
+      "jobs": {
+        "name": "Background jobs, API and error monitoring",
+        "when": "Phases 4 and 11"
+      }
+    },
+    "search": "Search by email or name",
+    "staffOnly": "C2C staff only",
+    "apply": "Search",
+    "clear": "Clear",
+    "noUsers": "No accounts match.",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}"
   }
 }
