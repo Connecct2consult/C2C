@@ -81,3 +81,16 @@ cd apps/api && MIGRATION_DATABASE_URL=... uv run python -m c2c_api.cli grant-pla
 ```
 Local Supabase has email confirmation disabled, so sign-up logs straight in. Emails it would send are visible in Mailpit
 at http://127.0.0.1:54324.
+
+## 6. Test link (Render + Supabase cloud, free plans)
+Set up 2026-12-18 for the founder to try the dashboard. Not production (Phase 11). Made-up data only (D-17).
+
+- **Dashboard:** https://c2c-test-web-pbwl.onrender.com: every page asks for a password first (any user name; the password is in the service's Environment page on Render, `PREVIEW_PASSWORD`). Search engines are told to stay away (`robots.txt`).
+- **API:** https://c2c-test-api-pbwl.onrender.com (data only for signed-in users, as locally).
+- **Render:** Blueprint `c2c-test` from `render.yaml` (workspace "My Workspace", Frankfurt): `c2c-test-web-pbwl`, `c2c-test-api-pbwl`, `c2c-test-kv-pbwl`. Automatic rebuilds are off to save free build minutes: after a change, start a deploy from the Render dashboard (Manual Deploy → Deploy latest commit).
+- **Supabase:** project `c2c-test` (ref `xgfgtyyvniwavvlueeeo`, Frankfurt). The API connects as `c2c_api` (no power to skip Row Level Security) through the session pooler `aws-1-eu-central-1.pooler.supabase.com:5432`. The founder's other, empty project is not used.
+- **Database updates (new migrations):** the MCP connection cannot set the `postgres` password, so migrations run as the login `c2c_owner` (password kept outside the repository), and afterwards ownership goes back to `postgres`, as locally. Supabase lets only `postgres` read its sign-in tables, which the two-factor checks need:
+  1. `MIGRATION_DATABASE_URL=postgresql+asyncpg://c2c_owner.xgfgtyyvniwavvlueeeo:<password>@aws-1-eu-central-1.pooler.supabase.com:5432/postgres uv run python -m alembic upgrade head` (in `apps/api`)
+  2. In the Supabase SQL editor: `REASSIGN OWNED BY c2c_owner TO postgres;`
+- **Free-plan limits:** the services sleep after 15 minutes without visits (the next visit takes about a minute); the Supabase project pauses after 7 days without use (restore it in the Supabase dashboard); Render gives a limited number of free build minutes and instance hours a month.
+- **Sign-up emails:** Supabase's built-in mail sends the confirmation emails. Authentication → URL Configuration → Site URL must be the dashboard address, or the email links point to localhost.
