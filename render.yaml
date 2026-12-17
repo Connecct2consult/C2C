@@ -1,6 +1,7 @@
 # Render "Blueprint" for the password-protected TEST LINK (free plans only, Frankfurt).
 # Not production: going live is Phase 11 and needs the founder's approval (D-13 / D-28).
 # Made-up data only (D-17). Database and sign-in: the separate Supabase project "c2c-test".
+# Render adds this Blueprint's suffix "-pbwl" to every name, so the addresses below carry it.
 #
 # Secrets are marked `sync: false`: they are typed into Render (dashboard or API), never stored
 # here, because this repository is public.
@@ -36,9 +37,9 @@ services:
           name: c2c-test-kv
           property: connectionString
       - key: CORS_ORIGINS
-        value: '["https://c2c-test-web.onrender.com"]'
+        value: '["https://c2c-test-web-pbwl.onrender.com"]'
       - key: WEB_BASE_URL
-        value: https://c2c-test-web.onrender.com
+        value: https://c2c-test-web-pbwl.onrender.com
 
   - type: web
     name: c2c-test-web
@@ -55,7 +56,7 @@ services:
       - key: PREVIEW_PASSWORD
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://c2c-test-web.onrender.com
+        value: https://c2c-test-web-pbwl.onrender.com
       # Public by design (they reach the browser), but kept out of this file so the repository is
       # not tied to one test project.
       - key: NEXT_PUBLIC_SUPABASE_URL
@@ -63,7 +64,7 @@ services:
       - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
         sync: false
       - key: API_BASE_URL
-        value: https://c2c-test-api.onrender.com
+        value: https://c2c-test-api-pbwl.onrender.com
 
   - type: keyvalue
     name: c2c-test-kv
