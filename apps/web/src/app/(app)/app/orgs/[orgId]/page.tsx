@@ -204,7 +204,12 @@ async function Dashboard({ params }: Pick<Props, "params">) {
               </div>
             </section>
           </div>
-          <p className="text-xs text-text-muted">{t("datesNote", { date: formatDate(data.today) })}</p>
+          <p className="text-xs text-text-muted">
+            {t("datesNote", { date: formatDate(data.today) })}{" "}
+            <Link href="/app/metrics#company" className="text-navy hover:underline">
+              {app("howCalculated")} →
+            </Link>
+          </p>
         </>
       ) : null}
 

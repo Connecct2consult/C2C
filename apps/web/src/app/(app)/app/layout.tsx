@@ -11,29 +11,34 @@ import { type NavLabel, orgNav, platformNav, uiPermissions, visibleNav } from "@
 import type { Me } from "@/lib/types";
 import { signOut } from "../../(auth)/actions";
 
-const NAV_LABELS: NavLabel[] = [
-  "navHome",
-  "navOverview",
-  "navMembers",
-  "navClients",
-  "navProjects",
-  "navRequests",
-  "navDeliverables",
-  "navNew",
-  "navDetails",
-  "navSettings",
-  "navSecurity",
-  "navStaffHome",
-  "navStaffOrgs",
-  "navStaffEnquiries",
-  "navStaffSales",
-  "navStaffSupport",
-  "navStaffAdmin",
-  "navSupport",
-  "navStaffAudit",
-  "navNotifications",
-  "navSearch",
-];
+/** Every menu and breadcrumb label, translated once here. A Record, so TypeScript fails the build
+ *  when a label is added to NavLabel but not here (the breadcrumb would show an empty step). */
+const NAV_LABEL_KEYS: Record<NavLabel, true> = {
+  navHome: true,
+  navOverview: true,
+  navMembers: true,
+  navClients: true,
+  navProjects: true,
+  navRequests: true,
+  navDeliverables: true,
+  navReports: true,
+  navMetrics: true,
+  navNew: true,
+  navDetails: true,
+  navSettings: true,
+  navSecurity: true,
+  navStaffHome: true,
+  navStaffOrgs: true,
+  navStaffEnquiries: true,
+  navStaffSales: true,
+  navStaffSupport: true,
+  navStaffAdmin: true,
+  navSupport: true,
+  navStaffAudit: true,
+  navNotifications: true,
+  navSearch: true,
+};
+const NAV_LABELS = Object.keys(NAV_LABEL_KEYS) as NavLabel[];
 
 async function Sidebar() {
   const me = await api<Me>("/v1/me");

@@ -23,6 +23,7 @@ export async function generateMetadata() {
 async function Admin({ searchParams }: Pick<Props, "searchParams">) {
   const me = await requireStaff("platform.users.manage");
   const t = await getTranslations("admin");
+  const app = await getTranslations("app");
   const roles = await getTranslations("roles");
   if (!me.mfa_verified) {
     return (
@@ -60,6 +61,11 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
       <div>
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
+        {health ? (
+          <Link href="/app/metrics#admin" className="mt-1 inline-block text-sm text-navy hover:underline">
+            {app("howCalculated")} →
+          </Link>
+        ) : null}
       </div>
 
       {health ? (

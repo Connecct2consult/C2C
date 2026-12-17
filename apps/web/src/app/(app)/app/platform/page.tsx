@@ -168,6 +168,7 @@ async function StaffHome() {
   const me = await requireStaff();
   const t = await getTranslations("staff");
   const roles = await getTranslations("roles");
+  const app = await getTranslations("app");
   const role = me.platform_role ?? "";
   const hasOverview = OVERVIEW_PERMS.some((p) => me.platform_permissions.includes(p));
   let data: FounderOverview | null = null;
@@ -184,6 +185,11 @@ async function StaffHome() {
         <h1 className="text-2xl font-semibold">{t("overviewTitle")}</h1>
         <p className="text-text-muted">{t("yourRole", { role: roles.has(role) ? roles(role) : role })}</p>
         {data ? <p className="mt-1 text-sm text-text-muted">{t("overviewIntro")}</p> : null}
+        {data ? (
+          <Link href="/app/metrics#staff" className="mt-1 inline-block text-sm text-navy hover:underline">
+            {app("howCalculated")} →
+          </Link>
+        ) : null}
       </div>
       {me.mfa_verified ? null : <StaffMfaNotice />}
       {data ? <Overview data={data} /> : me.mfa_verified && !hasOverview ? <p className="text-sm">{t("noSections")}</p> : null}

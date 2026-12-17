@@ -251,3 +251,18 @@ class NotificationPreference(Base):
     kind: Mapped[str] = mapped_column(Text, primary_key=True)
     in_app: Mapped[bool] = mapped_column(Boolean, server_default="true")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BusinessReport(Base):
+    """A saved report: a frozen snapshot of an organisation's records for a date range (0011).
+    Never updated; `content` is the ReportContent document the API built when it was created."""
+
+    __tablename__ = "business_reports"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"))
+    title: Mapped[str] = mapped_column(Text)
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    content: Mapped[dict[str, object]] = mapped_column(JSONB)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -100,3 +100,103 @@ async def test_unsafe_request_id_is_replaced(unit_client) -> None:  # type: igno
     assert r.headers["x-request-id"] != "abc<script>defgh"
     r = await unit_client.get("/health", headers={"X-Request-Id": "client-req-1234"})
     assert r.headers["x-request-id"] == "client-req-1234"
+
+
+# ---------- metric definitions catalogue (backlog E9-4) ----------
+
+
+def _metric_models() -> dict[str, type]:
+    from c2c_api.modules.admin.router import SystemHealth
+    from c2c_api.modules.business.router import BusinessDashboard, BusinessSummary
+    from c2c_api.modules.platform.router import CustomerStats, EnquiryStats
+    from c2c_api.modules.reports.router import ReportContent, ReportLists, ReportMetrics
+    from c2c_api.modules.sales.router import PipelineSummary
+
+    return {
+        m.__name__: m
+        for m in (
+            BusinessSummary,
+            BusinessDashboard,
+            CustomerStats,
+            EnquiryStats,
+            PipelineSummary,
+            SystemHealth,
+            ReportMetrics,
+            ReportLists,
+            ReportContent,
+        )
+    }
+
+
+# Fields of those responses that are not numbers people read: dates, labels, nested blocks
+# (whose own fields are checked) and version stamps.
+NOT_METRICS = {
+    "BusinessDashboard.today",
+    "BusinessDashboard.summary",
+    "PipelineSummary.today",
+    "SystemHealth.checked_at",
+    "SystemHealth.environment",
+    "SystemHealth.schema_version",
+    "ReportContent.version",
+    "ReportContent.generated_on",
+    "ReportContent.metrics",
+    "ReportContent.lists",
+}
+
+
+def test_every_displayed_number_has_a_definition() -> None:
+    from c2c_api.modules.metrics.catalogue import CATALOGUE
+
+    models = _metric_models()
+    covered = {f for m in CATALOGUE for f in m.fields}
+    every = {f"{name}.{field}" for name, model in models.items() for field in model.model_fields}  # type: ignore[attr-defined]
+    assert every - covered - NOT_METRICS == set(), "numbers without a definition in the metric catalogue"
+    assert covered - every == set(), "catalogue entries pointing at fields that do not exist"
+    assert covered & NOT_METRICS == set()
+
+
+def test_metric_catalogue_entries_are_complete_and_unique() -> None:
+    from c2c_api.modules.metrics.catalogue import CATALOGUE
+
+    ids = [m.id for m in CATALOGUE]
+    assert len(ids) == len(set(ids))
+    for m in CATALOGUE:
+        assert m.id.split(".")[0] in {"company", "reports", "staff", "sales", "admin"}
+        assert m.name and m.meaning and m.formula and m.source and m.shown_on.startswith("/app")
+
+
+def test_metric_formulas_use_the_same_status_lists_as_the_code() -> None:
+    from c2c_api.modules.business.router import OPEN_PROJECT
+    from c2c_api.modules.metrics.catalogue import by_id
+
+    formula = by_id()["company.open_projects"].formula
+    assert all(s.replace("_", " ") in formula for s in OPEN_PROJECT)
+
+
+# ---------- report period rules (backlog E9-6) ----------
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "ok"),
+    [
+        ("2026-12-01", "2026-12-01", True),
+        ("2026-01-01", "2026-12-31", True),
+        ("2025-12-01", "2026-12-02", True),  # 366 days
+        ("2025-12-01", "2026-12-03", False),  # 367 days
+        ("2026-12-02", "2026-12-01", False),  # ends before it starts
+        ("1999-12-31", "2000-01-01", False),
+    ],
+)
+def test_report_period_rules(start: str, end: str, ok: bool) -> None:
+    from pydantic import ValidationError
+
+    from c2c_api.modules.reports.router import ReportIn
+
+    try:
+        ReportIn(title="  December  ", period_start=start, period_end=end)  # type: ignore[arg-type]
+    except ValidationError:
+        assert not ok
+    else:
+        assert ok
+    if ok:
+        assert ReportIn(title="  December  ", period_start=start, period_end=end).title == "December"  # type: ignore[arg-type]

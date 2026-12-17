@@ -9,6 +9,8 @@ export type NavLabel =
   | "navProjects"
   | "navRequests"
   | "navDeliverables"
+  | "navReports"
+  | "navMetrics"
   | "navNew"
   | "navDetails"
   | "navSettings"
@@ -40,6 +42,7 @@ export function orgNav(orgId: string): NavItem[] {
     { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read" },
     { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
     { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read" },
+    { label: "navReports", href: `/app/orgs/${orgId}/reports`, icon: "chart", requires: "business.read" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read" },
     { label: "navSupport", href: `/app/orgs/${orgId}/support`, icon: "handshake", requires: "support.manage" },
     { label: "navSettings", href: `/app/orgs/${orgId}/settings`, icon: "key", requires: "org.update" },
@@ -89,6 +92,7 @@ const ORG_PAGES: Record<string, NavLabel> = {
   projects: "navProjects",
   requests: "navRequests",
   deliverables: "navDeliverables",
+  reports: "navReports",
 };
 
 /** Trail for an /app address. The last step has no link (it is the page you are on).
@@ -101,6 +105,7 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
   if (section === "security") trail.push({ label: "navSecurity" });
   else if (section === "notifications") trail.push({ label: "navNotifications" });
   else if (section === "search") trail.push({ label: "navSearch" });
+  else if (section === "metrics") trail.push({ label: "navMetrics" });
   else if (section === "platform") {
     trail.push({ label: "navStaffHome", href: "/app/platform" });
     if (id && STAFF_PAGES[id] && page) {

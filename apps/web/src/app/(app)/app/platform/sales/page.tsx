@@ -29,6 +29,7 @@ const inputClass = "rounded-md border border-border bg-surface px-3 py-2 text-sm
 async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
   const me = await requireStaff("platform.sales.read");
   const t = await getTranslations("sales");
+  const app = await getTranslations("app");
   if (!me.mfa_verified) {
     return (
       <div className="flex flex-col gap-6">
@@ -67,6 +68,9 @@ async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
         <div>
           <h1 className="text-2xl font-semibold">{t("title")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
+          <Link href="/app/metrics#sales.by_stage" className="mt-1 inline-block text-sm text-navy hover:underline">
+            {app("howCalculated")} →
+          </Link>
         </div>
         {canWrite ? (
           <Link href={`${base}/new`} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast">

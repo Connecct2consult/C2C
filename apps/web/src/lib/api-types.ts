@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Metrics */
+        get: operations["list_metrics_v1_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs": {
         parameters: {
             query?: never;
@@ -473,6 +490,42 @@ export interface paths {
         head?: never;
         /** Update Project */
         patch: operations["update_project_v1_orgs__org_id__projects__project_id__patch"];
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_v1_orgs__org_id__reports_get"];
+        put?: never;
+        /** Create Report */
+        post: operations["create_report_v1_orgs__org_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_v1_orgs__org_id__reports__report_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Report */
+        delete: operations["delete_report_v1_orgs__org_id__reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/orgs/{org_id}/service-requests": {
@@ -1679,6 +1732,25 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** MetricOut */
+        MetricOut: {
+            /** Area */
+            area: string;
+            /** Formula */
+            formula: string;
+            /** Id */
+            id: string;
+            /** Meaning */
+            meaning: string;
+            /** Name */
+            name: string;
+            /** Period */
+            period: string | null;
+            /** Shown On */
+            shown_on: string;
+            /** Source */
+            source: string;
+        };
         /** NewCodes */
         NewCodes: {
             /** Codes */
@@ -1919,6 +1991,177 @@ export interface components {
         RecoverOut: {
             /** Factors Removed */
             factors_removed: number;
+        };
+        /** ReportContent */
+        ReportContent: {
+            /**
+             * Generated On
+             * Format: date
+             */
+            generated_on: string;
+            lists: components["schemas"]["ReportLists"];
+            metrics: components["schemas"]["ReportMetrics"];
+            /** Truncated */
+            truncated: string[];
+            /** Version */
+            version: number;
+        };
+        /** ReportIn */
+        ReportIn: {
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ReportItem
+         * @description One record behind a number: enough to name it and open it. `date` is the day it was
+         *     created (created lists) or its due date (due and overdue lists).
+         */
+        ReportItem: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "client" | "project" | "request" | "deliverable";
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** ReportLists */
+        ReportLists: {
+            /** Clients Created */
+            clients_created: components["schemas"]["ReportItem"][];
+            /** Deliverables Created */
+            deliverables_created: components["schemas"]["ReportItem"][];
+            /** Due In Period */
+            due_in_period: components["schemas"]["ReportItem"][];
+            /** Overdue Open */
+            overdue_open: components["schemas"]["ReportItem"][];
+            /** Projects Created */
+            projects_created: components["schemas"]["ReportItem"][];
+            /** Requests Created */
+            requests_created: components["schemas"]["ReportItem"][];
+        };
+        /**
+         * ReportMetrics
+         * @description The numbers in a report. Definitions: GET /v1/metrics, area 'reports'.
+         */
+        ReportMetrics: {
+            /** Clients Created */
+            clients_created: number;
+            /** Deliverables Created */
+            deliverables_created: number;
+            /** Deliverables Due */
+            deliverables_due: number;
+            /** Deliverables Due Finished */
+            deliverables_due_finished: number;
+            /** Overdue Open */
+            overdue_open: number;
+            /** Projects Created */
+            projects_created: number;
+            /** Projects Due */
+            projects_due: number;
+            /** Projects Due Finished */
+            projects_due_finished: number;
+            /** Requests By Category */
+            requests_by_category: {
+                [key: string]: number;
+            };
+            /** Requests By Priority */
+            requests_by_priority: {
+                [key: string]: number;
+            };
+            /** Requests Created */
+            requests_created: number;
+            status_now: components["schemas"]["BusinessSummary"];
+        };
+        /** ReportOut */
+        ReportOut: {
+            content: components["schemas"]["ReportContent"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Title */
+            title: string;
+        };
+        /** ReportPage */
+        ReportPage: {
+            /** Items */
+            items: components["schemas"]["ReportSummaryOut"][];
+            /** Total */
+            total: number;
+        };
+        /** ReportSummaryOut */
+        ReportSummaryOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Title */
+            title: string;
         };
         /** RequestIn */
         RequestIn: {
@@ -2565,6 +2808,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_metrics_v1_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricOut"][];
                 };
             };
         };
@@ -3445,6 +3708,137 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_v1_orgs__org_id__reports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_report_v1_orgs__org_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_v1_orgs__org_id__reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_v1_orgs__org_id__reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

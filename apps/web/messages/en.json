@@ -90,7 +90,10 @@
     "navSearch": "Search",
     "searchLabel": "Search records",
     "searchPlaceholder": "Search…",
-    "bell": "{count, plural, =0 {Notifications, none unread} one {Notifications, # unread} other {Notifications, # unread}}"
+    "bell": "{count, plural, =0 {Notifications, none unread} one {Notifications, # unread} other {Notifications, # unread}}",
+    "navReports": "Reports",
+    "navMetrics": "How numbers are calculated",
+    "howCalculated": "How these numbers are calculated"
   },
   "members": {
     "title": "Members",
@@ -2901,5 +2904,109 @@
     "more": "See all matching {group}",
     "staffTitle": "C2C staff",
     "staffMfa": "Sign in with two-factor to also search sales leads and website enquiries."
+  },
+  "reports": {
+    "title": "Reports",
+    "intro": "A report counts your organisation's own records for the dates you choose and keeps the records behind each number. It is saved as it was when it was made and is never recalculated.",
+    "loading": "Loading reports…",
+    "newReport": "New report",
+    "empty": "No reports yet.",
+    "emptyWrite": "No reports yet. Make your first one to see what happened over a period.",
+    "colTitle": "Report",
+    "colPeriod": "Period",
+    "colMade": "Made",
+    "table": "Saved reports",
+    "period": "{start} – {end}",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "newTitle": "New report",
+    "newIntro": "Pick the dates. Days are counted in UTC. A report can cover up to 366 days and cannot start in the future.",
+    "fieldTitle": "Report name",
+    "fieldStart": "First day",
+    "fieldEnd": "Last day",
+    "presetsLabel": "Quick choices",
+    "presets": {
+      "last30": "Last 30 days",
+      "thisMonth": "This month so far",
+      "lastMonth": "Last month"
+    },
+    "create": "Make report",
+    "creating": "Counting records…",
+    "errors": {
+      "title": "Give the report a name of 2 to 200 characters.",
+      "missing": "Choose both days.",
+      "order": "The last day cannot be before the first day.",
+      "tooLong": "A report can cover at most 366 days.",
+      "future": "The period cannot start in the future.",
+      "tooEarly": "The first day is too early."
+    },
+    "madeOn": "Made on {date}. The numbers show the records as they were then.",
+    "numbersTitle": "Numbers",
+    "created": "Added in the period",
+    "createdKinds": {
+      "clients": "Clients",
+      "projects": "Projects",
+      "requests": "Service requests",
+      "deliverables": "Deliverables"
+    },
+    "byCategory": "Requests by category",
+    "byPriority": "Requests by priority",
+    "noneInPeriod": "None in this period.",
+    "dueTitle": "Due in the period",
+    "dueProjects": "Projects due",
+    "dueDeliverables": "Deliverables due",
+    "finishedOf": "{finished} of {due} finished ({share}%)",
+    "finishedNone": "Nothing was due",
+    "overdueTitle": "Overdue when the report was made",
+    "overdueHint": "Unfinished projects and deliverables past their due date",
+    "statusTitle": "Status when the report was made",
+    "statusHint": "All records, by status",
+    "kindsStatus": {
+      "clients": "Clients",
+      "projects": "Projects",
+      "service_requests": "Service requests",
+      "deliverables": "Deliverables"
+    },
+    "listsTitle": "Records behind the numbers",
+    "listsIntro": "Each record opens its own page. A record deleted since the report was made no longer opens.",
+    "lists": {
+      "requests_created": "Service requests added",
+      "projects_created": "Projects added",
+      "deliverables_created": "Deliverables added",
+      "clients_created": "Clients added",
+      "due_in_period": "Due in the period",
+      "overdue_open": "Overdue when the report was made"
+    },
+    "listEmpty": "None.",
+    "truncated": "Only the first 100 are listed; the number above counts all of them.",
+    "kinds": {
+      "client": "Client",
+      "project": "Project",
+      "request": "Service request",
+      "deliverable": "Deliverable"
+    },
+    "dueOn": "due {date}",
+    "addedOn": "added {date}",
+    "deleteTitle": "Delete report",
+    "deleteHint": "Deleting a report removes only the report. The records it counted stay as they are.",
+    "deleteConfirm": "Yes, delete this report",
+    "deleteButton": "Delete report"
+  },
+  "metrics": {
+    "title": "How numbers are calculated",
+    "intro": "Every number in the app is counted from real records in the database. This page says what each one means, how it is counted and where it comes from. Nothing is estimated or made up; where data is not connected yet, the app says so instead of showing a number.",
+    "loading": "Loading definitions…",
+    "areas": {
+      "company": "Company overview",
+      "reports": "Reports",
+      "staff": "C2C staff overview and sales",
+      "admin": "Administration"
+    },
+    "meaning": "What it means",
+    "formula": "How it is counted",
+    "source": "Where it comes from",
+    "period": "Time rule",
+    "shownOn": "Shown on"
   }
 }

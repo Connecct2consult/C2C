@@ -2474,6 +2474,61 @@
         "title": "MembershipOut",
         "type": "object"
       },
+      "MetricOut": {
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "shown_on": {
+            "title": "Shown On",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "area",
+          "name",
+          "meaning",
+          "formula",
+          "source",
+          "period",
+          "shown_on"
+        ],
+        "title": "MetricOut",
+        "type": "object"
+      },
       "NewCodes": {
         "properties": {
           "codes": {
@@ -3218,6 +3273,352 @@
           "factors_removed"
         ],
         "title": "RecoverOut",
+        "type": "object"
+      },
+      "ReportContent": {
+        "properties": {
+          "generated_on": {
+            "format": "date",
+            "title": "Generated On",
+            "type": "string"
+          },
+          "lists": {
+            "$ref": "#/components/schemas/ReportLists"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ReportMetrics"
+          },
+          "truncated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Truncated",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "generated_on",
+          "metrics",
+          "lists",
+          "truncated"
+        ],
+        "title": "ReportContent",
+        "type": "object"
+      },
+      "ReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "period_start",
+          "period_end"
+        ],
+        "title": "ReportIn",
+        "type": "object"
+      },
+      "ReportItem": {
+        "description": "One record behind a number: enough to name it and open it. `date` is the day it was\ncreated (created lists) or its due date (due and overdue lists).",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "client",
+              "project",
+              "request",
+              "deliverable"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "status",
+          "date"
+        ],
+        "title": "ReportItem",
+        "type": "object"
+      },
+      "ReportLists": {
+        "properties": {
+          "clients_created": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItem"
+            },
+            "title": "Clients Created",
+            "type": "array"
+          },
+          "deliverables_created": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItem"
+            },
+            "title": "Deliverables Created",
+            "type": "array"
+          },
+          "due_in_period": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItem"
+            },
+            "title": "Due In Period",
+            "type": "array"
+          },
+          "overdue_open": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItem"
+            },
+            "title": "Overdue Open",
+            "type": "array"
+          },
+          "projects_created": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItem"
+            },
+            "title": "Projects Created",
+            "type": "array"
+          },
+          "requests_created": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItem"
+            },
+            "title": "Requests Created",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clients_created",
+          "projects_created",
+          "requests_created",
+          "deliverables_created",
+          "due_in_period",
+          "overdue_open"
+        ],
+        "title": "ReportLists",
+        "type": "object"
+      },
+      "ReportMetrics": {
+        "description": "The numbers in a report. Definitions: GET /v1/metrics, area 'reports'.",
+        "properties": {
+          "clients_created": {
+            "title": "Clients Created",
+            "type": "integer"
+          },
+          "deliverables_created": {
+            "title": "Deliverables Created",
+            "type": "integer"
+          },
+          "deliverables_due": {
+            "title": "Deliverables Due",
+            "type": "integer"
+          },
+          "deliverables_due_finished": {
+            "title": "Deliverables Due Finished",
+            "type": "integer"
+          },
+          "overdue_open": {
+            "title": "Overdue Open",
+            "type": "integer"
+          },
+          "projects_created": {
+            "title": "Projects Created",
+            "type": "integer"
+          },
+          "projects_due": {
+            "title": "Projects Due",
+            "type": "integer"
+          },
+          "projects_due_finished": {
+            "title": "Projects Due Finished",
+            "type": "integer"
+          },
+          "requests_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Requests By Category",
+            "type": "object"
+          },
+          "requests_by_priority": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Requests By Priority",
+            "type": "object"
+          },
+          "requests_created": {
+            "title": "Requests Created",
+            "type": "integer"
+          },
+          "status_now": {
+            "$ref": "#/components/schemas/BusinessSummary"
+          }
+        },
+        "required": [
+          "clients_created",
+          "projects_created",
+          "requests_created",
+          "deliverables_created",
+          "requests_by_category",
+          "requests_by_priority",
+          "projects_due",
+          "projects_due_finished",
+          "deliverables_due",
+          "deliverables_due_finished",
+          "overdue_open",
+          "status_now"
+        ],
+        "title": "ReportMetrics",
+        "type": "object"
+      },
+      "ReportOut": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ReportContent"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "period_start",
+          "period_end",
+          "created_at",
+          "created_by",
+          "content"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ReportPage",
+        "type": "object"
+      },
+      "ReportSummaryOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "period_start",
+          "period_end",
+          "created_at",
+          "created_by"
+        ],
+        "title": "ReportSummaryOut",
         "type": "object"
       },
       "RequestIn": {
@@ -4501,6 +4902,31 @@
         "summary": "Mark Read",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/v1/metrics": {
+      "get": {
+        "operationId": "list_metrics_v1_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MetricOut"
+                  },
+                  "title": "Response List Metrics V1 Metrics Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Metrics",
+        "tags": [
+          "metrics"
         ]
       }
     },
@@ -6031,6 +6457,221 @@
         "summary": "Update Project",
         "tags": [
           "business"
+        ]
+      }
+    },
+    "/v1/orgs/{org_id}/reports": {
+      "get": {
+        "operationId": "list_reports_v1_orgs__org_id__reports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Reports",
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "operationId": "create_report_v1_orgs__org_id__reports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/orgs/{org_id}/reports/{report_id}": {
+      "delete": {
+        "operationId": "delete_report_v1_orgs__org_id__reports__report_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Report",
+        "tags": [
+          "reports"
+        ]
+      },
+      "get": {
+        "operationId": "get_report_v1_orgs__org_id__reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "reports"
         ]
       }
     },
