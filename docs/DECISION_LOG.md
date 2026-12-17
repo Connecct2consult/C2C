@@ -41,6 +41,8 @@ Decisions are never edited silently. To change one, add a new entry that superse
 | D-29 | Website requests go to their own `website_enquiries` table, not `service_requests` | Accepted (engineering, 2026-12-13) | Engineering |
 | D-30 | Keep fast pre-built pages; scripts keep `'unsafe-inline'` CSP until launch review | Accepted (2026-12-14) | Founder |
 | D-31 | Sales pipeline is staff-only: employees read and edit every lead, only owners and admins delete | Accepted (2026-12-16) | Founder |
+| D-32 | Time-limited, read-only support access: client owners/admins give it (1 hour to 7 days), staff need two-factor, every look logged | Accepted (2026-12-17) | Founder |
+| D-33 | In-app notifications: who is told what; email copies once an email service is chosen | Accepted (2026-12-17) | Founder |
 
 ---
 
@@ -341,7 +343,7 @@ Decisions are never edited silently. To change one, add a new entry that superse
 
 
 ## D-32 — How C2C support may look at a client's records
-- **Date:** 2026-12-16 · **Status:** Proposed (built this way; the founder can change any default)
+- **Date:** 2026-12-16 · **Status:** Accepted 2026-12-17 by the founder ("D-32 is fine"): kept as proposed
 - **Context:** Phase 3 adds time-limited support access (E9-9): a client lets C2C support read their records to help with a problem. Client data must never be visible to C2C staff without the client's say-so.
 - **Decision:**
   - Only the client's owners and admins can give access (new permission `support.manage`). They give a reason and a length: 1 hour, 8 hours, 1 day, 3 days or at most 7 days. They can end it at any time; it ends on its own when the time runs out.
@@ -350,10 +352,10 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - The database enforces all of it: staff can read a client's rows only while an open grant exists, grants can only be ended (never extended or deleted), and the 7-day limit is a database rule.
   - Every page a staff member opens is logged, and the client's owners and admins see that log ("Viewed your projects", who, when).
   - Giving access does not need a two-factor sign-in from the client, to keep it easy; ending it never needs anything.
-- **Open questions for the founder:** should giving access need two-factor too? Is 7 days the right maximum?
+- **Founder answer (2026-12-17):** accepted as built. Staff need a two-factor sign-in to use access; 7 days stays the maximum; the client giving access does not need two-factor.
 
 ## D-33 — Who is told what (in-app notifications)
-- **Date:** 2026-12-16 · **Status:** Proposed (built this way; the founder can change any rule)
+- **Date:** 2026-12-16 · **Status:** Accepted 2026-12-17 by the founder ("D-33 yes")
 - **Context:** Phase 3 adds a notifications centre (E9-5). Notifications must never leak one organisation's data to another.
 - **Decision:**
   - In-app only for now. Email notifications come once an email service is chosen.
@@ -362,4 +364,4 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Nobody is told about their own action. Each person can switch any type off.
   - The database decides who receives a notification, and only for members who may see that kind of record. A notification from one organisation can never reach another. If someone leaves an organisation, its notifications disappear from their list.
   - If saving a notification fails, the action itself still succeeds and the failure is logged.
-- **Open questions for the founder:** should anything also go by email once that is set up (for example new requests to owners)?
+- **Founder answer (2026-12-17):** yes. Once an email service is chosen (D-28), notifications such as new service requests to company owners also go out by email, with the same per-type on/off switches. Pending until then (E9-5, E3-3).
