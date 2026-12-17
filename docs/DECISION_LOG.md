@@ -18,7 +18,7 @@ Decisions are never edited silently. To change one, add a new entry that superse
 | D-06 | Browser never accesses data directly; FastAPI is the only data gateway; RLS as second layer | Accepted (2026-12-12) | Founder |
 | D-07 | Alembic is the sole migration owner | Accepted (2026-12-12) | Engineering |
 | D-08 | Arq (Redis) for background jobs instead of Celery | Accepted (2026-12-12) | Founder |
-| D-09 | AI providers for Phase 4a: free open models behind one switchable gateway (NVIDIA trial for development, Cloudflare Workers AI for client data) | Proposed 2026-12-17, awaiting founder approval | Founder |
+| D-09 | AI providers for Phase 4a: free open models behind one switchable gateway (NVIDIA trial for development, Cloudflare Workers AI for client data) | Approved by founder 2026-12-18 (free only; no paid budget yet) | Founder |
 | D-10 | Thin in-house LLM provider layer; no agent framework in MVP | Accepted (2026-12-12) | Engineering |
 | D-11 | Defer n8n until Phase 9+ | Accepted (2026-12-12) | Founder |
 | D-12 | Brand assets: logo and colours taken from the founder's 2026 brochure | Accepted (2026-12-15) | Founder |
@@ -125,7 +125,7 @@ Decisions are never edited silently. To change one, add a new entry that superse
 - **Fallback:** If a needed feature is missing (e.g. complex routing or canvas workflows), swap the dispatch layer for Celery behind the same `enqueue()` interface.
 
 ## D-09 — AI providers, budget and offline-first development
-- **Status:** Proposed 2026-12-17 (research only; no accounts or keys created). Awaiting the founder's approval before Phase 4 starts.
+- **Status:** Approved by the founder 2026-12-18: "can we start from open sourced models for now for free? Nvidia offers free GPUs and Models to use we can use them for now". Free models only for now: NVIDIA's free trial for development with made-up data; Cloudflare Workers AI for real client data when pilots start. No paid budget approved: the gateway stops at the free limits. The founder creates the NVIDIA (and later Cloudflare) accounts and keys. Proposed 2026-12-17.
 - **Context:**
   - Rule 9 says local development must not require paid APIs; the spec forbids paid API costs without authorisation.
   - The founder asked (2026-12-17) to start with free open-source models, for example NVIDIA's free models and GPUs.
