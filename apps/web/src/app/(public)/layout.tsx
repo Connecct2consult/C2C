@@ -7,7 +7,8 @@ const NAV_KEYS = [
   "industries", "pricing", "insights", "about", "contact", "book", "bookShort", "logIn", "openMenu", "closeMenu", "toggleTheme",
 ] as const;
 
-/** Frame for every public website page: skip link, draft notice, header, footer. */
+/** Frame for every public website page: skip link, header, footer. (The draft notice was removed
+ *  on 2026-12-17 after the founder approved the copy, DECISION_LOG D-12.) */
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
   const t = await getTranslations("site");
   const labels = Object.fromEntries(NAV_KEYS.map((k) => [k, t(`nav.${k}`)])) as NavLabels;
@@ -19,10 +20,6 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
       >
         {t("skip")}
       </a>
-      {/* PLACEHOLDER notice: remove once the founder approves the copy (DECISION_LOG D-12). */}
-      <p className="border-b border-dashed border-amber-600/30 bg-amber-50 px-5 py-2 text-center text-xs text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">
-        {t("notice")}
-      </p>
       <SiteNav l={labels} />
       <main id="main" className="flex-1">
         {children}

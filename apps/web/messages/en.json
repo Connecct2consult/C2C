@@ -316,7 +316,6 @@
     "act_platform_users_listed": "Opened the user list"
   },
   "site": {
-    "notice": "Preview build. Wording is a draft awaiting the founder’s approval; details marked “to be confirmed” are placeholders.",
     "skip": "Skip to main content",
     "nav": {
       "label": "Main",
