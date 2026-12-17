@@ -1,9 +1,47 @@
-# Render "Blueprint" for the website REVIEW PREVIEW (free plan, password protected).
+# Render "Blueprint" for the password-protected TEST LINK (free plans only, Frankfurt).
 # Not production: going live is Phase 11 and needs the founder's approval (D-13 / D-28).
-# The preview has no database or API, so forms say "not connected yet" and sign-in is off.
+# Made-up data only (D-17). Database and sign-in: the separate Supabase project "c2c-test".
+#
+# Secrets are marked `sync: false`: they are typed into Render (dashboard or API), never stored
+# here, because this repository is public.
+#   DATABASE_URL      the API's own login (c2c_api, no power to skip Row Level Security), through
+#                     Supabase's session pooler: postgresql+asyncpg://c2c_api.<ref>:<pw>@<pooler>:5432/postgres
+#   PREVIEW_PASSWORD  every page of the test link asks for it first (any user name)
+#
+# Free-plan limits: services sleep after 15 minutes without visits (the next visit takes about a
+# minute); the Supabase project pauses after 7 days without use.
 services:
   - type: web
-    name: c2c-preview
+    name: c2c-test-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: apps/api
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    # --proxy-headers: rate limits and the audit log see the visitor's address, not Render's proxy.
+    startCommand: .venv/bin/uvicorn c2c_api.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ENVIRONMENT
+        value: staging
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: c2c-test-kv
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: '["https://c2c-test-web.onrender.com"]'
+      - key: WEB_BASE_URL
+        value: https://c2c-test-web.onrender.com
+
+  - type: web
+    name: c2c-test-web
     runtime: node
     plan: free
     region: frankfurt
@@ -14,17 +52,22 @@ services:
         value: "24"
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"
-      - key: NEXT_PUBLIC_PREVIEW_MODE
-        value: "true"
-      # The founder types this into the Render dashboard; it is never stored in the code.
       - key: PREVIEW_PASSWORD
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://c2c-preview.onrender.com
-      # Placeholders only: the preview never contacts a sign-in service or the API.
+        value: https://c2c-test-web.onrender.com
+      # Public by design (they reach the browser), but kept out of this file so the repository is
+      # not tied to one test project.
       - key: NEXT_PUBLIC_SUPABASE_URL
-        value: https://preview-not-connected.invalid
+        sync: false
       - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-        value: preview-not-connected
+        sync: false
       - key: API_BASE_URL
-        value: http://127.0.0.1:9
+        value: https://c2c-test-api.onrender.com
+
+  - type: keyvalue
+    name: c2c-test-kv
+    plan: free
+    region: frankfurt
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # only these services can reach it
