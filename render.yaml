@@ -50,8 +50,8 @@ services:
     plan: free
     region: frankfurt
     autoDeployTrigger: "off"
-    buildCommand: corepack enable pnpm && pnpm install --frozen-lockfile && pnpm --filter web build
-    startCommand: pnpm --filter web start
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm --filter web build
+    startCommand: corepack pnpm --filter web start
     envVars:
       - key: NODE_VERSION
         value: "24"
