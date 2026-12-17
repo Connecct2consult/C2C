@@ -86,13 +86,14 @@ test("staff turn a website request into a lead, work it through the pipeline and
     await expect(leadRow).toContainText("$12,500.00");
 
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/sales-list.png`, fullPage: true });
-    // Phone: the pipeline and the overview fit the screen.
+    // Phone: the pipeline, the website requests and the overview fit the screen (wide tables
+    // scroll inside their own box).
     await page.setViewportSize({ width: 375, height: 812 });
-    for (const url of ["/app/platform/sales", "/app/platform"]) {
+    for (const url of ["/app/platform/sales", "/app/platform/enquiries", "/app/platform"]) {
       await page.goto(url);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/sales-phone${url.endsWith("sales") ? "" : "-overview"}.png`, fullPage: true });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/phone-${url.split("/").pop()}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/app/platform/sales?q=${encodeURIComponent(visitor)}`);

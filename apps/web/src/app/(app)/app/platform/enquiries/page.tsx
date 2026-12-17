@@ -52,7 +52,7 @@ async function Enquiries() {
       {rows.length === 0 ? (
         <p className="text-text-muted">{t("enquiriesEmpty")}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full text-sm">
             <thead className="bg-surface-muted text-text-muted">
               <tr>

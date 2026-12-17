@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-17 |
-| **Current phase** | **Phase 3 — Client, founder and admin dashboards: in progress** (steps 1–7 done; step 7 on 2026-12-17). Phase 1 complete (2026-12-15). Phase 2 website built and in founder review |
+| **Current phase** | **Phase 3 — Client, founder and admin dashboards: complete** (final check 2026-12-17, section 3). Next: Phase 4 (AI orchestration), which waits for the AI budget decision (D-09). Phase 1 complete (2026-12-15). Phase 2 website live on GitHub Pages (founder approved the wording 2026-12-17; hidden from search engines until switched on) |
 | **Blocking** | Nothing. Docker, local Supabase (Postgres 17, Auth) and Redis run since 2026-12-12 |
-| **Project folder** | `D:\AI-Lab\c2c` (git on `main`, pushed to private GitHub repo `Connecct2consult/C2C`) |
+| **Project folder** | `D:\AI-Lab\c2c` (git on `main`, pushed to GitHub repo `Connecct2consult/C2C`, public since 2026-12-17) |
 
 ## 1. Overall status
 
@@ -25,11 +25,25 @@
 | — | Environment & repo | M0 | ✅ Done | Folder, git, pnpm, uv, Docker/WSL2, private GitHub repo. Branch protection deferred (paid plan) |
 | 1 | Foundation | M1 | ✅ Complete | All Phase 1 acceptance criteria met; CI green on GitHub (2026-12-15) |
 | 4a/6a | AI walking skeleton | M2 | ⏳ Pending | Needs AI budget decision (D-09) |
-| 2 | Website | M3 | 🟡 Built, ready for founder review | 12 public pages, sign-in pages restyled, contact and booking forms saved to the database, staff screen for requests. Draft wording and placeholders until the founder supplies logo, copy, contact details and legal review. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and MASTER_BACKLOG E3 |
-| 3 | Dashboards | M9 | 🟡 In progress | Done: app frame, business records (clients, projects, requests, deliverables), company overview, founder overview and sales pipeline, support access, admin users and health, notifications and search. Also done (step 7, 2026-12-17): metric definitions catalogue (E9-4) and saved reports (E9-6). Left: the final Phase 3 check (step 8). AI, billing and finance parts of the dashboards come with Phases 4–8 |
+| 2 | Website | M3 | 🟢 Live (GitHub Pages) | 12 public pages, sign-in pages restyled, contact and booking forms saved to the database, staff screen for requests. Wording approved by the founder 2026-12-17; live at https://connecct2consult.github.io/C2C/, hidden from search engines until switched on. Still open: office address, contact details, legal company name, team profiles, and the legal review of the privacy and terms pages. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and MASTER_BACKLOG E3 |
+| 3 | Dashboards | M9 | ✅ Complete (Phase 3 scope) | All five Phase 3 acceptance criteria met (section 3, 2026-12-17). Built: app frame, business records (clients, projects, requests, deliverables), company overview, founder overview and sales pipeline, support access, admin users and health, notifications and search, metric definitions and saved reports. The AI, approvals, knowledge, billing and finance parts of the three dashboards are labelled on screen with the phase that brings them (4–9); M9 is fully closed when those phases add them |
 | 4–11 | Remaining phases | M4–M13 | ⏳ Pending | — |
 
-## 3. Phase 1 acceptance criteria (EXECUTION_PLAN M1)
+## 3. Phase 3 acceptance criteria (final check, 2026-12-17)
+
+| # | Criterion (spec Phase 3, EXECUTION_PLAN M9) | Status | Evidence |
+|---|---|---|---|
+| 1 | Each dashboard shows real backend data | ✅ Tested | Company overview, staff overview, sales pipeline, admin health and reports are counted from database records on each request: `test_dashboard_shows_only_real_open_work`, `test_summary_and_founder_overview`, `test_admin_users_and_health`, `test_report_counts_lists_and_links`. No sample or made-up numbers anywhere |
+| 2 | Role restrictions work | ✅ Tested | Per role (viewer, staff, admin, owner): `test_role_permissions`, `test_report_roles`, `test_lead_rules_activities_and_deletion`. Staff need two-factor: `test_only_staff_with_two_factor_reach_the_pipeline`. Organisations never see each other's data, also in the database itself: `test_other_organisations_cannot_see_or_link_records`, `test_database_hides_records_without_context`, `test_reports_stay_inside_their_organisation`, `test_database_hides_leads_without_staff_permission`, `test_database_keeps_support_read_only_and_time_limited`, `test_search_stays_inside_each_persons_organisations`. Customers see no staff number definitions: `test_metric_definitions_hide_staff_areas_from_customers` |
+| 3 | Create, read, update and delete work | ✅ Tested | Clients, projects, requests, deliverables, leads and activities, support access, reports, notification settings: API tests above, and in the browser `business-records`, `sales-pipeline`, `support-access`, `reports`, `notifications-search` |
+| 4 | No made-up production numbers; every number has a definition | ✅ Tested | 30 definitions (meaning, formula, source tables, time rule) on "How numbers are calculated", summarised in [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md#metric-definitions). A unit test fails if any dashboard or report number has no definition. Data that is not connected yet (revenue, costs, churn, AI usage, approvals, billing, finance) is shown as "Coming in later phases" with its phase, never as a number |
+| 5 | Layouts work on phone, tablet and desktop | ✅ Tested | All 24 app pages checked at 375, 768 and 1024+ pixels wide on 2026-12-17. One bug found and fixed: on the Website requests page (and possibly other wide tables), hidden screen-reader labels pushed the whole page wider than a phone screen; every table box now keeps them inside. Browser tests check phone width on 7 pages, now including Website requests |
+
+Spec Parts 10–12 also list modules that belong to later phases. They are labelled on screen, not faked: AI employees and agent monitoring (Phases 4–5), tasks and approvals (6), knowledge (7), billing, credits, plans and feature switches (8), finance from connected accounts and integrations (9), background jobs and error monitoring (4, 11).
+
+Test totals (2026-12-17): **116 API tests run locally (3 rate-limit tests skipped there; GitHub runs them with a test Redis), 130 web unit tests, 16 browser tests.**
+
+## 3a. Phase 1 acceptance criteria (EXECUTION_PLAN M1)
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|

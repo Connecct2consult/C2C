@@ -149,7 +149,7 @@ async function RecordList({ params, searchParams }: Pick<Props, "params" | "sear
           {filtered ? t("ui.results", { count: 0 }) : t(`kinds.${kind}.empty`)}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("ui.table", { kind: t(`kinds.${kind}.title`) })}</caption>
             <thead className="bg-surface-muted text-text-muted">

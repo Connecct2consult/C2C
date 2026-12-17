@@ -2542,6 +2542,10 @@
       "billing": {
         "name": "Subscription, credits and billing",
         "when": "Phase 8"
+      },
+      "finance": {
+        "name": "Finance and analytics from your connected accounts (QuickBooks, Airwallex)",
+        "when": "Phase 9"
       }
     },
     "loading": "Loading overview…"

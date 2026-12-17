@@ -158,7 +158,7 @@ async function ReadOnlyRecords({ params, searchParams }: Props) {
       {rows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-text-muted">{t("empty_kind")}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full text-sm">
             <caption className="sr-only">{t(`kinds.${kind}`)}</caption>
             <thead className="bg-surface-muted text-text-muted">

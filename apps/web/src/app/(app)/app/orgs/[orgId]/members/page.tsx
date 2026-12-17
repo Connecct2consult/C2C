@@ -35,7 +35,7 @@ async function Members({ params }: { params: PageProps<"/app/orgs/[orgId]/member
       <div>
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="bg-surface-muted text-start text-text-muted">
             <tr>

@@ -91,7 +91,7 @@ async function Support({ params }: Pick<Props, "params">) {
         {data.log.length === 0 ? (
           <p className="text-sm">{t("logEmpty")}</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
             <table className="w-full text-sm">
               <caption className="sr-only">{t("logTitle")}</caption>
               <thead className="bg-surface-muted text-text-muted">

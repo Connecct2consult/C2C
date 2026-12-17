@@ -23,6 +23,12 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | `invitations` | Pending membership | Only the SHA-256 of the token is stored. Single use, expiry, revocable, bound to the invitee's email. Accepted through `c2c.accept_invitation()` |
 | `mfa_recovery_codes` | Two-factor recovery codes (migration 0006) | Only SHA-256 hashes; one-time (`used_at`); each person sees and changes only their own rows. Cancelled when used, replaced, or two-factor is switched off |
 | `audit_logs` | Append-only trail | The API holds INSERT/SELECT only. Reading needs `audit.read` in the current org |
+| `website_enquiries` | Contact and consultation forms from the public website (migration 0005) | No org_id: prospects are not tenants (D-29). The API has no direct access; only `submit_website_enquiry()` (anyone, with a per-email flood guard) and `platform_website_enquiries()` (staff with `platform.enquiries.read`) |
+| `clients`, `projects`, `service_requests`, `deliverables` | A customer organisation's own business records (migration 0007) | Each row belongs to one org. Links use composite keys (org_id, id), so a record can never point into another org. Status lists are fixed by CHECK constraints |
+| `sales_leads`, `sales_activities` | C2C's own sales pipeline (migration 0008) | No org_id (C2C's prospects, not tenant data; D-31). Staff only, by `platform.sales.*`. A trigger records when the stage changed and when the lead closed (won or lost) |
+| `support_grants` | Time-limited read access for C2C support (migration 0009, D-32) | Opened by an org owner or admin (`support.manage`) with a reason, for at most 7 days; can be ended early. No DELETE grant, so the history stays |
+| `notifications`, `notification_preferences` | In-app notifications and per-person on/off settings (migration 0010, D-33) | The API cannot insert notifications directly: `notify_org()` and `notify_staff()` choose the recipients. Each person reads and marks only their own |
+| `business_reports` | Saved reports: a snapshot of an org's own records for chosen dates, with the ids of the records behind each number (migration 0011) | At most 366 days; content under 1 MB. No UPDATE grant: a report is never edited after it is made |
 
 ## Row Level Security summary
 | Table | SELECT | INSERT | UPDATE | DELETE |
@@ -34,6 +40,13 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | invitations | `members.invite` in the current org | same | same | — |
 | mfa_recovery_codes | own rows | own rows | own rows | own rows |
 | audit_logs | `audit.read` in the current org | actor = current user; org is null or the current org | — | — |
+| website_enquiries | — (staff list through `platform_website_enquiries()`) | — (through `submit_website_enquiry()`) | — | — |
+| clients, projects, service_requests, deliverables | `business.read` in the current org; or staff with `platform.support_access` while the org has an open support grant | `business.write` in the current org, as yourself | `business.write` | `business.delete` |
+| sales_leads, sales_activities | `platform.sales.read` | `platform.sales.write` | `platform.sales.write` (leads only) | `platform.sales.delete` |
+| support_grants | `support.manage` in the current org | `support.manage`, as yourself | ending it only, as yourself (trigger guards the other columns) | — |
+| notifications | own rows, while still a member of the org (or still staff) | — (through `notify_org()` / `notify_staff()`) | `read_at` of own rows only | — |
+| notification_preferences | own rows | own rows | own rows | own rows |
+| business_reports | `business.read` in the current org | `business.write`, as yourself | — | `business.delete` |
 
 ## SECURITY DEFINER functions
 These run with owner rights so policies don't recurse. Each checks the caller's context itself.
@@ -44,6 +57,9 @@ These run with owner rights so policies don't recurse. Each checks the caller's 
 - `current_user_has_mfa()` (migration 0003): whether the *signed-in* person has a verified two-factor factor in Supabase's `auth.mfa_factors`. Takes no user id, so it cannot be used to probe other accounts; returns false where Supabase's auth schema is absent.
 - `platform_audit_log(limit)` (migration 0004): platform-level audit events only (`org_id IS NULL`, action `platform.*`) with actor and target emails, for staff holding `platform.audit.read`. No customer activity, IPs or user agents.
 - `platform_org_directory()`: organisation **metadata** only (id, name, slug, dates, member count), for staff holding `platform.orgs.read`. Customer content is never returned.
+
+## Metric definitions
+Every number the dashboards and reports show has a definition: what it means, how it is counted, which tables it comes from, its time rule and the page it appears on. The definitions are kept in code next to the counting queries, in `apps/api/src/c2c_api/modules/metrics/catalogue.py`, so they cannot drift from what is actually counted. They are served by `GET /v1/metrics` and shown in the app on the page "How numbers are calculated" (`/app/metrics`); staff and admin definitions only to C2C staff. A unit test fails if any number in a dashboard or report response has no definition, or a definition names a field that does not exist. Main sources: `clients`, `projects`, `service_requests`, `deliverables` (company dashboard and reports); `organizations`, `website_enquiries`, `sales_leads`, `support_grants` (staff overview and sales); `users`, `audit_logs` and live checks of the database and Redis (admin).
 
 ## Migration rules
 - Never edit a migration once it has been applied to a shared or production database. Add a new one.

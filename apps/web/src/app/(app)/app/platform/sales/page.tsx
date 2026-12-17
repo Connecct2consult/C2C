@@ -176,7 +176,7 @@ async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
           {filtered ? t("noMatch") : t("empty")}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("table")}</caption>
             <thead className="bg-surface-muted text-text-muted">
