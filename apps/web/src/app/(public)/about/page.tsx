@@ -1,13 +1,14 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon } from "@/components/site/icons";
-import { Eyebrow, Section, SectionHeader, Tag } from "@/components/site/ui";
+import { ButtonLink, Eyebrow, Section, SectionHeader, Tag } from "@/components/site/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.about");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/about" } };
+  return pageMetadata({ path: "/about", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 export default async function AboutPage() {
@@ -17,7 +18,21 @@ export default async function AboutPage() {
   return (
     <>
       <PageHero
-        breadcrumb={<Breadcrumbs page="about" />} eyebrow={t("eyebrow")} title={t("title")} lead={t("lead")} />
+        breadcrumb={<Breadcrumbs page="about" />}
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        lead={t("lead")}
+        actions={
+          <>
+            <ButtonLink href="/book-consultation" size="lg" arrow>
+              {t("primary")}
+            </ButtonLink>
+            <ButtonLink href="/pricing" variant="secondary" size="lg">
+              {t("secondary")}
+            </ButtonLink>
+          </>
+        }
+      />
 
       <Section>
         <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">

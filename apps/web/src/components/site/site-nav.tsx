@@ -7,6 +7,10 @@ import { ThemeIconButton } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 import { Icon, type IconName } from "./icons";
 import { buttonClass } from "./ui";
+import { isStaticSite } from "@/lib/site/static-site";
+
+/** The app (sign-in) is not part of the GitHub Pages build, so its links are hidden there. */
+const showLogIn = !isStaticSite();
 
 export type NavLabels = {
   label: string;
@@ -189,9 +193,11 @@ export function SiteNav({ l }: { l: NavLabels }) {
         <div className="flex items-center gap-1.5">
           <ThemeIconButton label={l.toggleTheme} />
           <div className="hidden items-center gap-1.5 sm:flex">
-            <Link href="/login" className={buttonClass("ghost")}>
-              {l.logIn}
-            </Link>
+            {showLogIn ? (
+              <Link href="/login" className={buttonClass("ghost")}>
+                {l.logIn}
+              </Link>
+            ) : null}
             <Link href="/book-consultation" className={buttonClass("primary")}>
               {l.bookShort}
             </Link>
@@ -261,9 +267,11 @@ export function SiteNav({ l }: { l: NavLabels }) {
             <Link href="/book-consultation" className={buttonClass("primary", "lg")}>
               {l.book}
             </Link>
-            <Link href="/login" className={buttonClass("secondary", "lg")}>
-              {l.logIn}
-            </Link>
+            {showLogIn ? (
+              <Link href="/login" className={buttonClass("secondary", "lg")}>
+                {l.logIn}
+              </Link>
+            ) : null}
           </div>
         </nav>
       </div>

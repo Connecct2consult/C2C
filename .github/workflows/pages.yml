@@ -1,0 +1,66 @@
+# Publishes the public website (not the app) to GitHub Pages. Founder's decision, 2026-12-17.
+# GitHub Pages serves fixed files only, so this builds a static copy (apps/web/src/lib/site/static-site.ts).
+#
+# Runs only once the repository is public (GitHub's free plan has no Pages for private repositories),
+# and after the founder picks "GitHub Actions" under Settings -> Pages.
+# Optional repository variables (Settings -> Secrets and variables -> Actions -> Variables):
+#   WEB3FORMS_KEY    the Web3Forms access key: enquiry form messages are emailed to the founder
+#   CAL_BOOKING_URL  public booking page, e.g. https://cal.com/<name>/consultation
+#   SITE_INDEXABLE   "true" only when the founder approves search engines listing the site
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: pnpm install --frozen-lockfile
+      - name: Keep only the public website (the app needs a server)
+        working-directory: apps/web
+        run: node scripts/prepare-static-site.mjs
+      - name: Build the static site
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_STATIC_SITE: "true"
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          NEXT_PUBLIC_SITE_INDEXABLE: ${{ vars.SITE_INDEXABLE }}
+          NEXT_PUBLIC_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
+          CAL_BOOKING_URL: ${{ vars.CAL_BOOKING_URL }}
+        run: pnpm build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/web/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

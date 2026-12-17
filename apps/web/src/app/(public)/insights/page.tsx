@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
@@ -7,7 +8,7 @@ import { ButtonLink, Section, Tag } from "@/components/site/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.insights");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/insights" } };
+  return pageMetadata({ path: "/insights", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 const TOPIC_ICONS: IconName[] = ["calculator", "chart", "cpu", "globe"];

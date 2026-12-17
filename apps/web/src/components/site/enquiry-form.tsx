@@ -6,6 +6,8 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { submitEnquiry, type EnquiryState } from "@/app/(public)/enquiry-actions";
 import { ENQUIRY_TOPICS } from "@/lib/site/config";
+import { staticEnquirySubmitter } from "@/lib/site/enquiry-static";
+import { isStaticSite } from "@/lib/site/static-site";
 import type { EnquiryKind } from "@/lib/site/enquiry";
 import { Icon } from "./icons";
 import { buttonClass } from "./ui";
@@ -80,7 +82,9 @@ function Submit({ label, pending: pendingLabel }: { label: string; pending: stri
 
 export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
   const t = useTranslations("site.form");
-  const [state, action] = useActionState<EnquiryState, FormData>(submitEnquiry, undefined);
+  // GitHub Pages build: no server, so the browser sends the form to Web3Forms (lib/site/static-site.ts).
+  const submit = isStaticSite() ? staticEnquirySubmitter(t as unknown as (key: string) => string) : submitEnquiry;
+  const [state, action] = useActionState<EnquiryState, FormData>(submit, undefined);
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
   const successRef = useRef<HTMLDivElement>(null);

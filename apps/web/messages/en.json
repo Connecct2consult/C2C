@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Connect2Consult",
-    "description": "Your global business back office: finance, operations, growth, technology and AI from one multidisciplinary partner."
+    "description": "Outsourced bookkeeping, fractional CFO, US company formation, operations teams and AI employees from one accountable partner. Book a free 30-minute business assessment."
   },
   "common": {
     "working": "Working…",
@@ -359,8 +359,8 @@
       "eyebrow": "Free 30-minute business assessment",
       "title": "Everything your business needs to operate.",
       "body": "Start with a free 30-minute business assessment. We’ll map the right combination of services, systems and support around your current stage.",
-      "primary": "Book a consultation",
-      "secondary": "Contact us",
+      "primary": "Book your free assessment",
+      "secondary": "Send an enquiry",
       "titleAccent": "One partner."
     },
     "common": {
@@ -404,13 +404,13 @@
       "routeStepPay": "Payments"
     },
     "home": {
-      "metaTitle": "Your global business back office, reimagined",
-      "metaDescription": "One multidisciplinary partner to launch, operate and scale modern businesses across borders: finance, operations, growth, technology and AI.",
+      "metaTitle": "Outsourced finance, operations and AI back office",
+      "metaDescription": "Bookkeeping, fractional CFO, US company formation, operations teams and AI employees from one accountable partner. Book your free 30-minute business assessment.",
       "heroEyebrow": "Finance · Operations · Growth · Technology · AI",
       "heroTitle": "Your global business back office.",
       "heroTitleAccent": "Reimagined.",
-      "heroLead": "One multidisciplinary partner to launch, operate and scale modern businesses across borders.",
-      "heroPrimary": "Book a free assessment",
+      "heroLead": "Finance, operations, growth, technology and AI from one accountable partner. Launch, run and scale across borders without building a back office first.",
+      "heroPrimary": "Book your free assessment",
       "heroSecondary": "See services and prices",
       "heroPoints": [
         "Expert review where judgement matters",
@@ -444,9 +444,9 @@
       "workforceEyebrow": "C2C AI",
       "workforceTitle": "AI-assisted. Expert-reviewed. Human-accountable.",
       "workforceLead": "AI is a delivery layer across the firm, not a gimmick. We deploy automation where it improves speed, consistency and visibility, with human accountability for material business decisions.",
-      "workforceCta": "Meet the AI workforce",
+      "workforceCta": "Meet your AI workforce",
       "principlesEyebrow": "Why Connect2Consult",
-      "principlesTitle": "One accountable relationship across the business lifecycle.",
+      "principlesTitle": "One accountable partner, from launch to scale.",
       "principles": [
         {
           "title": "Global by design",
@@ -474,10 +474,10 @@
         }
       ],
       "industriesEyebrow": "Who we work with",
-      "industriesTitle": "Made for growing companies with ambitious plans.",
+      "industriesTitle": "Built for growing companies with ambitious plans.",
       "industriesCta": "See industries",
       "pricingEyebrow": "Flagship plans",
-      "pricingTitle": "Choose the operating depth you need.",
+      "pricingTitle": "Choose your operating depth, from $299 a month.",
       "pricingLead": "Standalone services remain available. Bundled plans deliver the strongest value and the simplest buying experience.",
       "pricingCta": "All services and prices",
       "heroRegions": "USA · UAE · UK · Canada · Pakistan · Global delivery",
@@ -582,12 +582,12 @@
       }
     ],
     "advisory": {
-      "metaTitle": "Advisory: finance, tax, CFO, startup and strategy",
-      "metaDescription": "Bookkeeping from $199 a month, tax returns, FP&A, fractional CFO plans, fundraising support and executive advisory from Connect2Consult.",
+      "metaTitle": "Bookkeeping, tax, FP&A and fractional CFO services",
+      "metaDescription": "Bookkeeping from $199 a month, tax returns, FP&A, fractional CFO plans and fundraising support from experienced advisors. Book a free consultation.",
       "eyebrow": "C2C Advisory",
-      "title": "Clarity, compliance and decision support.",
-      "lead": "From entry-level bookkeeping to fractional CFO leadership, fundraising and strategy: delivered by experienced advisors and accelerated by C2C AI.",
-      "primary": "Book a consultation",
+      "title": "Know your numbers. Make confident decisions.",
+      "lead": "From monthly bookkeeping to fractional CFO leadership, fundraising and strategy: experienced advisors, accelerated by C2C AI, so you always know where your business stands.",
+      "primary": "Book a free consultation",
       "secondary": "See how we work",
       "areasEyebrow": "Areas of expertise",
       "areasTitle": "Four practices, one complete view of your business.",
@@ -693,10 +693,10 @@
       "pricesCta": "See prices"
     },
     "ai": {
-      "metaTitle": "C2C AI: your AI workforce platform",
-      "metaDescription": "Assign work to specialised AI employees for finance, analysis, marketing and operations, approve what matters and keep everything in one command center.",
+      "metaTitle": "C2C AI: AI employees for finance and operations",
+      "metaDescription": "Hand recurring finance, analysis, marketing and operations work to specialised AI employees, approve what matters and see every step. Book a demo of C2C AI.",
       "eyebrow": "C2C AI",
-      "title": "A team of AI employees that works the way your business does.",
+      "title": "AI employees that do the work. You stay in charge.",
       "lead": "Describe what you need in plain language. C2C plans the work, assigns it to the right AI employees, shows you every step — and waits for your approval before anything important happens.",
       "primary": "Book a demo",
       "secondary": "View pricing",
@@ -818,12 +818,12 @@
       "servicesCta": "See AI prices and the Back Office OS"
     },
     "solutions": {
-      "metaTitle": "Business Solutions: US entry, banking, operations, growth and technology",
-      "metaDescription": "US market entry from $399 plus fees, banking and payments readiness, operations and BPO teams, sales and marketing, and the websites, apps and systems behind them.",
+      "metaTitle": "US company formation, banking and operations support",
+      "metaDescription": "US market entry from $399 plus fees, banking and payments readiness, operations and BPO teams, growth marketing and technology. Book a free consultation.",
       "eyebrow": "C2C Business Solutions",
-      "title": "Launch, operate and grow, across borders.",
+      "title": "Launch, operate and grow across borders, without the busywork.",
       "lead": "Practical execution for the parts of a business that keep it running: your US footprint, banking and payments, the operating team, the growth engine and the systems behind it.",
-      "primary": "Book a consultation",
+      "primary": "Book a free consultation",
       "secondary": "Our services",
       "servicesEyebrow": "Services",
       "servicesTitle": "Everything it takes to get operational, and stay that way.",
@@ -926,8 +926,8 @@
       "pricesCta": "See prices"
     },
     "industries": {
-      "metaTitle": "Industries we serve",
-      "metaDescription": "How Connect2Consult supports startups, SMEs, professional services, e-commerce, cross-border businesses and investors with advisory, AI employees and business solutions.",
+      "metaTitle": "Industries: startups, SMEs, e-commerce and investors",
+      "metaDescription": "Finance, operations and AI support shaped for startups, SMEs, professional services, e-commerce, cross-border businesses and investors. Talk to Connect2Consult.",
       "eyebrow": "Industries",
       "title": "Deep finance expertise, applied to the way your industry works.",
       "lead": "Every sector has its own rhythms, metrics and pressure points. We bring the same rigour to each, adapted to what matters in yours.",
@@ -995,11 +995,13 @@
       ],
       "notListedTitle": "Don’t see your industry?",
       "notListedBody": "Our approach works for most businesses with financial and operational complexity. Tell us about yours.",
-      "notListedCta": "Talk to us"
+      "notListedCta": "Talk to us",
+      "primary": "Book a free consultation",
+      "secondary": "See services and prices"
     },
     "pricing": {
-      "metaTitle": "Services and pricing",
-      "metaDescription": "2026 services and pricing: flagship plans from $299 a month, bookkeeping from $199 a month, US formation from $399 plus fees, CFO plans, operations, growth, technology and C2C AI.",
+      "metaTitle": "Services and pricing, from $199 a month",
+      "metaDescription": "2026 prices: flagship plans from $299 a month, bookkeeping from $199, US formation from $399 plus fees, CFO, operations and AI. Book your free assessment.",
       "eyebrow": "2026 global services and pricing",
       "title": "Clear prices. Defined scopes. Room to grow.",
       "lead": "Start with one service, add a department, or hand us your entire back office. Every price below is a starting price in US dollars.",
@@ -2012,8 +2014,8 @@
       "disclaimer": "Pricing shown is indicative starting pricing in US dollars and may vary by scope, volume, complexity, jurisdiction, turnaround time and required specialist involvement. Government, software, media, banking, filing and third-party fees are excluded unless expressly stated. Final scope, deliverables, professional responsibility and third-party costs are governed by the applicable engagement letter or proposal."
     },
     "insights": {
-      "metaTitle": "Insights",
-      "metaDescription": "Articles and guides on finance, FP&A, AI in operations and building international businesses, from the Connect2Consult team.",
+      "metaTitle": "Insights on finance, FP&A and AI in operations",
+      "metaDescription": "Practical guides on finance, FP&A, AI in operations and building international businesses. Have a question now? Ask the Connect2Consult team.",
       "eyebrow": "Insights",
       "title": "Ideas for running a sharper business.",
       "lead": "Practical thinking on finance, planning, AI in operations and building across borders.",
@@ -2041,8 +2043,8 @@
       ]
     },
     "about": {
-      "metaTitle": "About Connect2Consult",
-      "metaDescription": "Connect2Consult is an AI-native business consulting, financial management and operations technology company building an AI-powered back office for businesses.",
+      "metaTitle": "About us: expert advisors plus AI employees",
+      "metaDescription": "Connect2Consult brings expert advisors, global delivery teams and AI employees together in one accountable back office for growing businesses.",
       "eyebrow": "About us",
       "title": "We are building the back office of the future — with people at its heart.",
       "lead": "Connect2Consult combines expert-led business services, global execution capacity and an AI-powered operating layer into one coordinated back office, so modern businesses can launch, operate and scale across borders.",
@@ -2084,11 +2086,13 @@
       "teamEyebrow": "Our team",
       "teamTitle": "The people behind C2C.",
       "teamBody": "Profiles of our founder, advisors and partner network will appear here.",
-      "teamPlaceholder": "Team member profile to be confirmed"
+      "teamPlaceholder": "Team member profile to be confirmed",
+      "primary": "Book a free consultation",
+      "secondary": "See services and prices"
     },
     "contact": {
       "metaTitle": "Contact us",
-      "metaDescription": "Get in touch with Connect2Consult about advisory, the C2C AI platform, business solutions or partnerships.",
+      "metaDescription": "Questions about advisory, C2C AI, business solutions or partnerships? Send a message and the right person replies, usually within one business day.",
       "eyebrow": "Contact",
       "title": "Let’s talk.",
       "lead": "Tell us a little about what you need and the right person on our team will get back to you, usually within one business day.",
@@ -2103,10 +2107,10 @@
       "bookCta": "Book a consultation"
     },
     "book": {
-      "metaTitle": "Book a consultation",
-      "metaDescription": "Book a free consultation with Connect2Consult to discuss advisory services, the C2C AI platform or business solutions.",
+      "metaTitle": "Book a free consultation",
+      "metaDescription": "Book a free consultation with Connect2Consult. Talk through finance, operations, US expansion or AI with an expert, with no obligation.",
       "eyebrow": "Book a consultation",
-      "title": "A conversation about your business, at a time that suits you.",
+      "title": "A free conversation about your business, at a time that suits you.",
       "lead": "Share a few details and your preferred times. We will confirm your consultation by email.",
       "formTitle": "Request your consultation",
       "nextTitle": "What happens next",
@@ -2125,11 +2129,11 @@
         }
       ],
       "assurance": "No obligation. Your details are used only to arrange and prepare for the consultation.",
-      "leadCal": "Pick a time that suits you and it is booked straight away. You will get a confirmation by email.",
+      "leadCal": "Pick a time that suits you and it is booked straight away, with no back-and-forth emails.",
       "nextCal": [
         {
           "title": "Pick a time",
-          "body": "Choose a free 15-minute slot in the calendar. It is confirmed instantly."
+          "body": "Choose a free 30-minute slot in the calendar. It is confirmed instantly."
         },
         {
           "title": "We prepare",
@@ -2183,6 +2187,7 @@
       "errorGeneric": "Your message could not be sent. Please try again in a moment.",
       "errorRateLimited": "Too many requests in a short time. Please try again later.",
       "previewNotice": "This is a review preview of the website. Forms are not connected yet, so nothing was sent.",
+      "notConnected": "This form is not connected yet, so nothing was sent. Please try again later.",
       "errorFields": "Please check the highlighted fields.",
       "validation": {
         "name": "Please enter your name",

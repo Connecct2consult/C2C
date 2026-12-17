@@ -3,17 +3,9 @@
 import { getTranslations } from "next-intl/server";
 import { apiBaseUrl } from "@/lib/env";
 import { isPreviewMode } from "@/lib/preview";
-import { ENQUIRY_FIELDS, apiEnquiryFieldErrors, enquiryFieldErrors, enquirySchema } from "@/lib/site/enquiry";
+import { ENQUIRY_FIELDS, apiEnquiryFieldErrors, enquiryFieldErrors, enquirySchema, type EnquiryState } from "@/lib/site/enquiry";
 
-export type EnquiryState =
-  | {
-      status: "idle" | "error" | "sent";
-      error?: string;
-      fieldErrors?: Record<string, string>;
-      values?: Record<string, string>;
-      email?: string;
-    }
-  | undefined;
+export type { EnquiryState };
 
 /** Validates a contact or booking form and stores it through the API (POST /v1/public/enquiries).
  *  No sign-in needed; the API rate-limits and validates again. */

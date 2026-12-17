@@ -1,5 +1,7 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { JsonLd, faqData } from "@/components/site/json-ld";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, Faq, PageHero } from "@/components/site/blocks";
 import { OfferBanner, PackageCard, PriceList, type Package, type PriceArea } from "@/components/site/pricing";
@@ -9,7 +11,7 @@ import { formatPrice } from "@/lib/site/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.pricing");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/pricing" } };
+  return pageMetadata({ path: "/pricing", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 type Department = { name: string; price: string; body: string };
@@ -33,6 +35,7 @@ export default async function PricingPage() {
 
   return (
     <>
+      <JsonLd data={faqData(t.raw("faq") as { q: string; a: string }[])} />
       <PageHero
         breadcrumb={<Breadcrumbs page="pricing" />}
         eyebrow={t("eyebrow")}

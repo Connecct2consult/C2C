@@ -1,18 +1,10 @@
 import { siteUrl } from "@/lib/site/config";
+import { SITE_NAME } from "@/lib/site/seo";
 
-/** Organisation structured data for search engines. Only facts we actually know: no address,
- *  phone, logo or social profiles until the founder supplies them. */
-export function OrganizationJsonLd({ description }: { description: string }) {
-  const data = {
-    "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    name: "Connect2Consult",
-    alternateName: "C2C",
-    url: siteUrl(),
-    description,
-    areaServed: ["United States", "United Arab Emirates"],
-    knowsAbout: ["Financial planning and analysis", "Accounting", "Business consulting", "AI workforce automation", "Company formation"],
-  };
+/** schema.org structured data for search engines. Only facts we actually know and show: no address,
+ *  phone, ratings or social profiles until the founder supplies them. Every block must match what the
+ *  page visibly shows (search engines ignore or penalise structured data that does not). */
+export function JsonLd({ data }: { data: Record<string, unknown> | Record<string, unknown>[] }) {
   return (
     <script
       type="application/ld+json"
@@ -20,4 +12,78 @@ export function OrganizationJsonLd({ description }: { description: string }) {
       dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
     />
   );
+}
+
+const orgId = () => `${siteUrl()}/#organization`;
+
+/** The company (home page). Regions match the regions line shown on the site. */
+export function organizationData(description: string): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "@id": orgId(),
+    name: SITE_NAME,
+    alternateName: "C2C",
+    url: siteUrl(),
+    logo: `${siteUrl()}/icon.svg`,
+    description,
+    areaServed: ["United States", "United Arab Emirates", "United Kingdom", "Canada", "Pakistan"],
+    knowsAbout: [
+      "Bookkeeping and accounting",
+      "Financial planning and analysis",
+      "Fractional CFO services",
+      "US company formation",
+      "Business process outsourcing",
+      "AI workforce automation",
+    ],
+  };
+}
+
+export function websiteData(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${siteUrl()}/#website`,
+    name: SITE_NAME,
+    url: siteUrl(),
+    publisher: { "@id": orgId() },
+    inLanguage: "en",
+  };
+}
+
+/** A service area page (advisory, AI, business solutions). `services` are the offerings listed on it. */
+export function serviceData({
+  name,
+  description,
+  path,
+  services,
+}: {
+  name: string;
+  description: string;
+  path: string;
+  services: string[];
+}): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name,
+    description,
+    url: `${siteUrl()}${path}`,
+    provider: { "@type": "ProfessionalService", "@id": orgId(), name: SITE_NAME, url: siteUrl() },
+    areaServed: "Worldwide",
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name,
+      itemListElement: services.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s } })),
+    },
+  };
+}
+
+/** FAQ data; the same questions and answers must be visible on the page. */
+export function faqData(items: { q: string; a: string }[]): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: i.a } })),
+  };
 }

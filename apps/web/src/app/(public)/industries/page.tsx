@@ -1,13 +1,14 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
-import { ArrowLink, Section } from "@/components/site/ui";
+import { ArrowLink, ButtonLink, Section } from "@/components/site/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.industries");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/industries" } };
+  return pageMetadata({ path: "/industries", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 const ICONS: Record<string, IconName> = {
@@ -20,7 +21,21 @@ export default async function IndustriesPage() {
   return (
     <>
       <PageHero
-        breadcrumb={<Breadcrumbs page="industries" />} eyebrow={t("eyebrow")} title={t("title")} lead={t("lead")} />
+        breadcrumb={<Breadcrumbs page="industries" />}
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        lead={t("lead")}
+        actions={
+          <>
+            <ButtonLink href="/book-consultation" size="lg" arrow>
+              {t("primary")}
+            </ButtonLink>
+            <ButtonLink href="/pricing" variant="secondary" size="lg">
+              {t("secondary")}
+            </ButtonLink>
+          </>
+        }
+      />
       <Section>
         <ul className="grid gap-5 md:grid-cols-2">
           {items.map((it, i) => (

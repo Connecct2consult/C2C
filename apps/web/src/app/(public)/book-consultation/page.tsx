@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { EnquiryForm } from "@/components/site/enquiry-form";
 import { Icon } from "@/components/site/icons";
@@ -8,7 +9,7 @@ import { Container, Eyebrow } from "@/components/site/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.book");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/book-consultation" } };
+  return pageMetadata({ path: "/book-consultation", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 /** Booking (backlog E3-7): the founder's Cal calendar when CAL_BOOKING_URL is set, with the request

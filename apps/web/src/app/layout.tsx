@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { textDirection } from "@/i18n/config";
 import { siteUrl } from "@/lib/site/config";
+import { isIndexable, isStaticSite } from "@/lib/site/static-site";
 import { themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
 
@@ -20,6 +21,9 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: t("title"),
     openGraph: { type: "website", siteName: t("title"), title: t("title"), description: t("description") },
     twitter: { card: "summary_large_image" },
+    // GitHub Pages is public, and its robots.txt sits under /C2C/ where search engines don't look:
+    // say "don't list this page" on every page until the founder approves indexing.
+    ...(isStaticSite() && !isIndexable() ? { robots: { index: false, follow: false } } : {}),
   };
 }
 

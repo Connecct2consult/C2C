@@ -1,5 +1,7 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { JsonLd, serviceData } from "@/components/site/json-ld";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, PageHero, Steps } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
@@ -8,7 +10,7 @@ import { RouteVisual } from "@/components/site/visuals";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.solutions");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/business-solutions" } };
+  return pageMetadata({ path: "/business-solutions", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 const SERVICE_ICONS: Record<string, IconName> = {
@@ -20,6 +22,7 @@ export default async function BusinessSolutionsPage() {
   const services = t.raw("services") as { key: string; anchor: string; title: string; body: string; items: string[] }[];
   return (
     <>
+      <JsonLd data={[serviceData({ name: t("metaTitle"), description: t("metaDescription"), path: "/business-solutions", services: services.flatMap((s) => s.items) })]} />
       <PageHero
         breadcrumb={<Breadcrumbs page="solutions" />}
         eyebrow={t("eyebrow")}

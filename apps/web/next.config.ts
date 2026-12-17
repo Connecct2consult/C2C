@@ -3,6 +3,15 @@ import createNextIntlPlugin from "next-intl/plugin";
 import { calBooking } from "./src/lib/site/booking";
 import { securityHeaders } from "./src/lib/security-headers";
 
+// GitHub Pages build (src/lib/site/static-site.ts): plain files only, served under the repository's
+// sub-path (NEXT_PUBLIC_BASE_PATH, e.g. /C2C). No server, so no response headers or image optimiser, and
+// Cache Components is off: it forbids the "static file" marking that robots.txt, the sitemap and the
+// share image need in an export. The public pages read no request data, so they render the same.
+const staticSite = process.env.NEXT_PUBLIC_STATIC_SITE === "true";
+const staticExport: NextConfig = staticSite
+  ? { output: "export", cacheComponents: false, partialPrefetching: false, basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "", trailingSlash: true, images: { unoptimized: true } }
+  : {};
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -15,7 +24,9 @@ const nextConfig: NextConfig = {
   },
   // Dev-only badge: keep it away from the sidebar's account controls (bottom-left).
   devIndicators: { position: "bottom-right" },
-  async headers() {
+  ...staticExport,
+  // No server on GitHub Pages, so no response headers there (Next warns if this is set).
+  headers: staticSite ? undefined : async () => {
     const httpsSite = (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://");
     // The booking calendar (CAL_BOOKING_URL) is the only page allowed inside an iframe.
     const cal = calBooking();

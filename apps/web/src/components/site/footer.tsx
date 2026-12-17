@@ -3,6 +3,10 @@ import { getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/wordmark";
 import { Icon } from "./icons";
 import { Container } from "./ui";
+import { isStaticSite } from "@/lib/site/static-site";
+
+/** Sign-in and sign-up live in the app, which is not part of the GitHub Pages build. */
+const hideAppLink = (href: string) => isStaticSite() && (href === "/login" || href === "/register");
 
 export async function SiteFooter() {
   const t = await getTranslations("site");
@@ -56,7 +60,7 @@ export async function SiteFooter() {
               <div key={col.title}>
                 <h2 className="eyebrow mb-4 text-text-muted">{col.title}</h2>
                 <ul className="grid gap-3">
-                  {col.links.map(([href, label]) => (
+                  {col.links.filter(([href]) => !hideAppLink(href)).map(([href, label]) => (
                     <li key={href}>
                       <Link href={href} className="text-[0.95rem] text-text transition-colors hover:text-accent">
                         {label}

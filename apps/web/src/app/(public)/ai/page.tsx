@@ -1,5 +1,7 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { JsonLd, serviceData } from "@/components/site/json-ld";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
@@ -8,7 +10,7 @@ import { CommandCenterVisual } from "@/components/site/visuals";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.ai");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/ai" } };
+  return pageMetadata({ path: "/ai", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 const FEATURE_ICONS: Record<string, IconName> = {
@@ -35,6 +37,7 @@ export default async function AiPage() {
 
   return (
     <>
+      <JsonLd data={[serviceData({ name: t("metaTitle"), description: t("metaDescription"), path: "/ai", services: t.raw("services") as string[] })]} />
       <PageHero
         breadcrumb={<Breadcrumbs page="ai" />}
         eyebrow={t("eyebrow")}

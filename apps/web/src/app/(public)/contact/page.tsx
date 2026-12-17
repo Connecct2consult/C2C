@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { EnquiryForm } from "@/components/site/enquiry-form";
 import { Icon, type IconName } from "@/components/site/icons";
@@ -7,7 +8,7 @@ import { ArrowLink, Container, Eyebrow, Tag } from "@/components/site/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.contact");
-  return { title: t("metaTitle"), description: t("metaDescription"), alternates: { canonical: "/contact" } };
+  return pageMetadata({ path: "/contact", title: t("metaTitle"), description: t("metaDescription") });
 }
 
 export default async function ContactPage() {

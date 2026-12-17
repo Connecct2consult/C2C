@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
 import { CtaBand } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
-import { OrganizationJsonLd } from "@/components/site/json-ld";
+import { JsonLd, organizationData, websiteData } from "@/components/site/json-ld";
 import { OfferBanner, type Package } from "@/components/site/pricing";
 import { ArrowLink, ButtonLink, Container, Eyebrow, IconBadge, Section, SectionHeader, Tag } from "@/components/site/ui";
 import { CommandCenterVisual } from "@/components/site/visuals";
@@ -11,7 +12,7 @@ import { Waves } from "@/components/site/waves";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.home");
-  return { title: { absolute: `Connect2Consult — ${t("metaTitle")}` }, description: t("metaDescription"), alternates: { canonical: "/" } };
+  return pageMetadata({ path: "/", title: `Connect2Consult — ${t("metaTitle")}`, description: t("metaDescription"), absoluteTitle: true });
 }
 
 type Employee = { key: string; name: string; role: string; stage: string };
@@ -38,7 +39,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <OrganizationJsonLd description={t("metaDescription")} />
+      <JsonLd data={[organizationData(t("metaDescription")), websiteData()]} />
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="relative overflow-hidden">
         <Waves />

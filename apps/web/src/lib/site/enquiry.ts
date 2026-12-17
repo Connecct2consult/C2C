@@ -39,6 +39,17 @@ export const enquirySchema = z
 
 export type EnquiryInput = z.infer<typeof enquirySchema>;
 
+/** What a form submission returns (server action, or the GitHub Pages version in enquiry-static.ts). */
+export type EnquiryState =
+  | {
+      status: "idle" | "error" | "sent";
+      error?: string;
+      fieldErrors?: Record<string, string>;
+      values?: Record<string, string>;
+      email?: string;
+    }
+  | undefined;
+
 export const ENQUIRY_FIELDS = ["name", "email", "company", "phone", "topic", "message", "preferredTimes", "timezone", "consent"] as const;
 
 /** First error code per field, e.g. { email: "email" }. */
