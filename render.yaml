@@ -17,6 +17,9 @@ services:
     runtime: python
     plan: free
     region: frankfurt
+    # Rebuild only when asked (Render dashboard or API): free plans have few build minutes, and
+    # main gets many pushes.
+    autoDeployTrigger: "off"
     rootDir: apps/api
     buildCommand: pip install uv && uv sync --frozen --no-dev
     # --proxy-headers: rate limits and the audit log see the visitor's address, not Render's proxy.
@@ -46,6 +49,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
+    autoDeployTrigger: "off"
     buildCommand: corepack enable pnpm && pnpm install --frozen-lockfile && pnpm --filter web build
     startCommand: pnpm --filter web start
     envVars:
