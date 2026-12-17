@@ -56,10 +56,10 @@
 |---|---|---|---|---|
 | E2-1 | `LLMProvider` interface + Fake + Ollama adapters (D-10) | P0 | — | Done 2026-12-18: `apps/api/src/c2c_api/ai/` with one gateway (provider and models from settings, daily usage cap, refuses client data to providers not cleared for it, logs model/tokens/timing but never prompt text) and the simulated Fake provider; 14 tests. Ollama not added (not needed while Cloudflare's free plan works; the same OpenAI-style adapter covers it) |
 | E2-2 | Real provider adapter (as chosen in D-09) | P0 | API key | Done 2026-12-18: Cloudflare Workers AI (free plan) through the OpenAI-style adapter; tested live from the laptop with gpt-oss-20b and gpt-oss-120b, including structured JSON answers. Not yet on the test link (Render needs the two keys) |
-| E2-3 | Agent registry tables (`agents`, `agent_versions`, `agent_tools`, `model_configurations`) + YAML seeder | P0 | — | Pending |
-| E2-4 | Task tables (`tasks`, `task_steps`, `task_events`, `task_outputs`, `task_executions`) | P0 | — | Pending |
+| E2-3 | Agent registry tables (`agents`, `agent_versions`, `agent_tools`, `model_configurations`) + YAML seeder | P0 | — | Partly done 2026-12-18: one `agents` table (role, prompt and `prompt_version`, model size, allowed tools, limits) seeded by migration 0012 with the five first employees. Prompt history (`agent_versions`) and an admin screen come with E4-4 |
+| E2-4 | Task tables (`tasks`, `task_steps`, `task_events`, `task_outputs`, `task_executions`) | P0 | — | Done 2026-12-18 as `tasks`, `task_steps`, `task_events` (outputs and per-call usage live on the step; migration 0012). Visible only to the task's creator |
 | E2-5 | Arq worker + enqueue interface (D-08) | P0 | — | Pending |
-| E2-6 | Single-hop orchestration Executive → specialist with tool allow-list enforcement | P0 | — | Pending |
+| E2-6 | Single-hop orchestration Executive → specialist with tool allow-list enforcement | P0 | — | Done 2026-12-18: `ai/orchestrator.py` (plan → one specialist → summary; retries; resume from first unfinished step), tools `calc.evaluate` and `business.summary` checked against the agent's list and the asker's permissions, refusals recorded; API `/v1/orgs/{org}/tasks` and `/agents`. Runs inside the API process until the worker (E2-5). 6 database tests; one real task run on Cloudflare (163 units) |
 | E2-7 | Credit wallet + append-only ledger with reserve/commit/release + idempotency | P0 | — | Pending |
 | E2-8 | SSE progress stream + minimal Command Center page | P0 | — | Pending |
 

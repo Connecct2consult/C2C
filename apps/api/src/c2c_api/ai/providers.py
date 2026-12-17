@@ -87,6 +87,23 @@ class LLMProvider(Protocol):
     ) -> Completion: ...
 
 
+def placeholder(schema: dict[str, Any]) -> Any:
+    """The simplest answer that fits a JSON schema: first enum value, the simulated label for text,
+    false, 0, empty list. Lets the whole flow run without a key while staying clearly labelled."""
+    if "enum" in schema:
+        return schema["enum"][0]
+    kind = schema.get("type")
+    if kind == "object":
+        return {k: placeholder(v) for k, v in schema.get("properties", {}).items()}
+    if kind == "array":
+        return []
+    if kind == "boolean":
+        return False
+    if kind in ("integer", "number"):
+        return 0
+    return SIMULATED_LABEL
+
+
 @dataclass
 class FakeProvider:
     """Scripted answers for tests. ``responder`` gets the messages and returns the answer text;
@@ -109,8 +126,10 @@ class FakeProvider:
         self.calls.append({"model": model, "messages": list(messages), "json_schema": json_schema})
         if self.responder is not None:
             text = self.responder(messages, json_schema)
+        elif json_schema is not None:
+            text = json.dumps(placeholder(json_schema))
         else:
-            text = "{}" if json_schema is not None else SIMULATED_LABEL
+            text = SIMULATED_LABEL
         words = sum(len(m.content.split()) for m in messages)
         return Completion(
             text=text,

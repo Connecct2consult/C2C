@@ -46,6 +46,8 @@ INVITE_ACCEPT = Limit("invite-accept", 10, 600)
 # Two-factor recovery: guessing codes must be hopeless, and new codes are rarely needed.
 MFA_RECOVER = Limit("mfa-recover", 5, 900)
 MFA_CODES_CREATE = Limit("mfa-codes", 10, 3600)
+# AI tasks use the shared free AI allowance: keep one person from using it all.
+AI_TASK_CREATE = Limit("ai-task", 20, 3600)
 
 
 @lru_cache

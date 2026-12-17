@@ -29,6 +29,10 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | `support_grants` | Time-limited read access for C2C support (migration 0009, D-32) | Opened by an org owner or admin (`support.manage`) with a reason, for at most 7 days; can be ended early. No DELETE grant, so the history stays |
 | `notifications`, `notification_preferences` | In-app notifications and per-person on/off settings (migration 0010, D-33) | The API cannot insert notifications directly: `notify_org()` and `notify_staff()` choose the recipients. Each person reads and marks only their own |
 | `business_reports` | Saved reports: a snapshot of an org's own records for chosen dates, with the ids of the records behind each number (migration 0011) | At most 366 days; content under 1 MB. No UPDATE grant: a report is never edited after it is made |
+| `agents` | Registry of AI employees: role, instructions (`system_prompt`, `prompt_version`), model size, allowed tools and limits (migration 0012). Seeded with Executive, Finance, FP&A, Business Analyst and Marketing AI | Catalogue, no customer data: read-only for the API, no RLS (like `roles`) |
+| `tasks` | One request to the AI team: status (queued, running, needs_input, completed, failed), final answer, error, token and usage totals, `simulated` flag (0012) | Request 5–4,000 characters. Only status, result and usage columns can be updated |
+| `task_steps` | Each step of a task: Executive plan, one specialist, Executive summary, with model, tokens, usage units, tool calls and model calls (0012) | One row per position; finished steps are never run again when a task is retried |
+| `task_events` | Append-only timeline of a task (step started, tool used or blocked, failed ...) (0012) | No UPDATE or DELETE grant |
 
 ## Row Level Security summary
 | Table | SELECT | INSERT | UPDATE | DELETE |
@@ -47,6 +51,8 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | notifications | own rows, while still a member of the org (or still staff) | — (through `notify_org()` / `notify_staff()`) | `read_at` of own rows only | — |
 | notification_preferences | own rows | own rows | own rows | own rows |
 | business_reports | `business.read` in the current org | `business.write`, as yourself | — | `business.delete` |
+| tasks | Creator only: own task in the current org, with `tasks.read` | `tasks.create`, as yourself, status `queued` | Creator, with `tasks.create` (the runner acts as the creator) | — |
+| task_steps, task_events | Follow their task (visible only where the task is) | Only for a visible task of the same org | Steps: as their task; events: never | — |
 
 ## SECURITY DEFINER functions
 These run with owner rights so policies don't recurse. Each checks the caller's context itself.

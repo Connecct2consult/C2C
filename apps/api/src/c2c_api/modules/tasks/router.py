@@ -1,0 +1,223 @@
+"""AI tasks of an organisation (Phase 4 step 2, backlog E2-4, E2-6).
+
+POST creates a task and starts it in the background (202); the page then reads its status, steps
+and timeline. A task is visible only to the person who created it (Row Level Security, 0012).
+The request text goes to the AI provider configured in D-09 (Cloudflare Workers AI) and is never
+written to logs or the audit trail.
+"""
+
+import re
+import uuid
+from datetime import UTC, datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import select
+
+from c2c_api.ai import orchestrator
+from c2c_api.core import audit, ratelimit
+from c2c_api.core.deps import OrgContext, require
+from c2c_api.core.errors import Conflict, NotFound
+from c2c_api.db.models import Agent, Task, TaskEvent, TaskStep
+
+router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
+
+READ = Depends(require("tasks.read"))
+CREATE = Depends(require("tasks.create"))
+LIST_LIMIT = 50
+EVENT_LIMIT = 200
+
+
+class TaskIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request: Annotated[str, Field(min_length=5, max_length=4000)]
+
+    @field_validator("request", mode="before")
+    @classmethod
+    def _trim(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+
+class TaskSummaryOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    status: str
+    simulated: bool
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class StepOut(BaseModel):
+    position: int
+    kind: str
+    agent_key: str
+    status: str
+    instruction: str | None
+    output: str | None
+    model: str | None
+    input_tokens: int
+    output_tokens: int
+    units: float
+    tool_calls: int
+    attempts: int
+    error: str | None
+
+
+class EventOut(BaseModel):
+    id: int
+    at: datetime
+    type: str
+    message: str
+
+
+class TaskOut(TaskSummaryOut):
+    request: str
+    result: str | None
+    error: str | None
+    input_tokens: int
+    output_tokens: int
+    units: float
+    attempts: int
+    started_at: datetime | None
+    steps: list[StepOut]
+    events: list[EventOut]
+
+
+class AgentOut(BaseModel):
+    key: str
+    name: str
+    description: str
+    kind: str
+
+
+def _title(request: str) -> str:
+    line = re.sub(r"\s+", " ", request).strip()
+    return line if len(line) <= 80 else line[:77].rstrip() + "..."
+
+
+def _summary(t: Task) -> TaskSummaryOut:
+    return TaskSummaryOut(
+        id=t.id,
+        title=t.title,
+        status=t.status,
+        simulated=t.simulated,
+        created_at=t.created_at,
+        finished_at=t.finished_at,
+    )
+
+
+async def _get(ctx: OrgContext, task_id: uuid.UUID) -> Task:
+    task = (
+        await ctx.session.execute(select(Task).where(Task.id == task_id, Task.org_id == ctx.org_id))
+    ).scalar_one_or_none()
+    if task is None:
+        raise NotFound("Task not found")
+    return task
+
+
+async def _out(ctx: OrgContext, t: Task) -> TaskOut:
+    steps = (
+        await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == t.id).order_by(TaskStep.position))
+    ).scalars()
+    events = (
+        await ctx.session.execute(
+            select(TaskEvent).where(TaskEvent.task_id == t.id).order_by(TaskEvent.id.desc()).limit(EVENT_LIMIT)
+        )
+    ).scalars()
+    return TaskOut(
+        **_summary(t).model_dump(),
+        request=t.request,
+        result=t.result,
+        error=t.error,
+        input_tokens=t.input_tokens,
+        output_tokens=t.output_tokens,
+        units=float(t.units),
+        attempts=t.attempts,
+        started_at=t.started_at,
+        steps=[
+            StepOut(
+                position=s.position,
+                kind=s.kind,
+                agent_key=s.agent_key,
+                status=s.status,
+                instruction=s.instruction,
+                output=s.output,
+                model=s.model,
+                input_tokens=s.input_tokens,
+                output_tokens=s.output_tokens,
+                units=float(s.units),
+                tool_calls=s.tool_calls,
+                attempts=s.attempts,
+                error=s.error,
+            )
+            for s in steps
+        ],
+        events=[EventOut(id=e.id, at=e.at, type=e.type, message=e.message) for e in reversed(list(events))],
+    )
+
+
+@router.get("/agents", response_model=list[AgentOut])
+async def list_agents(ctx: OrgContext = READ) -> list[AgentOut]:
+    """The AI employees available to this organisation."""
+    rows = (
+        await ctx.session.execute(select(Agent).where(Agent.active.is_(True)).order_by(Agent.kind, Agent.name))
+    ).scalars()
+    return [AgentOut(key=a.key, name=a.name, description=a.description, kind=a.kind) for a in rows]
+
+
+@router.post("/tasks", response_model=TaskOut, status_code=status.HTTP_202_ACCEPTED)
+async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
+    await ratelimit.check(ratelimit.AI_TASK_CREATE, str(ctx.actor.user.id))
+    task = Task(
+        id=uuid.uuid4(),
+        org_id=ctx.org_id,
+        created_by=ctx.actor.user.id,
+        title=_title(body.request),
+        request=body.request,
+        status="queued",
+    )
+    ctx.session.add(task)
+    await ctx.session.flush()
+    await ctx.session.refresh(task)
+    await audit.record(ctx.actor, "task.create", org_id=ctx.org_id, target_type="task", target_id=task.id)
+    out = await _out(ctx, task)
+    await ctx.session.commit()
+    orchestrator.schedule(task.id, ctx.org_id, ctx.actor.user.id)
+    return out
+
+
+@router.get("/tasks", response_model=list[TaskSummaryOut])
+async def list_tasks(ctx: OrgContext = READ) -> list[TaskSummaryOut]:
+    rows = await ctx.session.execute(
+        select(Task).where(Task.org_id == ctx.org_id).order_by(Task.created_at.desc()).limit(LIST_LIMIT)
+    )
+    return [_summary(t) for t in rows.scalars()]
+
+
+@router.get("/tasks/{task_id}", response_model=TaskOut)
+async def get_task(task_id: uuid.UUID, ctx: OrgContext = READ) -> TaskOut:
+    return await _out(ctx, await _get(ctx, task_id))
+
+
+@router.post("/tasks/{task_id}/retry", response_model=TaskOut, status_code=status.HTTP_202_ACCEPTED)
+async def retry_task(task_id: uuid.UUID, ctx: OrgContext = CREATE) -> TaskOut:
+    """Runs a failed (or interrupted) task again from its first unfinished step. Finished steps
+    are kept and not run again."""
+    task = await _get(ctx, task_id)
+    interrupted = task.status == "running" and datetime.now(UTC) - task.updated_at > orchestrator.STALE_AFTER
+    if task.status != "failed" and not interrupted:
+        raise Conflict("Only a failed or interrupted task can be tried again")
+    task.status, task.error, task.updated_at = "queued", None, datetime.now(UTC)
+    for step in (await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == task.id))).scalars():
+        if step.status in ("failed", "running"):
+            step.status = "pending"
+    ctx.session.add(
+        TaskEvent(task_id=task.id, org_id=ctx.org_id, type="task.retry", message="You asked to try again.", data={})
+    )
+    await ctx.session.flush()
+    await audit.record(ctx.actor, "task.retry", org_id=ctx.org_id, target_type="task", target_id=task.id)
+    out = await _out(ctx, task)
+    await ctx.session.commit()
+    orchestrator.schedule(task.id, ctx.org_id, ctx.actor.user.id)
+    return out
