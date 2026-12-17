@@ -79,5 +79,5 @@ Test totals: **77 API tests, 61 web unit tests and 9 Playwright browser tests** 
 | Full Windows restart for WSL2/Docker | M1 completion | ✅ Done 2026-12-12 |
 | Git identity + private GitHub repo | First commit, CI | ✅ Done |
 | Brand assets | M3 | Not provided |
-| AI provider account(s) + dev budget (D-09) | M2 | Not decided |
+| AI provider account(s) + dev budget (D-09) | M2 | Proposed 2026-12-17 (D-09): free open models, NVIDIA trial for development, Cloudflare Workers AI for client data; awaiting founder approval |
 | Stripe test keys | M8 | Not provided |

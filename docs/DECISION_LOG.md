@@ -18,7 +18,7 @@ Decisions are never edited silently. To change one, add a new entry that superse
 | D-06 | Browser never accesses data directly; FastAPI is the only data gateway; RLS as second layer | Accepted (2026-12-12) | Founder |
 | D-07 | Alembic is the sole migration owner | Accepted (2026-12-12) | Engineering |
 | D-08 | Arq (Redis) for background jobs instead of Celery | Accepted (2026-12-12) | Founder |
-| D-09 | AI provider budget and default providers; offline-first development | Needs input | Founder |
+| D-09 | AI providers for Phase 4a: free open models behind one switchable gateway (NVIDIA trial for development, Cloudflare Workers AI for client data) | Proposed 2026-12-17, awaiting founder approval | Founder |
 | D-10 | Thin in-house LLM provider layer; no agent framework in MVP | Accepted (2026-12-12) | Engineering |
 | D-11 | Defer n8n until Phase 9+ | Accepted (2026-12-12) | Founder |
 | D-12 | Brand assets: logo and colours taken from the founder's 2026 brochure | Accepted (2026-12-15) | Founder |
@@ -125,19 +125,38 @@ Decisions are never edited silently. To change one, add a new entry that superse
 - **Fallback:** If a needed feature is missing (e.g. complex routing or canvas workflows), swap the dispatch layer for Celery behind the same `enqueue()` interface.
 
 ## D-09 — AI providers, budget and offline-first development
-- **Status:** Needs input
+- **Status:** Proposed 2026-12-17 (research only; no accounts or keys created). Awaiting the founder's approval before Phase 4 starts.
 - **Context:**
-  - Rule 9 says local development must not require paid APIs.
-  - The spec forbids paid API costs without authorisation.
-  - This laptop has no GPU, so local models are slow and weak.
+  - Rule 9 says local development must not require paid APIs; the spec forbids paid API costs without authorisation.
+  - The founder asked (2026-12-17) to start with free open-source models, for example NVIDIA's free models and GPUs.
+  - This laptop: Intel Core i7-1185G7 (4 cores), 31.7 GB RAM, Intel Iris Xe graphics, no NVIDIA GPU. Local models run on the CPU only (Ollama's Intel GPU support is experimental).
+- **What the free options really allow** (checked 2026-12-17 on each provider's own pages):
+
+| Option | Free allowance | May we use it for real clients? | What happens to prompts | OpenAI-style API |
+|---|---|---|---|---|
+| NVIDIA API Catalog (build.nvidia.com) | Free trial; NVIDIA publishes no fixed limit (about 40 requests a minute is widely reported). Many large open models: Llama 3.3 70B, DeepSeek V4, Qwen3, Kimi K2, GLM 5, gpt-oss 120B, Nemotron 3, plus Nemotron embedding models | **No.** Trial terms (v. 19 Sep 2025, s. 1.2, 1.4): internal testing and evaluation only, not production, unless a paid subscription is bought | Terms s. 3.3: NVIDIA may use inputs and outputs "to improve NVIDIA products and services, including AI models". s. 2.6: no confidential or personal data | Yes (`integrate.api.nvidia.com/v1`) |
+| Cloudflare Workers AI | 10,000 "neurons" a day free (roughly 200 short replies a day from a 70B model), then US$0.011 per 1,000 neurons on the $5/month Workers plan. Llama 3.3 70B, gpt-oss 120B/20B, Qwen3, bge embeddings | Yes, it is a normal commercial service (we already plan Cloudflare, D-28) | "Cloudflare does not use Customer Content … to train AI models"; zero data retention | Yes |
+| Groq | Free plan, small limits (about 10 requests a minute, 100 a day per model at the time of checking); gpt-oss 120B/20B, Qwen3 | Allowed by its Services Agreement, but limits are too small for clients | Not used for training (agreement s. 4.2); may be logged up to 30 days unless "zero data retention" is switched on; stored in the US | Yes |
+| OpenRouter free models (`:free`) | 20 requests a minute, 50 a day (1,000 a day after a one-off $10 credit purchase) | Not suitable: tiny limits, models change often | Depends on the model's host; some free hosts **may train on prompts** | Yes |
+| Ollama on this laptop | Free, offline, unlimited | Not for clients (one slow laptop) | Never leaves the laptop | Yes (`localhost:11434/v1`) |
+
 - **Proposal:**
-  1. **Unit, integration and CI tests** use a deterministic `fake` provider, and are documented as *simulated*.
-  2. **Offline dev** uses Ollama (CPU) with a small instruct model (~3–4B) and `nomic-embed-text`. Models live on `D:`.
-  3. **Agent-quality evaluation** uses one paid provider under a monthly cap the founder sets (e.g. a US$20–50 dev budget), with usage logged per call.
-- **Founder to decide:**
-  - which providers to open accounts with (OpenAI / Anthropic / Gemini);
-  - the monthly dev budget;
-  - whether test runs may make paid calls.
+  1. **One gateway in our API.** Every AI call goes through one provider interface. One "OpenAI-style" adapter covers NVIDIA, Cloudflare, Groq, OpenRouter, Ollama and OpenAI; Anthropic gets its own adapter later. Which provider and model to use is set per environment in configuration, not in code, so moving to paid models later is a settings change. Each call logs provider, model, tokens and cost (zero for free tiers), never the prompt text.
+  2. **Automated tests and CI** use a built-in fake provider with fixed answers, clearly labelled *simulated*. No network, no cost.
+  3. **Development and agent-quality testing** use the **NVIDIA free trial** with large open models (for example Llama 3.3 70B or gpt-oss 120B), with **synthetic data only** (as D-17 already requires). Groq free is the backup when NVIDIA is busy.
+  4. **Offline work** uses Ollama on this laptop with a small model (3–8B) and a small embedding model, stored on `D:`. Good for checking the plumbing, not for judging quality.
+  5. **Anything with real client data** (a pilot or launch) uses **Cloudflare Workers AI**, which is free up to the daily allowance and does not train on or keep prompts. NVIDIA's trial must never see client data. If quality is not good enough, a paid frontier model (OpenAI or Anthropic) can be switched on later through the same gateway, under a monthly cap the founder sets.
+  6. A provider is only "allowed for client data" if it is marked so in configuration; the gateway refuses to send client organisations' data to a provider that is not.
+- **What this can't do:**
+  - The NVIDIA trial cannot serve real clients, and NVIDIA may change or end it at any time.
+  - Free limits make long agent tests slow; they will be throttled and retried.
+  - Open models are good but below the best paid models at complex reasoning and long documents; results must be checked before clients rely on them.
+  - No uptime guarantee on any free tier.
+- **Privacy policy ("AI processing" section):** today it says providers "will be listed here before launch". Nothing changes while only synthetic data is used. Before any real client data goes to AI, the section must name the provider (for example Cloudflare, Inc.), say that prompts are not used to train models and are not kept after processing, and list it as a sub-processor. NVIDIA is not listed because it never receives client data. The legal review (E3-4) should cover this text.
+- **Founder to approve:**
+  - the plan above (NVIDIA free for development with synthetic data, Cloudflare Workers AI for client data, one switchable gateway);
+  - whether a small paid budget may be used later (for example the $5/month Cloudflare plan when the free daily allowance is not enough); until approved, the gateway stops at the free limits;
+  - who creates the NVIDIA, Cloudflare (and optionally Groq) accounts. The founder does this; the engineer never creates accounts or keys.
 
 ## D-10 — In-house provider layer; no agent framework
 - **Status:** Accepted — approved by founder 2026-12-12
