@@ -1,0 +1,174 @@
+"""AI gateway (Phase 4 step 1, D-09/D-10). No network: Cloudflare is replaced by a mock transport."""
+
+import json
+
+import httpx
+import pytest
+
+from c2c_api.ai.gateway import (
+    AIDailyLimitReached,
+    ClientDataNotAllowed,
+    Gateway,
+    MemoryUsageCounter,
+    build_provider,
+)
+from c2c_api.ai.providers import (
+    SIMULATED_LABEL,
+    FakeProvider,
+    Message,
+    OpenAICompatibleProvider,
+    ProviderError,
+    ProviderLimitReached,
+    ProviderUnavailable,
+)
+from c2c_api.core.config import Settings
+
+MSGS = [Message("system", "You are a test."), Message("user", "Say hello")]
+
+
+def cloudflare_like(handler) -> OpenAICompatibleProvider:
+    return OpenAICompatibleProvider(
+        name="cloudflare",
+        base_url="https://api.cloudflare.test/ai/v1",
+        api_key="test-key",
+        allowed_for_client_data=True,
+        transport=httpx.MockTransport(handler),
+    )
+
+
+def ok_answer(text: str, neurons: float = 5.0) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "model": "@cf/openai/gpt-oss-20b",
+            "choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 12, "completion_tokens": 3, "neurons": neurons},
+        },
+    )
+
+
+def gateway(provider, limit: float = 0) -> Gateway:
+    return Gateway(
+        provider=provider,
+        model_large="big-model",
+        model_small="small-model",
+        daily_unit_limit=limit,
+        counter=MemoryUsageCounter(),
+    )
+
+
+async def test_fake_provider_is_labelled_simulated() -> None:
+    result = await gateway(FakeProvider()).complete(MSGS, purpose="test")
+    assert result.simulated is True
+    assert result.text == SIMULATED_LABEL
+    assert result.units == 0
+
+
+async def test_fake_provider_scripted_json() -> None:
+    fake = FakeProvider(responder=lambda msgs, schema: json.dumps({"ok": True}))
+    result = await gateway(fake).complete(MSGS, purpose="test", json_schema={"type": "object"})
+    assert result.json() == {"ok": True}
+    assert fake.calls[0]["json_schema"] == {"type": "object"}
+
+
+async def test_cloudflare_request_shape_and_usage() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers["Authorization"]
+        seen["body"] = json.loads(request.content)
+        return ok_answer("hello", neurons=7.5)
+
+    gw = gateway(cloudflare_like(handler))
+    schema = {"type": "object", "properties": {"a": {"type": "string"}}}
+    result = await gw.complete(MSGS, purpose="test", tier="large", max_tokens=50, json_schema=schema)
+
+    assert seen["url"] == "https://api.cloudflare.test/ai/v1/chat/completions"
+    assert seen["auth"] == "Bearer test-key"
+    assert seen["body"]["model"] == "big-model"
+    assert seen["body"]["max_tokens"] == 50
+    assert seen["body"]["messages"][1] == {"role": "user", "content": "Say hello"}
+    assert seen["body"]["response_format"]["json_schema"]["schema"] == schema
+    assert (result.text, result.input_tokens, result.output_tokens, result.units) == ("hello", 12, 3, 7.5)
+    assert result.simulated is False
+    assert await gw.counter.used_today() == 7.5
+
+
+async def test_small_tier_is_default() -> None:
+    models: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        models.append(json.loads(request.content)["model"])
+        return ok_answer("x")
+
+    await gateway(cloudflare_like(handler)).complete(MSGS, purpose="test")
+    assert models == ["small-model"]
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "retryable"),
+    [(429, ProviderLimitReached, True), (503, ProviderUnavailable, True), (400, ProviderError, False)],
+)
+async def test_http_errors_are_classified_without_echoing_the_body(status, error, retryable) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"errors": [{"message": "SECRET PROMPT TEXT"}]})
+
+    with pytest.raises(error) as caught:
+        await gateway(cloudflare_like(handler)).complete(MSGS, purpose="test")
+    assert caught.value.retryable is retryable
+    assert caught.value.status == status
+    assert "SECRET PROMPT TEXT" not in str(caught.value)
+
+
+async def test_timeout_is_retryable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    with pytest.raises(ProviderUnavailable):
+        await gateway(cloudflare_like(handler)).complete(MSGS, purpose="test")
+
+
+async def test_unreadable_answer_is_retryable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"unexpected": True})
+
+    with pytest.raises(ProviderUnavailable):
+        await gateway(cloudflare_like(handler)).complete(MSGS, purpose="test")
+
+
+async def test_daily_cap_stops_calls_before_the_provider() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return ok_answer("x", neurons=6)
+
+    gw = gateway(cloudflare_like(handler), limit=10)
+    await gw.complete(MSGS, purpose="test")
+    await gw.complete(MSGS, purpose="test")  # 6 used < 10: allowed, now 12
+    with pytest.raises(AIDailyLimitReached):
+        await gw.complete(MSGS, purpose="test")
+    assert calls == 2
+
+
+async def test_client_data_refused_for_provider_not_cleared() -> None:
+    trial = FakeProvider(name="trial", allowed_for_client_data=False)
+    gw = gateway(trial)
+    with pytest.raises(ClientDataNotAllowed):
+        await gw.complete(MSGS, purpose="test")  # client_data defaults to True: safe by default
+    assert trial.calls == []
+    result = await gw.complete(MSGS, purpose="test", client_data=False)
+    assert result.simulated
+
+
+def test_build_provider_from_settings() -> None:
+    assert isinstance(build_provider(Settings(ai_provider="fake")), FakeProvider)
+    with pytest.raises(RuntimeError, match="CLOUDFLARE_ACCOUNT_ID"):
+        build_provider(Settings(ai_provider="cloudflare", cloudflare_account_id=None, cloudflare_ai_token=None))
+    provider = build_provider(
+        Settings(ai_provider="cloudflare", cloudflare_account_id="abc123", cloudflare_ai_token="t")
+    )
+    assert isinstance(provider, OpenAICompatibleProvider)
+    assert provider.allowed_for_client_data is True

@@ -41,6 +41,18 @@ class Settings(BaseSettings):
     cal_webhook_secret: SecretStr | None = None
     web_base_url: str = "http://localhost:3000"
 
+    # AI gateway (DECISION_LOG D-09). "fake" = built-in scripted answers, labelled simulated,
+    # no network and no cost (tests, CI, a laptop without a key). "cloudflare" = Workers AI.
+    ai_provider: Literal["fake", "cloudflare"] = "fake"
+    cloudflare_account_id: str | None = None
+    cloudflare_ai_token: SecretStr | None = None
+    ai_model_large: str = "@cf/openai/gpt-oss-120b"
+    ai_model_small: str = "@cf/openai/gpt-oss-20b"
+    # Our own stop before the provider's free allowance (Cloudflare: 10,000 neurons a day, reset
+    # 00:00 UTC). 0 = no cap of our own.
+    ai_daily_unit_limit: float = 9000
+    ai_timeout_seconds: float = 60
+
     @property
     def supabase_issuer(self) -> str:
         return f"{self.supabase_url.rstrip('/')}/auth/v1"

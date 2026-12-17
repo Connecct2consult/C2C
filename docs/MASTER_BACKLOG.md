@@ -54,8 +54,8 @@
 
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
-| E2-1 | `LLMProvider` interface + Fake + Ollama adapters (D-10) | P0 | — | Pending |
-| E2-2 | One paid provider adapter (as chosen in D-09) | P0 | API key | Pending |
+| E2-1 | `LLMProvider` interface + Fake + Ollama adapters (D-10) | P0 | — | Done 2026-12-18: `apps/api/src/c2c_api/ai/` with one gateway (provider and models from settings, daily usage cap, refuses client data to providers not cleared for it, logs model/tokens/timing but never prompt text) and the simulated Fake provider; 14 tests. Ollama not added (not needed while Cloudflare's free plan works; the same OpenAI-style adapter covers it) |
+| E2-2 | Real provider adapter (as chosen in D-09) | P0 | API key | Done 2026-12-18: Cloudflare Workers AI (free plan) through the OpenAI-style adapter; tested live from the laptop with gpt-oss-20b and gpt-oss-120b, including structured JSON answers. Not yet on the test link (Render needs the two keys) |
 | E2-3 | Agent registry tables (`agents`, `agent_versions`, `agent_tools`, `model_configurations`) + YAML seeder | P0 | — | Pending |
 | E2-4 | Task tables (`tasks`, `task_steps`, `task_events`, `task_outputs`, `task_executions`) | P0 | — | Pending |
 | E2-5 | Arq worker + enqueue interface (D-08) | P0 | — | Pending |

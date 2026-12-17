@@ -38,6 +38,8 @@ os.environ.update(
     # under a per-run key prefix so runs never see each other's counters.
     REDIS_URL=os.environ.get("TEST_REDIS_URL", ""),
     RATE_LIMIT_PREFIX=f"c2c:test:{uuid.uuid4().hex[:8]}",
+    # AI: always the built-in simulated provider in tests (never a developer's real key).
+    AI_PROVIDER="fake",
 )
 
 
