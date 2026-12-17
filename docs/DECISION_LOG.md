@@ -125,7 +125,7 @@ Decisions are never edited silently. To change one, add a new entry that superse
 - **Fallback:** If a needed feature is missing (e.g. complex routing or canvas workflows), swap the dispatch layer for Celery behind the same `enqueue()` interface.
 
 ## D-09 — AI providers, budget and offline-first development
-- **Status:** Approved by the founder 2026-12-18: "can we start from open sourced models for now for free? Nvidia offers free GPUs and Models to use we can use them for now". Free models only for now: NVIDIA's free trial for development with made-up data; Cloudflare Workers AI for real client data when pilots start. No paid budget approved: the gateway stops at the free limits. The founder creates the NVIDIA (and later Cloudflare) accounts and keys. Proposed 2026-12-17.
+- **Status:** Approved by the founder 2026-12-18: "can we start from open sourced models for now for free? Nvidia offers free GPUs and Models to use we can use them for now". Free models only for now: NVIDIA's free trial for development with made-up data; Cloudflare Workers AI for real client data when pilots start. No paid budget approved: the gateway stops at the free limits. The founder creates the NVIDIA (and later Cloudflare) accounts and keys. While there are no clients and only made-up data, NVIDIA may also serve the cloud test link (founder, 2026-12-18: "for now i dont have clients we are just checking"); the switch to Cloudflare happens before the first real client. Proposed 2026-12-17.
 - **Context:**
   - Rule 9 says local development must not require paid APIs; the spec forbids paid API costs without authorisation.
   - The founder asked (2026-12-17) to start with free open-source models, for example NVIDIA's free models and GPUs.
