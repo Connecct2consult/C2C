@@ -14,20 +14,18 @@
 services:
   - type: web
     name: c2c-test-api
-    runtime: python
+    # Ready-made image built by GitHub Actions (.github/workflows/images.yml), so Render spends no
+    # build minutes. Image services do not redeploy by themselves: after the workflow finishes, start
+    # a manual deploy (dashboard: Manual Deploy, or the Render connector's trigger_deploy).
+    runtime: image
+    image:
+      url: ghcr.io/connecct2consult/c2c-api:latest
     plan: free
     region: frankfurt
-    # Rebuild only when asked (Render dashboard or API): free plans have few build minutes, and
-    # main gets many pushes.
-    autoDeployTrigger: "off"
-    rootDir: apps/api
-    buildCommand: pip install uv && uv sync --frozen --no-dev
-    # --proxy-headers: rate limits and the audit log see the visitor's address, not Render's proxy.
-    startCommand: .venv/bin/uvicorn c2c_api.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    # The image's own start command runs uvicorn on $PORT with --proxy-headers, so rate limits and
+    # the audit log see the visitor's address, not Render's proxy.
     healthCheckPath: /health
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.12.8"
       - key: ENVIRONMENT
         value: staging
       - key: DATABASE_URL
@@ -43,20 +41,25 @@ services:
         value: '["https://c2c-test-web-pbwl.onrender.com"]'
       - key: WEB_BASE_URL
         value: https://c2c-test-web-pbwl.onrender.com
+      # AI (D-09): Cloudflare Workers AI on its free plan; requests stop at the daily limit, never billed.
+      - key: AI_PROVIDER
+        value: cloudflare
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_AI_TOKEN
+        sync: false
 
   - type: web
     name: c2c-test-web
-    runtime: node
+    # Built by GitHub Actions like the API. The public NEXT_PUBLIC_* values are fixed into this image
+    # at build time from repository variables (see images.yml); the values below are read when the
+    # server starts.
+    runtime: image
+    image:
+      url: ghcr.io/connecct2consult/c2c-web:latest
     plan: free
     region: frankfurt
-    autoDeployTrigger: "off"
-    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm --filter web build
-    startCommand: corepack pnpm --filter web start
     envVars:
-      - key: NODE_VERSION
-        value: "24"
-      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
-        value: "0"
       - key: PREVIEW_PASSWORD
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
