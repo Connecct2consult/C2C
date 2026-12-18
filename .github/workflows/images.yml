@@ -3,7 +3,8 @@ name: Images
 # Builds the API and web app as ready-to-run images on GitHub (free for a public repository) and
 # publishes them to GitHub's package registry (ghcr.io). The Render test services run these images,
 # so Render spends no build minutes. Render does not redeploy on its own: after this finishes,
-# start a manual deploy of each service on Render.
+# start a manual deploy of each service on Render (Render: service → Manual Deploy → Deploy latest
+# reference, or the Render connector's trigger_deploy).
 #
 # Repository variables (Settings → Secrets and variables → Actions → Variables), public by design:
 #   TEST_SUPABASE_URL, TEST_SUPABASE_PUBLISHABLE_KEY  (the test Supabase project; they reach every browser)
