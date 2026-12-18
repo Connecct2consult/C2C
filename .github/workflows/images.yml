@@ -1,0 +1,80 @@
+name: Images
+
+# Builds the API and web app as ready-to-run images on GitHub (free for a public repository) and
+# publishes them to GitHub's package registry (ghcr.io). The Render test services run these images,
+# so Render spends no build minutes. Render does not redeploy on its own: after this finishes,
+# start a manual deploy of each service on Render.
+#
+# Repository variables (Settings → Secrets and variables → Actions → Variables), public by design:
+#   TEST_SUPABASE_URL, TEST_SUPABASE_PUBLISHABLE_KEY  (the test Supabase project; they reach every browser)
+#   TEST_SITE_URL (optional; defaults to the Render test link)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".dockerignore"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        run: |
+          image="$(echo "$REGISTRY" | tr '[:upper:]' '[:lower:]')/c2c-api"
+          docker build apps/api \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "$image:latest" -t "$image:${{ github.sha }}"
+          docker push --all-tags "$image"
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the public settings are set
+        env:
+          SUPABASE_URL: ${{ vars.TEST_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.TEST_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Set the repository variables TEST_SUPABASE_URL and TEST_SUPABASE_PUBLISHABLE_KEY"
+            exit 1
+          fi
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        env:
+          SITE_URL: ${{ vars.TEST_SITE_URL || 'https://c2c-test-web-pbwl.onrender.com' }}
+          SUPABASE_URL: ${{ vars.TEST_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.TEST_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          image="$(echo "$REGISTRY" | tr '[:upper:]' '[:lower:]')/c2c-web"
+          docker build . -f apps/web/Dockerfile \
+            --build-arg "NEXT_PUBLIC_SITE_URL=$SITE_URL" \
+            --build-arg "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" \
+            --build-arg "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$SUPABASE_KEY" \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "$image:latest" -t "$image:${{ github.sha }}"
+          docker push --all-tags "$image"

@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
   },
   // Dev-only badge: keep it away from the sidebar's account controls (bottom-left).
   devIndicators: { position: "bottom-right" },
+  // Container image (Dockerfile): a self-contained server with only the files it needs.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   ...staticExport,
   // No server on GitHub Pages, so no response headers there (Next warns if this is set).
   headers: staticSite ? undefined : async () => {
