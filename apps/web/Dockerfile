@@ -14,6 +14,8 @@ COPY apps/web apps/web
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+# Public booking calendar link (optional): the booking page and its security rules are fixed at build time.
+ARG CAL_BOOKING_URL
 RUN test -n "$NEXT_PUBLIC_SITE_URL" && test -n "$NEXT_PUBLIC_SUPABASE_URL" && test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
   && pnpm --filter web build
 
