@@ -42,11 +42,13 @@ jobs:
       - name: Build and push
         run: |
           image="$(echo "$REGISTRY" | tr '[:upper:]' '[:lower:]')/c2c-api"
-          docker build apps/api \
+          set -o pipefail
+          trap 'echo "::error title=api build::$(tail -c 900 build.log | tr "\n\r" "  ")"' ERR
+          docker build --progress=plain apps/api \
             --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
-            -t "$image:latest" -t "$image:${{ github.sha }}"
-          docker push --all-tags "$image"
+            -t "$image:latest" -t "$image:${{ github.sha }}" 2>&1 | tee build.log
+          docker push --all-tags "$image" 2>&1 | tee -a build.log
 
   web:
     runs-on: ubuntu-latest
@@ -70,11 +72,13 @@ jobs:
           SUPABASE_KEY: ${{ vars.TEST_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           image="$(echo "$REGISTRY" | tr '[:upper:]' '[:lower:]')/c2c-web"
-          docker build . -f apps/web/Dockerfile \
+          set -o pipefail
+          trap 'echo "::error title=web build::$(tail -c 900 build.log | tr "\n\r" "  ")"' ERR
+          docker build --progress=plain . -f apps/web/Dockerfile \
             --build-arg "NEXT_PUBLIC_SITE_URL=$SITE_URL" \
             --build-arg "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" \
             --build-arg "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$SUPABASE_KEY" \
             --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
-            -t "$image:latest" -t "$image:${{ github.sha }}"
-          docker push --all-tags "$image"
+            -t "$image:latest" -t "$image:${{ github.sha }}" 2>&1 | tee build.log
+          docker push --all-tags "$image" 2>&1 | tee -a build.log
