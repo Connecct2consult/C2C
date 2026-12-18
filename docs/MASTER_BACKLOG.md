@@ -61,7 +61,7 @@
 | E2-5 | Arq worker + enqueue interface (D-08) | P0 | — | Pending |
 | E2-6 | Single-hop orchestration Executive → specialist with tool allow-list enforcement | P0 | — | Done 2026-12-18: `ai/orchestrator.py` (plan → one specialist → summary; retries; resume from first unfinished step), tools `calc.evaluate` and `business.summary` checked against the agent's list and the asker's permissions, refusals recorded; API `/v1/orgs/{org}/tasks` and `/agents`. Runs inside the API process until the worker (E2-5). 6 database tests; one real task run on Cloudflare (163 units) |
 | E2-7 | Credit wallet + append-only ledger with reserve/commit/release + idempotency | P0 | — | Pending |
-| E2-8 | SSE progress stream + minimal Command Center page | P0 | — | Pending |
+| E2-8 | SSE progress stream + minimal Command Center page | P0 | — | Done 2026-12-18: API `GET /v1/orgs/{org}/tasks/{id}/stream` (Server-Sent Events, resumes with Last-Event-ID), passed through the web server so the token never reaches the browser; Command Center at `/app/orgs/{org}/command` (ask, your requests, the AI team) and a task page (live progress, answer shown as safe Markdown without HTML or images, who worked on it, usage, try again). Browser test with a real Cloudflare answer; phone width checked. Shared formatting rule for all AI employees (no LaTeX, no invented currency) |
 
 ## E3 — Public website (M3, Phase 2)
 

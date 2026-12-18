@@ -117,6 +117,10 @@ async def test_executive_delegates_tools_are_checked_and_all_is_saved(client, ad
     assert '"clients": {"active": 1}' in act_calls[3]["messages"][-1].content
     # Specialists are told they cannot pass work on (single hop, no recursive delegation).
     assert all("You cannot hand the work to anyone else" in c["messages"][0].content for c in act_calls)
+    # Every AI employee gets the same formatting rule (no LaTeX, no invented currency).
+    assert all("Never use LaTeX" in c["messages"][0].content for c in act_calls)
+    consolidate = [c for c in fake.calls if c["json_schema"] is None]
+    assert "Never use LaTeX" in consolidate[0]["messages"][-1].content
 
     audit = await admin_conn.fetchrow(
         "SELECT action, metadata::text AS m FROM c2c.audit_logs WHERE target_id = $1", created["id"]
@@ -244,3 +248,32 @@ async def test_runs_end_to_end_without_a_key_labelled_simulated(client) -> None:
     assert task["status"] == "completed"
     assert task["simulated"] is True
     assert task["result"] == SIMULATED_LABEL
+
+
+async def test_live_progress_stream(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _use(monkeypatch, lambda m, s: _plan() if _phase(s) == "plan" else (_act("final", answer="ok") if s else "done"))
+    owner, colleague = TestUser("t-sse"), TestUser("t-sse2")
+    org = await _org(client, owner, "Stream Co")
+    await _join(client, owner, org, colleague, "org_admin")
+    task = await _create(client, owner, org)
+    url = f"/v1/orgs/{org}/tasks/{task['id']}/stream"
+
+    r = await client.get(url, headers=owner.headers)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    blocks = [b for b in r.text.split("\n\n") if b.strip()]
+    progress = [json.loads(b.split("data: ", 1)[1]) for b in blocks if "event: progress" in b]
+    assert progress[0]["type"] == "task.started" and progress[-1]["type"] == "task.completed"
+    assert blocks[-1] == 'event: done\ndata: {"status": "completed"}'
+    ids = [p["id"] for p in progress]
+    assert ids == sorted(ids) and blocks[0].startswith(f"id: {ids[0]}\n")
+
+    # Reconnecting continues after the last event seen (query or Last-Event-ID), without repeats.
+    r = await client.get(url, headers={**owner.headers, "Last-Event-ID": str(ids[-2])})
+    later = [json.loads(b.split("data: ", 1)[1]) for b in r.text.split("\n\n") if "event: progress" in b]
+    assert [p["id"] for p in later] == [ids[-1]]
+    r = await client.get(f"{url}?after={ids[-1]}", headers=owner.headers)
+    assert "event: progress" not in r.text and "event: done" in r.text
+
+    r = await client.get(url, headers=colleague.headers)
+    assert r.status_code == 404  # nobody else can watch it

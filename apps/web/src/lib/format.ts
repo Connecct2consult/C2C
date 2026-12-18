@@ -17,3 +17,8 @@ export function formatDate(value: string | Date, locale = "en", timeZone = "UTC"
 export function formatDateTime(value: string | Date, locale = "en", timeZone = "UTC"): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(value));
 }
+
+/** Time of day with seconds, e.g. a task's timeline (UTC, like the other dates in the app). */
+export function formatTime(value: string | Date, locale = "en", timeZone = "UTC"): string {
+  return new Intl.DateTimeFormat(locale, { timeStyle: "medium", timeZone }).format(new Date(value));
+}

@@ -53,6 +53,13 @@ describe("appBreadcrumbs", () => {
     ]);
     expect(appBreadcrumbs("/app/platform/sales/new", names).at(-1)).toEqual({ label: "navNew" });
   });
+  it("a request in the Command Center", () => {
+    const task = "/app/orgs/o1/command/3f2b8a9e-1c4d-4e5f-9a6b-7c8d9e0f1a2b";
+    expect(appBreadcrumbs(task, names).slice(-2)).toEqual([
+      { label: "navCommand", href: "/app/orgs/o1/command" },
+      { label: "navDetails" },
+    ]);
+  });
   it("security page", () => {
     expect(appBreadcrumbs("/app/security", names)).toEqual([{ label: "navHome", href: "/app" }, { label: "navSecurity" }]);
   });
@@ -63,6 +70,7 @@ describe("navigation", () => {
     const items = visibleNav(orgNav("o1"), uiPermissions("read_only_viewer"));
     expect(items.map((i) => i.label)).toEqual([
       "navOverview",
+      "navCommand",
       "navClients",
       "navProjects",
       "navRequests",
@@ -77,6 +85,14 @@ describe("navigation", () => {
     for (const r of ["finance_manager", "standard_employee", "read_only_viewer"])
       expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.label)).not.toContain("navSettings");
     expect(uiPermissions("org_admin").has("org.delete")).toBe(false);
+  });
+  it("Command Center: every role sees it, the read-only viewer cannot send requests", () => {
+    for (const r of ["org_owner", "org_admin", "finance_manager", "department_manager", "standard_employee"]) {
+      expect(uiPermissions(r).has("tasks.create")).toBe(true);
+      expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.label)).toContain("navCommand");
+    }
+    expect(uiPermissions("read_only_viewer").has("tasks.read")).toBe(true);
+    expect(uiPermissions("read_only_viewer").has("tasks.create")).toBe(false);
   });
   it("shows support access to owners and admins only", () => {
     for (const r of ["org_owner", "org_admin"])

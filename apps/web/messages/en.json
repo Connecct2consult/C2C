@@ -93,7 +93,8 @@
     "bell": "{count, plural, =0 {Notifications, none unread} one {Notifications, # unread} other {Notifications, # unread}}",
     "navReports": "Reports",
     "navMetrics": "How numbers are calculated",
-    "howCalculated": "How these numbers are calculated"
+    "howCalculated": "How these numbers are calculated",
+    "navCommand": "Command Center"
   },
   "members": {
     "title": "Members",
@@ -3012,5 +3013,67 @@
     "source": "Where it comes from",
     "period": "Time rule",
     "shownOn": "Shown on"
+  },
+  "command": {
+    "title": "Command Center",
+    "intro": "Ask your AI team for analysis, plans or written work. The Executive AI reads your request, hands it to the right specialist and then writes the answer for you.",
+    "loading": "Loading the Command Center…",
+    "askTitle": "New request",
+    "askIntro": "Describe what you need in plain words. Include the figures, dates and context the team should use: it works only from what you give it and your company's records in C2C.",
+    "askLabel": "What do you need?",
+    "askPlaceholder": "For example: Our revenue was 48,000 in October and 55,200 in November. What was the growth, and what should we watch next month?",
+    "askHint": "The AI team can read and write text only. It cannot send emails, make payments or change any records.",
+    "count": "{n} / {max}",
+    "send": "Send to the AI team",
+    "sending": "Sending…",
+    "errors": {
+      "short": "Write at least 5 characters.",
+      "long": "Keep the request under 4,000 characters."
+    },
+    "readOnly": "Your role can view requests but not send new ones.",
+    "recentTitle": "Your requests",
+    "empty": "No requests yet.",
+    "privacy": "Only you can see your requests and their answers.",
+    "teamTitle": "Your AI team",
+    "lead": "Leads",
+    "modelsNote": "Answers come from open AI models (gpt-oss) run by Cloudflare Workers AI on its free plan, which does not keep or train on what is sent. There is a shared daily limit.",
+    "status": {
+      "queued": "Waiting",
+      "running": "Working",
+      "needs_input": "Needs your input",
+      "completed": "Done",
+      "failed": "Failed"
+    },
+    "taskTitle": "Request",
+    "askedOn": "Asked on {date}",
+    "simulatedNote": "Simulated: no AI model was used for this request (this copy of C2C has no AI key), so the answers below are placeholders.",
+    "yourRequest": "Your request",
+    "answerTitle": "Answer",
+    "questionTitle": "The Executive AI needs more information",
+    "needsInputHint": "Send a new request that includes this information.",
+    "checkNote": "Written by AI. Check figures and conclusions before relying on them.",
+    "failedGeneric": "This request could not be completed.",
+    "inProgress": "The AI team is working on your request. This page updates by itself.",
+    "retry": "Try again",
+    "retrying": "Starting again…",
+    "workTitle": "Full work from {name}",
+    "timelineTitle": "Progress",
+    "working": "Working…",
+    "paused": "Live updates paused. Reload the page to see the latest.",
+    "stepsTitle": "Who worked on it",
+    "kind": {
+      "plan": "{name}: plan",
+      "specialist": "{name}: work",
+      "consolidate": "{name}: answer"
+    },
+    "stepStatus": {
+      "pending": "Waiting",
+      "running": "Working",
+      "completed": "Done",
+      "failed": "Failed"
+    },
+    "stepUsage": "{model} · {tokens} tokens · {units} usage units",
+    "toolCalls": "{n, plural, one {# tool use} other {# tool uses}}",
+    "totalUsage": "In total: {tokens} tokens, {units} usage units (out of the free daily 10,000)."
   }
 }

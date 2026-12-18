@@ -10,6 +10,7 @@ export type NavLabel =
   | "navRequests"
   | "navDeliverables"
   | "navReports"
+  | "navCommand"
   | "navMetrics"
   | "navNew"
   | "navDetails"
@@ -34,10 +35,11 @@ export type NavItem = {
 };
 
 /** Only screens that actually exist are listed (spec Part 4.3: no decorative navigation).
- *  Later phases add Command Center, Tasks, Approvals, Knowledge, Billing, etc. */
+ *  Later phases add Approvals, Knowledge, Billing, etc. */
 export function orgNav(orgId: string): NavItem[] {
   return [
     { label: "navOverview", href: `/app/orgs/${orgId}`, icon: "layers" },
+    { label: "navCommand", href: `/app/orgs/${orgId}/command`, icon: "spark", requires: "tasks.read" },
     { label: "navClients", href: `/app/orgs/${orgId}/clients`, icon: "handshake", requires: "business.read" },
     { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read" },
     { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
@@ -93,6 +95,7 @@ const ORG_PAGES: Record<string, NavLabel> = {
   requests: "navRequests",
   deliverables: "navDeliverables",
   reports: "navReports",
+  command: "navCommand",
 };
 
 /** Trail for an /app address. The last step has no link (it is the page you are on).
@@ -131,6 +134,7 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
 
 /** Read permissions by role, for showing/hiding UI only (mirrors the backend seed). */
 const BUSINESS_ALL = ["business.read", "business.write", "business.delete"];
+const TASKS = ["tasks.read", "tasks.create"];
 const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
   org_owner: [
     "members.read",
@@ -141,6 +145,7 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "org.delete",
     "support.manage",
     ...BUSINESS_ALL,
+    ...TASKS,
   ],
   org_admin: [
     "members.read",
@@ -150,11 +155,12 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "org.update",
     "support.manage",
     ...BUSINESS_ALL,
+    ...TASKS,
   ],
-  finance_manager: ["members.read", "business.read", "business.write"],
-  department_manager: ["members.read", ...BUSINESS_ALL],
-  standard_employee: ["members.read", "business.read", "business.write"],
-  read_only_viewer: ["members.read", "business.read"],
+  finance_manager: ["members.read", "business.read", "business.write", ...TASKS],
+  department_manager: ["members.read", ...BUSINESS_ALL, ...TASKS],
+  standard_employee: ["members.read", "business.read", "business.write", ...TASKS],
+  read_only_viewer: ["members.read", "business.read", "tasks.read"],
 };
 
 export function uiPermissions(role: string): ReadonlySet<string> {

@@ -6,12 +6,17 @@ The request text goes to the AI provider configured in D-09 (Cloudflare Workers 
 written to logs or the audit trail.
 """
 
+import asyncio
+import json
 import re
+import time
 import uuid
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, Query, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 
@@ -27,6 +32,12 @@ READ = Depends(require("tasks.read"))
 CREATE = Depends(require("tasks.create"))
 LIST_LIMIT = 50
 EVENT_LIMIT = 200
+FINISHED = ("completed", "failed", "needs_input")
+# Live progress: how often the stream looks for new events, how often it sends a keep-alive line,
+# and how long one connection stays open (the browser reconnects after that if still running).
+STREAM_POLL_SECONDS = 1.0
+STREAM_PING_SECONDS = 15.0
+STREAM_MAX_SECONDS = 300.0
 
 
 class TaskIn(BaseModel):
@@ -221,3 +232,62 @@ async def retry_task(task_id: uuid.UUID, ctx: OrgContext = CREATE) -> TaskOut:
     await ctx.session.commit()
     orchestrator.schedule(task.id, ctx.org_id, ctx.actor.user.id)
     return out
+
+
+def _sse(event: str, data: dict[str, Any], event_id: int | None = None) -> str:
+    head = f"id: {event_id}\n" if event_id is not None else ""
+    return f"{head}event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+
+
+@router.get("/tasks/{task_id}/stream", response_class=StreamingResponse)
+async def stream_task(
+    task_id: uuid.UUID,
+    ctx: OrgContext = READ,
+    after: Annotated[int, Query(ge=0)] = 0,
+    last_event_id: Annotated[str | None, Header()] = None,
+) -> StreamingResponse:
+    """Live progress (Server-Sent Events): one ``progress`` message per new timeline entry, then
+    ``done`` with the final status. Sends nothing about other tasks. After a dropped connection the
+    browser sends Last-Event-ID and continues from there."""
+    await _get(ctx, task_id)  # 404 unless this person may see the task
+    start = after
+    if last_event_id and last_event_id.isdigit():
+        start = max(start, int(last_event_id))
+    who = orchestrator.Who(task_id=task_id, org_id=ctx.org_id, user_id=ctx.actor.user.id)
+
+    async def events() -> AsyncIterator[str]:
+        last, opened, pinged = start, time.monotonic(), time.monotonic()
+        while time.monotonic() - opened < STREAM_MAX_SECONDS:
+            async with orchestrator.task_session(who) as s:
+                task = await s.get(Task, task_id)
+                rows = (
+                    (
+                        await s.execute(
+                            select(TaskEvent)
+                            .where(TaskEvent.task_id == task_id, TaskEvent.id > last)
+                            .order_by(TaskEvent.id)
+                            .limit(EVENT_LIMIT)
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+            if task is None:  # access removed meanwhile
+                yield _sse("done", {"status": "gone"})
+                return
+            for e in rows:
+                last = e.id
+                yield _sse("progress", {"id": e.id, "at": e.at, "type": e.type, "message": e.message}, e.id)
+            if task.status in FINISHED and not rows:
+                yield _sse("done", {"status": task.status})
+                return
+            if time.monotonic() - pinged >= STREAM_PING_SECONDS:
+                pinged = time.monotonic()
+                yield ": keep-alive\n\n"
+            await asyncio.sleep(STREAM_POLL_SECONDS)
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+    )
