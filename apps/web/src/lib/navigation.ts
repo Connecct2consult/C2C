@@ -14,6 +14,7 @@ export type NavLabel =
   | "navMetrics"
   | "navNew"
   | "navDetails"
+  | "navNotes"
   | "navSettings"
   | "navSupport"
   | "navSecurity"
@@ -123,7 +124,7 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
     if (sub) {
       // A record inside a list: the list links back, then "New" or "Details".
       trail.push({ label: ORG_PAGES[page], href: `/app/orgs/${id}/${page}` });
-      trail.push({ label: sub === "new" ? "navNew" : "navDetails" });
+      trail.push({ label: sub === "new" ? "navNew" : sub === "notes" ? "navNotes" : "navDetails" });
     } else trail.push({ label: ORG_PAGES[page] });
   }
 
@@ -144,6 +145,7 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "org.update",
     "org.delete",
     "support.manage",
+    "settings.manage",
     ...BUSINESS_ALL,
     ...TASKS,
   ],
@@ -154,6 +156,7 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "members.remove",
     "org.update",
     "support.manage",
+    "settings.manage",
     ...BUSINESS_ALL,
     ...TASKS,
   ],

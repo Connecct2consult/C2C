@@ -136,6 +136,12 @@ async function CommandCenter({ params, searchParams }: Props) {
             ))}
           </ul>
           <p className="text-xs text-text-muted">{t("modelsNote")}</p>
+          <section className="rounded-2xl glass-card p-4">
+            <Link href={`${base}/notes`} className="text-sm font-medium text-navy hover:underline">
+              {t("notes.link")}
+            </Link>
+            <p className="mt-1 text-xs text-text-muted">{t("notes.linkHint")}</p>
+          </section>
         </aside>
       </div>
     </div>

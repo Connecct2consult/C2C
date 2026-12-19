@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import type { FormState } from "@/components/forms";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { ANSWER_MAX, type Task, followUpRequest, requestProblem } from "@/lib/tasks";
+import { ANSWER_MAX, NOTE_MAX, type Task, followUpRequest, requestProblem } from "@/lib/tasks";
 
 async function apiMessage(e: unknown): Promise<string> {
   const t = await getTranslations("common");
@@ -66,5 +66,36 @@ export async function retryTask(orgId: string, taskId: string): Promise<FormStat
     return { error: await apiMessage(e) };
   }
   revalidatePath(`/app/orgs/${orgId}/command/${taskId}`);
+  return undefined;
+}
+
+/** Saves a note the AI team keeps in mind: a personal one, or (people who manage settings) one for the whole company. */
+export async function addNote(orgId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  if (!isUuid(orgId)) return { error: (await getTranslations("common"))("invalidRequest") };
+  const t = await getTranslations("command.notes");
+  const content = String(formData.get("content") ?? "").trim();
+  const scope = formData.get("scope") === "company" ? "company" : "personal";
+  const agentRaw = String(formData.get("agent_key") ?? "");
+  const agent_key = /^[a-z_]{2,40}$/.test(agentRaw) ? agentRaw : null;
+  if (content.length < 3) return { fieldErrors: { content: t("short") } };
+  if (content.length > NOTE_MAX) return { fieldErrors: { content: t("long", { max: NOTE_MAX }) } };
+  try {
+    await api(`/v1/orgs/${orgId}/ai/notes`, { method: "POST", body: JSON.stringify({ content, scope, agent_key }) });
+  } catch (e) {
+    return { error: await apiMessage(e) };
+  }
+  revalidatePath(`/app/orgs/${orgId}/command/notes`);
+  return { message: t("saved") };
+}
+
+/** Removes a note (the API checks who may). */
+export async function deleteNote(orgId: string, noteId: string): Promise<FormState> {
+  if (!isUuid(orgId) || !isUuid(noteId)) return { error: (await getTranslations("common"))("invalidRequest") };
+  try {
+    await api(`/v1/orgs/${orgId}/ai/notes/${noteId}`, { method: "DELETE" });
+  } catch (e) {
+    return { error: await apiMessage(e) };
+  }
+  revalidatePath(`/app/orgs/${orgId}/command/notes`);
   return undefined;
 }

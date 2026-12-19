@@ -23,8 +23,8 @@ from sqlalchemy import case, func, select
 from c2c_api.ai import credits, orchestrator
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
-from c2c_api.core.errors import Conflict, NotFound
-from c2c_api.db.models import Agent, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
+from c2c_api.core.errors import Conflict, Forbidden, NotFound
+from c2c_api.db.models import Agent, AgentMemory, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
 
@@ -537,3 +537,114 @@ async def stream_task(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )
+
+
+# ---------- notes the AI team keeps in mind (E4-5, migration 0020) ----------
+NOTES_PER_SCOPE = 50
+
+
+class NoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = Field(min_length=3, max_length=500)
+    scope: Literal["company", "personal"]
+    agent_key: str | None = Field(default=None, description="Empty = for every AI employee")
+
+    @field_validator("content")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) < 3:
+            raise ValueError("Write at least 3 characters")
+        return v
+
+
+class NoteOut(BaseModel):
+    id: str
+    scope: Literal["company", "personal"]
+    agent_key: str | None
+    content: str
+    created_at: datetime
+    can_delete: bool
+
+
+def _note_out(ctx: OrgContext, n: AgentMemory) -> NoteOut:
+    company = n.user_id is None
+    return NoteOut(
+        id=str(n.id),
+        scope="company" if company else "personal",
+        agent_key=n.agent_key,
+        content=n.content,
+        created_at=n.created_at,
+        can_delete=("settings.manage" in ctx.permissions) if company else n.user_id == ctx.actor.user.id,
+    )
+
+
+@router.get("/ai/notes", response_model=list[NoteOut])
+async def list_notes(ctx: OrgContext = READ) -> list[NoteOut]:
+    """The company's notes and this person's own notes (nobody else's)."""
+    rows = await ctx.session.execute(
+        select(AgentMemory)
+        .where(AgentMemory.org_id == ctx.org_id)
+        .order_by(AgentMemory.user_id.is_(None).desc(), AgentMemory.created_at.desc())
+    )
+    return [_note_out(ctx, n) for n in rows.scalars()]
+
+
+@router.post("/ai/notes", response_model=NoteOut, status_code=status.HTTP_201_CREATED)
+async def add_note(body: NoteIn, ctx: OrgContext = CREATE) -> NoteOut:
+    company = body.scope == "company"
+    if company and "settings.manage" not in ctx.permissions:
+        raise Forbidden("Only people who manage the company's settings can add company notes")
+    if body.agent_key is not None:
+        agent = await ctx.session.get(Agent, body.agent_key)
+        if agent is None or not agent.active:
+            raise NotFound("AI employee not found")
+    mine = AgentMemory.user_id.is_(None) if company else AgentMemory.user_id == ctx.actor.user.id
+    count = (await ctx.session.execute(select(func.count()).where(AgentMemory.org_id == ctx.org_id, mine))).scalar_one()
+    if count >= NOTES_PER_SCOPE:
+        raise Conflict(f"There are already {NOTES_PER_SCOPE} notes here. Remove one first.")
+    note = AgentMemory(
+        id=uuid.uuid4(),
+        org_id=ctx.org_id,
+        user_id=None if company else ctx.actor.user.id,
+        agent_key=body.agent_key,
+        content=body.content,
+        created_by=ctx.actor.user.id,
+    )
+    ctx.session.add(note)
+    await ctx.session.flush()
+    await ctx.session.refresh(note)
+    if company:
+        # The note itself is client content: the audit trail records that it was added, not its text.
+        await audit.record(
+            ctx.actor, "ai_note.add", org_id=ctx.org_id, target_type="ai_note", target_id=note.id,
+            metadata={"scope": "company", "agent": body.agent_key},
+        )  # fmt: skip
+    out = _note_out(ctx, note)
+    await ctx.session.commit()
+    return out
+
+
+@router.delete("/ai/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_note(note_id: uuid.UUID, ctx: OrgContext = READ) -> None:
+    """Removes a note: a company note by people who manage settings, a personal note by its author."""
+    note = (
+        await ctx.session.execute(
+            select(AgentMemory).where(AgentMemory.id == note_id, AgentMemory.org_id == ctx.org_id)
+        )
+    ).scalar_one_or_none()
+    allowed = note is not None and (
+        ("settings.manage" in ctx.permissions) if note.user_id is None else note.user_id == ctx.actor.user.id
+    )
+    if note is None or not allowed:
+        raise NotFound("Note not found")
+    company = note.user_id is None
+    await ctx.session.delete(note)
+    await ctx.session.flush()
+    if company:
+        await audit.record(
+            ctx.actor, "ai_note.delete", org_id=ctx.org_id, target_type="ai_note", target_id=note_id,
+            metadata={"scope": "company"},
+        )  # fmt: skip
+    await ctx.session.commit()

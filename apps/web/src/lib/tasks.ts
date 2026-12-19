@@ -9,6 +9,7 @@ export type TaskSummary = ApiSchemas["TaskSummaryOut"];
 export type TaskStep = ApiSchemas["StepOut"];
 export type TaskEvent = ApiSchemas["EventOut"];
 export type Agent = ApiSchemas["AgentOut"];
+export type AINote = ApiSchemas["NoteOut"];
 export type Credits = ApiSchemas["CreditsOut"];
 
 export const TASK_STATUSES = ["queued", "running", "needs_input", "completed", "failed"] as const;
@@ -54,6 +55,8 @@ export function canRetry(task: Pick<Task, "status"> & { can_retry?: boolean }): 
 
 /** Longest answer a person can give to the AI's question (the rest of a follow-up is context). */
 export const ANSWER_MAX = 2000;
+/** Longest note the AI team keeps in mind (API: 500). */
+export const NOTE_MAX = 500;
 
 /** The request for a follow-up task when the AI team asked a question (status needs_input). The
  *  API cannot continue a task, so a new one carries the first request, the question and the
