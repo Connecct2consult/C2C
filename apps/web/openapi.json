@@ -614,6 +614,91 @@
         "title": "ActivityOut",
         "type": "object"
       },
+      "AgentActivated": {
+        "properties": {
+          "active_version": {
+            "title": "Active Version",
+            "type": "integer"
+          },
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "previous_version": {
+            "title": "Previous Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent",
+          "active_version",
+          "previous_version"
+        ],
+        "title": "AgentActivated",
+        "type": "object"
+      },
+      "AgentEntry": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "allowed_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Tools",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_output_tokens": {
+            "title": "Max Output Tokens",
+            "type": "integer"
+          },
+          "max_tool_calls": {
+            "title": "Max Tool Calls",
+            "type": "integer"
+          },
+          "model_tier": {
+            "title": "Model Tier",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "active",
+          "prompt_version",
+          "model_tier",
+          "allowed_tools",
+          "max_tool_calls",
+          "max_output_tokens",
+          "updated_at"
+        ],
+        "title": "AgentEntry",
+        "type": "object"
+      },
       "AgentOut": {
         "properties": {
           "description": {
@@ -640,6 +725,148 @@
           "kind"
         ],
         "title": "AgentOut",
+        "type": "object"
+      },
+      "AgentVersionAdded": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent",
+          "version"
+        ],
+        "title": "AgentVersionAdded",
+        "type": "object"
+      },
+      "AgentVersionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_tools": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Allowed Tools",
+            "type": "array"
+          },
+          "max_output_tokens": {
+            "maximum": 8000.0,
+            "minimum": 100.0,
+            "title": "Max Output Tokens",
+            "type": "integer"
+          },
+          "max_tool_calls": {
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Max Tool Calls",
+            "type": "integer"
+          },
+          "model_tier": {
+            "enum": [
+              "large",
+              "small"
+            ],
+            "title": "Model Tier",
+            "type": "string"
+          },
+          "note": {
+            "description": "What changed and why",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          },
+          "system_prompt": {
+            "maxLength": 8000,
+            "minLength": 20,
+            "title": "System Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_prompt",
+          "model_tier",
+          "max_tool_calls",
+          "max_output_tokens",
+          "note"
+        ],
+        "title": "AgentVersionIn",
+        "type": "object"
+      },
+      "AgentVersionOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "allowed_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Tools",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "max_output_tokens": {
+            "title": "Max Output Tokens",
+            "type": "integer"
+          },
+          "max_tool_calls": {
+            "title": "Max Tool Calls",
+            "type": "integer"
+          },
+          "model_tier": {
+            "title": "Model Tier",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "system_prompt": {
+            "title": "System Prompt",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "active",
+          "system_prompt",
+          "model_tier",
+          "allowed_tools",
+          "max_tool_calls",
+          "max_output_tokens",
+          "note",
+          "created_by",
+          "created_at"
+        ],
+        "title": "AgentVersionOut",
         "type": "object"
       },
       "Amount": {
@@ -4832,6 +5059,17 @@
             "title": "Position",
             "type": "integer"
           },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -8983,6 +9221,182 @@
         "summary": "List Users",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/v1/platform/agents": {
+      "get": {
+        "description": "The AI employees with their active version and settings.",
+        "operationId": "list_agents_for_staff_v1_platform_agents_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentEntry"
+                  },
+                  "title": "Response List Agents For Staff V1 Platform Agents Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Agents For Staff",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/agents/{key}/versions": {
+      "get": {
+        "description": "Every version of an AI employee's instructions, newest first.",
+        "operationId": "agent_versions_v1_platform_agents__key__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentVersionOut"
+                  },
+                  "title": "Response Agent Versions V1 Platform Agents  Key  Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Agent Versions",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "Adds a new version. It is not used until it is activated.",
+        "operationId": "add_agent_version_v1_platform_agents__key__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentVersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentVersionAdded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Agent Version",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/agents/{key}/versions/{version}/activate": {
+      "post": {
+        "description": "Makes a version the one new requests use (also to go back to an earlier one). Requests\nalready running keep the version they started with.",
+        "operationId": "activate_agent_version_v1_platform_agents__key__versions__version__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentActivated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Agent Version",
+        "tags": [
+          "platform"
         ]
       }
     },

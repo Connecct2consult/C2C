@@ -794,6 +794,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Agents For Staff
+         * @description The AI employees with their active version and settings.
+         */
+        get: operations["list_agents_for_staff_v1_platform_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/agents/{key}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Versions
+         * @description Every version of an AI employee's instructions, newest first.
+         */
+        get: operations["agent_versions_v1_platform_agents__key__versions_get"];
+        put?: never;
+        /**
+         * Add Agent Version
+         * @description Adds a new version. It is not used until it is activated.
+         */
+        post: operations["add_agent_version_v1_platform_agents__key__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/agents/{key}/versions/{version}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate Agent Version
+         * @description Makes a version the one new requests use (also to go back to an earlier one). Requests
+         *     already running keep the version they started with.
+         */
+        post: operations["activate_agent_version_v1_platform_agents__key__versions__version__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/ai/runs": {
         parameters: {
             query?: never;
@@ -1351,6 +1416,41 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** AgentActivated */
+        AgentActivated: {
+            /** Active Version */
+            active_version: number;
+            /** Agent */
+            agent: string;
+            /** Previous Version */
+            previous_version: number;
+        };
+        /** AgentEntry */
+        AgentEntry: {
+            /** Active */
+            active: boolean;
+            /** Allowed Tools */
+            allowed_tools: string[];
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Max Tool Calls */
+            max_tool_calls: number;
+            /** Model Tier */
+            model_tier: string;
+            /** Name */
+            name: string;
+            /** Prompt Version */
+            prompt_version: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** AgentOut */
         AgentOut: {
             /** Description */
@@ -1361,6 +1461,60 @@ export interface components {
             kind: string;
             /** Name */
             name: string;
+        };
+        /** AgentVersionAdded */
+        AgentVersionAdded: {
+            /** Agent */
+            agent: string;
+            /** Version */
+            version: number;
+        };
+        /** AgentVersionIn */
+        AgentVersionIn: {
+            /** Allowed Tools */
+            allowed_tools?: string[];
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Max Tool Calls */
+            max_tool_calls: number;
+            /**
+             * Model Tier
+             * @enum {string}
+             */
+            model_tier: "large" | "small";
+            /**
+             * Note
+             * @description What changed and why
+             */
+            note: string;
+            /** System Prompt */
+            system_prompt: string;
+        };
+        /** AgentVersionOut */
+        AgentVersionOut: {
+            /** Active */
+            active: boolean;
+            /** Allowed Tools */
+            allowed_tools: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /** Max Tool Calls */
+            max_tool_calls: number;
+            /** Model Tier */
+            model_tier: string;
+            /** Note */
+            note: string;
+            /** System Prompt */
+            system_prompt: string;
+            /** Version */
+            version: number;
         };
         /** Amount */
         Amount: {
@@ -2777,6 +2931,8 @@ export interface components {
             output_tokens: number;
             /** Position */
             position: number;
+            /** Prompt Version */
+            prompt_version?: number | null;
             /** Status */
             status: string;
             /** Tool Calls */
@@ -5078,6 +5234,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agents_for_staff_v1_platform_agents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEntry"][];
+                };
+            };
+        };
+    };
+    agent_versions_v1_platform_agents__key__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentVersionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_agent_version_v1_platform_agents__key__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentVersionAdded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_agent_version_v1_platform_agents__key__versions__version__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentActivated"];
                 };
             };
             /** @description Validation Error */

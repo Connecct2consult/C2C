@@ -386,3 +386,159 @@ async def ai_run(task_id: uuid.UUID, actor: Actor = Depends(get_actor)) -> AIRun
         ],
         ai_calls=[AIRunCall(**{**c, "units": float(c["units"]), "at": c["created_at"]}) for c in calls],
     )
+
+
+# ---------- AI employees' prompt versions (E4-4) ----------
+class AgentEntry(BaseModel):
+    key: str
+    name: str
+    kind: str
+    active: bool
+    prompt_version: int
+    model_tier: str
+    allowed_tools: list[str]
+    max_tool_calls: int
+    max_output_tokens: int
+    updated_at: datetime
+
+
+class AgentVersionOut(BaseModel):
+    version: int
+    active: bool
+    system_prompt: str
+    model_tier: str
+    allowed_tools: list[str]
+    max_tool_calls: int
+    max_output_tokens: int
+    note: str
+    created_by: str | None
+    created_at: datetime
+
+
+class AgentVersionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    system_prompt: str = Field(min_length=20, max_length=8000)
+    model_tier: Literal["large", "small"]
+    allowed_tools: list[str] = Field(default_factory=list, max_length=10)
+    max_tool_calls: int = Field(ge=0, le=10)
+    max_output_tokens: int = Field(ge=100, le=8000)
+    note: str = Field(min_length=3, max_length=300, description="What changed and why")
+
+
+class AgentVersionAdded(BaseModel):
+    agent: str
+    version: int
+
+
+class AgentActivated(BaseModel):
+    agent: str
+    active_version: int
+    previous_version: int
+
+
+async def _agents_call(actor: Actor, sql: str, params: dict[str, Any]) -> list[Any]:
+    try:
+        return list((await actor.session.execute(text(sql), params)).mappings().all())
+    except DBAPIError as exc:
+        message = str(exc.orig)
+        if "platform_permission_denied" in message:
+            raise Forbidden("Missing permission: platform.agents.manage") from exc
+        if "agent_version_not_found" in message:
+            raise NotFound("Version not found") from exc
+        if "agent_not_found" in message:
+            raise NotFound("AI employee not found") from exc
+        raise
+
+
+async def _require_agents_manage(actor: Actor) -> None:
+    require_mfa(actor)
+    if not await _has(actor, "platform.agents.manage"):
+        raise Forbidden("Missing permission: platform.agents.manage")
+
+
+@router.get("/agents", response_model=list[AgentEntry])
+async def list_agents_for_staff(actor: Actor = Depends(get_actor)) -> list[AgentEntry]:
+    """The AI employees with their active version and settings."""
+    await _require_agents_manage(actor)
+    rows = (
+        (
+            await actor.session.execute(
+                text(
+                    "SELECT key, name, kind, active, prompt_version, model_tier, allowed_tools, max_tool_calls,"
+                    " max_output_tokens, updated_at FROM c2c.agents ORDER BY kind, name"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return [AgentEntry(**{**r, "allowed_tools": list(r["allowed_tools"])}) for r in rows]
+
+
+@router.get("/agents/{key}/versions", response_model=list[AgentVersionOut])
+async def agent_versions(key: str, actor: Actor = Depends(get_actor)) -> list[AgentVersionOut]:
+    """Every version of an AI employee's instructions, newest first."""
+    require_mfa(actor)
+    rows = await _agents_call(actor, "SELECT * FROM c2c.platform_agent_versions(:k)", {"k": key})
+    return [
+        AgentVersionOut(
+            **{
+                **r,
+                "allowed_tools": list(r["allowed_tools"]),
+                "created_by": str(r["created_by"]) if r["created_by"] else None,
+            }
+        )
+        for r in rows
+    ]
+
+
+@router.post("/agents/{key}/versions", response_model=AgentVersionAdded, status_code=201)
+async def add_agent_version(key: str, body: AgentVersionIn, actor: Actor = Depends(get_actor)) -> AgentVersionAdded:
+    """Adds a new version. It is not used until it is activated."""
+    require_mfa(actor)
+    unknown = sorted(set(body.allowed_tools) - set(TOOLS))
+    if unknown:
+        raise AppError(f"Unknown tools: {', '.join(unknown)}")
+    rows = await _agents_call(
+        actor,
+        "SELECT c2c.platform_agent_version_add(:k, :p, :t, :tools, :calls, :tokens, :note) AS version",
+        {
+            "k": key,
+            "p": body.system_prompt,
+            "t": body.model_tier,
+            "tools": sorted(set(body.allowed_tools)),
+            "calls": body.max_tool_calls,
+            "tokens": body.max_output_tokens,
+            "note": body.note,
+        },
+    )
+    version = int(rows[0]["version"])
+    await audit.record(
+        actor,
+        "platform.agent_version.added",
+        target_type="agent",
+        metadata={"agent": key, "version": version, "note": body.note},
+    )
+    await actor.session.commit()
+    return AgentVersionAdded(agent=key, version=version)
+
+
+@router.post("/agents/{key}/versions/{version}/activate", response_model=AgentActivated)
+async def activate_agent_version(key: str, version: int, actor: Actor = Depends(get_actor)) -> AgentActivated:
+    """Makes a version the one new requests use (also to go back to an earlier one). Requests
+    already running keep the version they started with."""
+    require_mfa(actor)
+    before = await _agents_call(actor, "SELECT prompt_version FROM c2c.agents WHERE key = :k", {"k": key})
+    if not before:
+        raise NotFound("AI employee not found")
+    await _agents_call(actor, "SELECT c2c.platform_agent_version_activate(:k, :v)", {"k": key, "v": version})
+    previous = int(before[0]["prompt_version"])
+    await audit.record(
+        actor,
+        "platform.agent_version.activated",
+        target_type="agent",
+        metadata={"agent": key, "version": version, "previous": previous},
+    )
+    await actor.session.commit()
+    return AgentActivated(agent=key, active_version=version, previous_version=previous)

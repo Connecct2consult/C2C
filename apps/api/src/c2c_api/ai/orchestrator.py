@@ -128,6 +128,7 @@ class AgentSpec:
     allowed_tools: tuple[str, ...]
     max_tool_calls: int
     max_output_tokens: int
+    prompt_version: int = 1
 
 
 # ---------- answer formats ----------
@@ -273,6 +274,7 @@ async def _start_step(who: Who, position: int, kind: str, agent: AgentSpec, inst
                     position=position,
                     kind=kind,
                     agent_key=agent.key,
+                    prompt_version=agent.prompt_version,
                     instruction=instruction,
                     status="running",
                     started_at=_now(),
@@ -280,6 +282,7 @@ async def _start_step(who: Who, position: int, kind: str, agent: AgentSpec, inst
             )
         else:
             step.status, step.error, step.instruction = "running", None, instruction
+            step.prompt_version = agent.prompt_version
         verb = {
             "plan": "is reading your request",
             "specialist": "is working on it",
@@ -690,6 +693,7 @@ async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep
                 allowed_tools=tuple(a.allowed_tools),
                 max_tool_calls=a.max_tool_calls,
                 max_output_tokens=a.max_output_tokens,
+                prompt_version=a.prompt_version,
             )
             for a in rows
         }

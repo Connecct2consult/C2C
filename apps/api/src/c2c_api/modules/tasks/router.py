@@ -64,6 +64,7 @@ class StepOut(BaseModel):
     position: int
     kind: str
     agent_key: str
+    prompt_version: int | None = None  # which version of the AI employee's instructions (E4-4)
     status: str
     instruction: str | None
     output: str | None
@@ -159,6 +160,7 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
                 position=s.position,
                 kind=s.kind,
                 agent_key=s.agent_key,
+                prompt_version=s.prompt_version,
                 status=s.status,
                 instruction=s.instruction,
                 output=s.output,

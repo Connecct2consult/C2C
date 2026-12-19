@@ -320,6 +320,7 @@ class TaskStep(Base):
     position: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(Text)
     agent_key: Mapped[str] = mapped_column(ForeignKey("c2c.agents.key"))
+    prompt_version: Mapped[int | None] = mapped_column(Integer)  # migration 0019 (E4-4)
     instruction: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, default="pending")
     output: Mapped[str | None] = mapped_column(Text)
