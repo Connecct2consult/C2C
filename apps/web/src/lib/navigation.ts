@@ -11,6 +11,7 @@ export type NavLabel =
   | "navDeliverables"
   | "navReports"
   | "navCommand"
+  | "navApprovals"
   | "navMetrics"
   | "navNew"
   | "navDetails"
@@ -41,6 +42,7 @@ export function orgNav(orgId: string): NavItem[] {
   return [
     { label: "navOverview", href: `/app/orgs/${orgId}`, icon: "layers" },
     { label: "navCommand", href: `/app/orgs/${orgId}/command`, icon: "spark", requires: "tasks.read" },
+    { label: "navApprovals", href: `/app/orgs/${orgId}/approvals`, icon: "clipboard", requires: "tasks.create" },
     { label: "navClients", href: `/app/orgs/${orgId}/clients`, icon: "handshake", requires: "business.read" },
     { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read" },
     { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
@@ -97,6 +99,7 @@ const ORG_PAGES: Record<string, NavLabel> = {
   deliverables: "navDeliverables",
   reports: "navReports",
   command: "navCommand",
+  approvals: "navApprovals",
 };
 
 /** Trail for an /app address. The last step has no link (it is the page you are on).
@@ -136,6 +139,7 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
 /** Read permissions by role, for showing/hiding UI only (mirrors the backend seed). */
 const BUSINESS_ALL = ["business.read", "business.write", "business.delete"];
 const TASKS = ["tasks.read", "tasks.create"];
+const DECIDE = "approvals.decide";
 const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
   org_owner: [
     "members.read",
@@ -146,6 +150,7 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "org.delete",
     "support.manage",
     "settings.manage",
+    DECIDE,
     ...BUSINESS_ALL,
     ...TASKS,
   ],
@@ -157,11 +162,12 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "org.update",
     "support.manage",
     "settings.manage",
+    DECIDE,
     ...BUSINESS_ALL,
     ...TASKS,
   ],
-  finance_manager: ["members.read", "business.read", "business.write", ...TASKS],
-  department_manager: ["members.read", ...BUSINESS_ALL, ...TASKS],
+  finance_manager: ["members.read", "business.read", "business.write", DECIDE, ...TASKS],
+  department_manager: ["members.read", ...BUSINESS_ALL, DECIDE, ...TASKS],
   standard_employee: ["members.read", "business.read", "business.write", ...TASKS],
   read_only_viewer: ["members.read", "business.read", "tasks.read"],
 };

@@ -82,6 +82,7 @@
     "navNew": "New",
     "navDetails": "Details",
     "navNotes": "Notes for the AI team",
+    "navApprovals": "Approvals",
     "openOrg": "Open overview →",
     "navStaffSales": "Sales pipeline",
     "navSupport": "Support access",
@@ -3294,6 +3295,97 @@
     "source": "Where it comes from",
     "period": "Time rule",
     "shownOn": "Shown on"
+  },
+  "approvals": {
+    "title": "Approvals",
+    "detailTitle": "Approval request",
+    "loading": "Loading approvals…",
+    "introDecider": "Actions your AI team asked to take. Nothing happens until someone with approval rights approves it, and C2C never makes payments, transfers or filings.",
+    "introRequester": "Actions the AI team asked to take on your requests, and what was decided. A manager or admin decides; nothing happens before that.",
+    "filterLabel": "Show approvals by status",
+    "status": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "executed": "Done",
+      "failed": "Not carried out",
+      "rejected": "Rejected",
+      "changes_requested": "Changes asked",
+      "restricted": "Restricted"
+    },
+    "empty": {
+      "pending": "Nothing is waiting for approval.",
+      "executed": "No approved actions yet.",
+      "failed": "No actions failed.",
+      "rejected": "Nothing has been rejected.",
+      "changes_requested": "No changes have been asked for.",
+      "restricted": "No restricted actions have been asked for."
+    },
+    "askedBy": "{agent}, on a request by {person}",
+    "you": "you",
+    "someone": "a team member",
+    "unknownAgent": "The AI team",
+    "review": "Review",
+    "levels": {
+      "title": "What needs approval",
+      "one": "Analysis, drafts, summaries and calculations: no approval needed.",
+      "two": "Changes to your records in C2C: wait here until someone with approval rights decides.",
+      "three": "Payments, bank transfers, tax and legal submissions, payroll payouts: restricted. C2C never does these; you do them yourself."
+    },
+    "policies": {
+      "title": "Approving your own requests",
+      "intro": "By default, nobody can approve an action from their own request. Owners and admins can allow it for an action, for example in a one-person company.",
+      "selfAllowed": "The person who asked may approve it.",
+      "selfNotAllowed": "Someone else must approve it.",
+      "restricted": "Restricted: never approved or carried out by C2C.",
+      "turnOn": "Allow",
+      "turnOff": "Stop allowing",
+      "saving": "Saving…"
+    },
+    "restrictedNote": "This is a restricted action. C2C never carries it out and nobody can approve it here. If it should happen, do it yourself through your bank or the authority.",
+    "detailsTitle": "What would change",
+    "field": {
+      "record_name": "Record",
+      "from_status": "Status before",
+      "to_status": "New status",
+      "reason": "Why",
+      "details": "Details"
+    },
+    "openRequest": "Open the request →",
+    "resultTitle": "Result",
+    "decideTitle": "Your decision",
+    "decisionLabel": "Decision",
+    "decision": {
+      "approved": "Approve",
+      "rejected": "Reject",
+      "changes_requested": "Ask for changes"
+    },
+    "decided": {
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "changes_requested": "Changes asked for"
+    },
+    "decisionHint": {
+      "approved": "The change is made straight away, under your name.",
+      "rejected": "Nothing changes.",
+      "changes_requested": "Nothing changes; say what should be different."
+    },
+    "commentLabel": "Comment (optional)",
+    "comment": {
+      "needed": "Say what should change.",
+      "long": "Keep the comment to 1,000 characters or fewer."
+    },
+    "pickDecision": "Choose a decision.",
+    "submit": "Save decision",
+    "deciding": "Saving…",
+    "done": {
+      "approved": "Approved.",
+      "rejected": "Rejected.",
+      "changes_requested": "Changes asked for."
+    },
+    "waitingOwn": "Waiting for someone else with approval rights to decide.",
+    "waitingOther": "Waiting for a decision. Your role cannot approve it.",
+    "historyTitle": "Decisions",
+    "noDecisions": "No decisions yet."
   },
   "command": {
     "notes": {
