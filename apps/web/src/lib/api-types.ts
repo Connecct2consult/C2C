@@ -338,6 +338,7 @@ export interface paths {
         /**
          * List Approvals
          * @description Requests this person may see: their own, or all of the company's if they may approve.
+         *     `task_id` keeps those from one AI request (the Command Center shows them beside it).
          */
         get: operations["list_approvals_v1_orgs__org_id__approvals_get"];
         put?: never;
@@ -4229,6 +4230,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("pending" | "approved" | "rejected" | "changes_requested" | "executed" | "failed" | "restricted") | null;
+                task_id?: string | null;
                 limit?: number;
             };
             header?: never;

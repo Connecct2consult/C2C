@@ -7329,7 +7329,7 @@
     },
     "/v1/orgs/{org_id}/approvals": {
       "get": {
-        "description": "Requests this person may see: their own, or all of the company's if they may approve.",
+        "description": "Requests this person may see: their own, or all of the company's if they may approve.\n`task_id` keeps those from one AI request (the Command Center shows them beside it).",
         "operationId": "list_approvals_v1_orgs__org_id__approvals_get",
         "parameters": [
           {
@@ -7365,6 +7365,23 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "task_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task Id"
             }
           },
           {

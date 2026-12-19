@@ -157,12 +157,16 @@ async def _out(ctx: OrgContext, r: ApprovalRequest, *, detail: bool = False) -> 
 async def list_approvals(
     ctx: OrgContext = READ,
     status: Status | None = None,
+    task_id: uuid.UUID | None = None,
     limit: int = Query(default=50, ge=1, le=200),
 ) -> list[ApprovalOut]:
-    """Requests this person may see: their own, or all of the company's if they may approve."""
+    """Requests this person may see: their own, or all of the company's if they may approve.
+    `task_id` keeps those from one AI request (the Command Center shows them beside it)."""
     stmt = select(ApprovalRequest).where(ApprovalRequest.org_id == ctx.org_id)
     if status:
         stmt = stmt.where(ApprovalRequest.status == status)
+    if task_id:
+        stmt = stmt.where(ApprovalRequest.task_id == task_id)
     rows = (await ctx.session.execute(stmt.order_by(ApprovalRequest.created_at.desc()).limit(limit))).scalars()
     return [await _out(ctx, r) for r in rows]
 

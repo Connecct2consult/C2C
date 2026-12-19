@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,7 +8,18 @@ import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
-import { type Agent, type Task, agentName, canRetry, isFinished, statusKey, statusTone } from "@/lib/tasks";
+import { type Approval, approvalTone } from "@/lib/approvals";
+import {
+  type Agent,
+  type Credits,
+  type Task,
+  type TaskSummary,
+  agentName,
+  canRetry,
+  isFinished,
+  statusKey,
+  statusTone,
+} from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 import { AnswerForm } from "./answer-form";
 import { LiveTimeline } from "./live";
@@ -30,16 +42,25 @@ async function TaskView({ params }: Pick<Props, "params">) {
 
   let task: Task;
   let agents: Agent[];
+  let tasks: TaskSummary[];
+  let credits: Credits;
+  let approvals: Approval[];
   try {
-    [task, agents] = await Promise.all([
+    [task, agents, tasks, credits, approvals] = await Promise.all([
       api<Task>(`/v1/orgs/${orgId}/tasks/${taskId}`),
       api<Agent[]>(`/v1/orgs/${orgId}/agents`),
+      api<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
+      api<Credits>(`/v1/orgs/${orgId}/credits`),
+      api<Approval[]>(`/v1/orgs/${orgId}/approvals?task_id=${taskId}`),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
     throw e;
   }
   const t = await getTranslations("command");
+  const ta = await getTranslations("approvals");
+  const base = `/app/orgs/${orgId}/command`;
+  const credit = (n: number) => formatNumber(Math.round(n * 10) / 10);
   const finished = isFinished(task.status);
   // Work may be shared between several specialists (E4-1): show each one's work.
   const works = task.steps.filter((s) => s.kind === "specialist" && s.output);
@@ -62,8 +83,41 @@ async function TaskView({ params }: Pick<Props, "params">) {
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[14rem_minmax(0,1fr)_20rem]">
+        <nav aria-labelledby="others-title" className="hidden flex-col gap-3 xl:flex">
+          <Link
+            href={base}
+            className="rounded-md border border-border bg-surface px-3 py-2 text-center text-sm font-medium hover:bg-surface-muted"
+          >
+            {t("newRequest")}
+          </Link>
+          <h2 id="others-title" className="text-sm font-medium text-text-muted">
+            {t("recentTitle")}
+          </h2>
+          <ul className="flex flex-col gap-1">
+            {tasks.map((other) => (
+              <li key={other.id}>
+                <Link
+                  href={`${base}/${other.id}`}
+                  aria-current={other.id === task.id ? "page" : undefined}
+                  className={`block rounded-md px-3 py-2 text-sm break-words hover:bg-surface-muted ${
+                    other.id === task.id ? "bg-surface-muted font-medium text-navy" : ""
+                  }`}
+                >
+                  <span className="line-clamp-2">{other.title}</span>
+                  <span className="mt-0.5 block text-xs text-text-muted">
+                    {t(`status.${statusKey(other.status)}`)} · {formatDateTime(other.created_at)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div className="flex min-w-0 flex-col gap-6">
+          <Link href={base} className="text-sm text-text-muted hover:underline xl:hidden">
+            {t("allRequests")}
+          </Link>
           <section aria-labelledby="request-title" className="rounded-2xl glass-card p-6">
             <h2 id="request-title" className="text-sm font-medium text-text-muted">
               {t("yourRequest")}
@@ -112,9 +166,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
               </div>
             </details>
           ))}
-        </div>
 
-        <div className="flex flex-col gap-6">
           <LiveTimeline
             key={`${task.status}-${task.attempts}`}
             orgId={orgId}
@@ -122,6 +174,38 @@ async function TaskView({ params }: Pick<Props, "params">) {
             initial={task.events}
             running={!finished}
           />
+        </div>
+
+        <aside aria-label={t("detailsTitle")} className="flex flex-col gap-6">
+          <section aria-labelledby="task-approvals-title" className="rounded-2xl glass-card p-4">
+            <h2 id="task-approvals-title" className="text-sm font-medium text-text-muted">
+              {t("approvalsTitle")}
+            </h2>
+            {approvals.length === 0 ? (
+              <p className="mt-2 text-sm text-text-muted">{t("approvalsNone")}</p>
+            ) : (
+              <ul className="mt-2 flex flex-col gap-2">
+                {approvals.map((a) => (
+                  <li key={a.id} className="text-sm">
+                    <Link href={`/app/orgs/${orgId}/approvals/${a.id}`} className="break-words hover:underline">
+                      {a.summary}
+                    </Link>
+                    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${approvalTone(a.status)}`}>
+                      {ta(`status.${a.status}`)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="task-credits-title" className="rounded-2xl glass-card p-4">
+            <h2 id="task-credits-title" className="text-sm font-medium text-text-muted">
+              {t("creditsTitle")}
+            </h2>
+            <p className="mt-1 text-sm">{t("creditsUsedHere", { n: formatNumber(task.credits) })}</p>
+            <p className="mt-1 text-xs text-text-muted">{t("creditsAvailable", { n: credit(credits.available) })}</p>
+          </section>
 
           {task.steps.length ? (
             <section aria-labelledby="steps-title" className="flex flex-col gap-3">
@@ -163,7 +247,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
               </p>
             </section>
           ) : null}
-        </div>
+        </aside>
       </div>
     </div>
   );

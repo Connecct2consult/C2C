@@ -8,6 +8,7 @@ import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
+import type { Approval } from "@/lib/approvals";
 import { type Agent, type Credits, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 import { AskForm } from "./ask-form";
@@ -32,11 +33,13 @@ async function CommandCenter({ params, searchParams }: Props) {
   let tasks: TaskSummary[];
   let agents: Agent[];
   let credits: Credits;
+  let waiting: Approval[];
   try {
-    [tasks, agents, credits] = await Promise.all([
+    [tasks, agents, credits, waiting] = await Promise.all([
       api<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
       api<Agent[]>(`/v1/orgs/${orgId}/agents`),
       api<Credits>(`/v1/orgs/${orgId}/credits`),
+      api<Approval[]>(`/v1/orgs/${orgId}/approvals?status=pending&limit=200`),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
@@ -113,6 +116,19 @@ async function CommandCenter({ params, searchParams }: Props) {
               <p className="mt-1 text-xs text-text-muted">{t("creditsReserved", { n: credit(credits.reserved) })}</p>
             ) : null}
             <p className="mt-2 text-xs text-text-muted">{t("creditsHow")}</p>
+          </section>
+          <section aria-labelledby="waiting-title" className="rounded-2xl glass-card p-4">
+            <h2 id="waiting-title" className="text-sm font-medium text-text-muted">
+              {t("approvalsCardTitle")}
+            </h2>
+            <p className="mt-1 text-sm">
+              {perms.has("approvals.decide")
+                ? t("approvalsWaitingDecider", { n: waiting.filter((a) => a.can_decide).length })
+                : t("approvalsWaitingMine", { n: waiting.length })}
+            </p>
+            <Link href={`/app/orgs/${orgId}/approvals`} className="mt-2 inline-block text-sm font-medium text-navy hover:underline">
+              {t("approvalsOpen")}
+            </Link>
           </section>
           <h2 id="team-title" className="text-lg font-medium text-navy">
             {t("teamTitle")}

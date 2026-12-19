@@ -94,6 +94,10 @@ async def _scenario(client, admin_conn, app_conn) -> None:  # type: ignore[no-un
     mine = (await client.get(base, headers=employee.headers)).json()
     assert sorted((a["status"], a["level"]) for a in mine) == [("pending", 2), ("restricted", 3)]
     assert all(a["requested_by_me"] and not a["can_decide"] for a in mine)
+    by_task = (await client.get(f"{base}?task_id={task['id']}", headers=employee.headers)).json()
+    assert {a["id"] for a in by_task} == {a["id"] for a in mine}
+    other = (await client.get(f"{base}?task_id={uuid.uuid4()}", headers=employee.headers)).json()
+    assert other == []
     pending = next(a for a in mine if a["status"] == "pending")
     restricted = next(a for a in mine if a["status"] == "restricted")
     assert pending["summary"] == "Change project 'Audit 2026' from active to completed"

@@ -3508,6 +3508,16 @@
     "creditsAvailable": "{n} available",
     "creditsReserved": "{n} set aside for requests that are still running.",
     "creditsHow": "Each request uses credits according to the work it needs. Failed steps are not charged, and trying again never charges twice.",
+    "newRequest": "New request",
+    "allRequests": "← All requests",
+    "detailsTitle": "Details",
+    "approvalsTitle": "Actions needing approval",
+    "approvalsNone": "Nothing from this request needs approval.",
+    "creditsUsedHere": "This request used {n} credits.",
+    "approvalsCardTitle": "Approvals",
+    "approvalsWaitingDecider": "{n, plural, =0 {Nothing is waiting for your decision.} one {# action is waiting for your decision.} other {# actions are waiting for your decision.}}",
+    "approvalsWaitingMine": "{n, plural, =0 {None of your requests is waiting for approval.} one {# action from your requests is waiting for approval.} other {# actions from your requests are waiting for approval.}}",
+    "approvalsOpen": "Open approvals →",
     "creditsOut": "Your company has run out of AI credits. Please contact C2C to add more."
   }
 }
