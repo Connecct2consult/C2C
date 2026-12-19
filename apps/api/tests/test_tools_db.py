@@ -1,0 +1,117 @@
+"""Tool library v1 (E5-6) against a real PostgreSQL: FP&A AI reads the company's overdue
+deliverables and newest saved report through business.records and reports.latest; it sees only
+its own company's records, never contact details or descriptions; bad inputs are refused with a
+message the AI can act on; migration 0021 gave the tools to Finance, FP&A and Business Analyst AI
+as a new, active version. Synthetic data."""
+
+from collections.abc import Sequence
+from datetime import date, timedelta
+from typing import Any
+
+import pytest
+
+from c2c_api.ai import tools
+from c2c_api.ai.providers import Message
+from tests.conftest import TestUser
+from tests.test_business_db import _org
+from tests.test_tasks_db import _act, _create, _get, _phase, _plan, _use
+
+pytestmark = pytest.mark.db
+
+
+async def test_records_and_latest_report(client, admin_conn, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    actions = iter(
+        [
+            _act("tool", "business.records", "deliverables overdue"),
+            _act("tool", "reports.latest"),
+            _act("tool", "business.records", "projects"),
+            _act("final", answer="## Summary\nOne deliverable is overdue."),
+        ]
+    )
+
+    def responder(messages: Sequence[Message], schema: dict[str, Any] | None) -> str:
+        phase = _phase(schema)
+        if phase == "plan":
+            return _plan("fpa")
+        if phase == "act":
+            return next(actions)
+        return "One deliverable is overdue.\n\nPrepared by FP&A AI"
+
+    fake = _use(monkeypatch, responder)
+    owner, other = TestUser("tools-owner"), TestUser("tools-other")
+    org = await _org(client, owner, "Tools Co")
+    other_org = await _org(client, other, "Other Tools Co")
+    v1 = f"/v1/orgs/{org}"
+    late = str(date.today() - timedelta(days=5))
+    cl = (
+        await client.post(
+            f"{v1}/clients", json={"name": "Northwind", "email": "ceo@northwind.example"}, headers=owner.headers
+        )
+    ).json()
+    pr = (
+        await client.post(
+            f"{v1}/projects",
+            json={"name": "Audit 2026", "client_id": cl["id"], "description": "PRIVATE-DESC", "due_date": late},
+            headers=owner.headers,
+        )
+    ).json()
+    r = await client.post(
+        f"{v1}/deliverables",
+        json={"project_id": pr["id"], "title": "Q3 board pack", "due_date": late},
+        headers=owner.headers,
+    )
+    assert r.status_code == 201, r.text
+    start = date.today() - timedelta(days=30)
+    r = await client.post(
+        f"{v1}/reports",
+        json={"title": "Last month", "period_start": str(start), "period_end": str(date.today())},
+        headers=owner.headers,
+    )
+    assert r.status_code == 201, r.text
+    op = await client.post(f"/v1/orgs/{other_org}/projects", json={"name": "OTHER-CO-PROJECT"}, headers=other.headers)
+    assert op.status_code == 201
+
+    task = await _get(client, owner, org, (await _create(client, owner, org))["id"])
+    assert task["status"] == "completed", task
+    seen = [
+        c["messages"][-1].content for c in fake.calls if c["json_schema"] and "action" in c["json_schema"]["properties"]
+    ]
+
+    overdue = seen[1]
+    assert '"total": 1' in overdue and "Q3 board pack" in overdue and late in overdue
+    report = seen[2]
+    assert '"title": "Last month"' in report and '"deliverables_created": 1' in report
+    assert "Q3 board pack" not in report  # numbers only, not the lists behind them
+    projects = seen[3]
+    assert "Audit 2026" in projects
+    assert "OTHER-CO-PROJECT" not in projects  # another company's records never appear
+    everything = "\n".join(seen)
+    assert "ceo@northwind.example" not in everything and "PRIVATE-DESC" not in everything
+    types = [e["type"] for e in task["events"]]
+    assert types.count("tool.used") == 3
+
+    # Migration 0021: a new active version with the tools, the earlier version kept.
+    rows = await admin_conn.fetch(
+        "SELECT a.key, a.allowed_tools, a.prompt_version, v.note FROM c2c.agents a"
+        " JOIN c2c.agent_versions v ON v.agent_key = a.key AND v.version = a.prompt_version"
+        " WHERE a.key IN ('finance', 'fpa', 'business_analyst') ORDER BY a.key"
+    )
+    for row in rows:
+        assert {"business.records", "reports.latest", "business.summary"} <= set(row["allowed_tools"]), row["key"]
+        assert row["note"].startswith("Tool library v1")
+        older = await admin_conn.fetchval(
+            "SELECT count(*) FROM c2c.agent_versions WHERE agent_key = $1 AND version < $2",
+            row["key"],
+            row["prompt_version"],
+        )
+        assert older >= 1
+    marketing = await admin_conn.fetchval("SELECT allowed_tools FROM c2c.agents WHERE key = 'marketing'")
+    assert "business.records" not in marketing
+
+
+async def test_records_input_is_checked() -> None:
+    ctx = tools.ToolContext(session=None, org_id=None)  # type: ignore[arg-type]  # refused before any read
+    with pytest.raises(tools.ToolInputError, match="say which records"):
+        await tools.TOOLS["business.records"].run(ctx, "invoices")
+    with pytest.raises(tools.ToolInputError, match="only projects and deliverables have due dates"):
+        await tools.TOOLS["business.records"].run(ctx, "clients overdue")

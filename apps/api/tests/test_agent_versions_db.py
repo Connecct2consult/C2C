@@ -73,7 +73,9 @@ async def test_staff_add_activate_and_go_back(client, monkeypatch, database, app
         assert set(agents) == {"executive", "finance", "fpa", "business_analyst", "marketing"}
         start = agents["finance"]["prompt_version"]
         history = (await client.get(f"{base}/finance/versions", headers=h)).json()
-        assert [(v["version"], v["active"]) for v in history] == [(start, True)]
+        assert (history[0]["version"], history[0]["active"]) == (start, True)
+        assert all(not v["active"] for v in history[1:])
+        earlier = [(v["version"], False) for v in history[1:]]
 
         # Inputs are checked.
         for change in ({"model_tier": "huge"}, {"note": "x"}, {"max_tool_calls": 11}):
@@ -88,7 +90,7 @@ async def test_staff_add_activate_and_go_back(client, monkeypatch, database, app
         new = added.json()["version"]
         assert new == start + 1
         history = (await client.get(f"{base}/finance/versions", headers=h)).json()
-        assert [(v["version"], v["active"]) for v in history] == [(new, False), (start, True)]
+        assert [(v["version"], v["active"]) for v in history] == [(new, False), (start, True), *earlier]
         assert history[0]["created_by"] == str(admin.id) and history[0]["note"] == "Shorter answers for testing"
 
         before = await _create(client, owner, org)
