@@ -84,7 +84,7 @@
 | E4-3 | Retry with backoff; resume from last good step; failure states | P0 | — | Pending |
 | E4-4 | Prompt version management (`agent_versions`), admin activation | P0 | — | Pending |
 | E4-5 | Context/memory policy (`agent_memories`, task context assembly) | P1 | — | Pending |
-| E4-6 | Usage metering per call: model, tokens, latency, cost → `usage_records` | P0 | — | Pending |
+| E4-6 | Usage metering per call: model, tokens, latency, cost → `usage_records` | P0 | — | Done 2026-12-19: migration 0015 `usage_records`, one append-only row per AI call (also failed calls and rejected answers): AI employee, purpose, provider, model, outcome, tokens, units, credit value, time taken; no prompt or answer text. `GET /v1/orgs/{org}/usage` (billing.read): totals, per day, per employee, per model, latest 50 calls. Staff client list shows each company's AI calls and units for 30 days. Records start with 0015 (older calls only as step totals). Customer screen for it comes with E8-5 |
 | E4-7 | Structured output validation against agent output schemas | P0 | — | Partly done 2026-12-19: Executive plan and specialist steps are JSON-schema checked (E2-6); a specialist's finished work without its Summary layout is sent back once |
 | E4-8 | Execution log viewer data API | P1 | — | Pending |
 

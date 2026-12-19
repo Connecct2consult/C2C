@@ -735,6 +735,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{org_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description Every AI call the company's requests made in the last ``days`` days: totals, per day, per
+         *     AI employee and per model, and the latest calls (people who may see billing). Prompt and
+         *     answer text are never part of usage records.
+         */
+        get: operations["get_usage_v1_orgs__org_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/admin/health": {
         parameters: {
             query?: never;
@@ -2023,6 +2045,16 @@ export interface components {
         /** OrgDirectoryEntry */
         OrgDirectoryEntry: {
             /**
+             * Ai Calls 30D
+             * @default 0
+             */
+            ai_calls_30d: number;
+            /**
+             * Ai Units 30D
+             * @default 0
+             */
+            ai_units_30d: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -2734,6 +2766,87 @@ export interface components {
         UnreadCount: {
             /** Unread */
             unread: number;
+        };
+        /** UsageGroup */
+        UsageGroup: {
+            /** Calls */
+            calls: number;
+            /** Credits */
+            credits: number;
+            /** Failed Calls */
+            failed_calls: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Key */
+            key: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Units */
+            units: number;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** By Agent */
+            by_agent: components["schemas"]["UsageGroup"][];
+            /** By Day */
+            by_day: components["schemas"]["UsageGroup"][];
+            /** By Model */
+            by_model: components["schemas"]["UsageGroup"][];
+            /** Days */
+            days: number;
+            /** Recent */
+            recent: components["schemas"]["UsageRecordOut"][];
+            totals: components["schemas"]["UsageTotals"];
+        };
+        /** UsageRecordOut */
+        UsageRecordOut: {
+            /** Agent */
+            agent: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Credits */
+            credits: number;
+            /** Id */
+            id: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Model */
+            model: string;
+            /** Outcome */
+            outcome: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Purpose */
+            purpose: string;
+            /** Simulated */
+            simulated: boolean;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Units */
+            units: number;
+        };
+        /** UsageTotals */
+        UsageTotals: {
+            /** Calls */
+            calls: number;
+            /** Credits */
+            credits: number;
+            /** Failed Calls */
+            failed_calls: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Units */
+            units: number;
         };
         /** UserEntry */
         UserEntry: {
@@ -4656,6 +4769,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_v1_orgs__org_id__usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
+                };
             };
             /** @description Validation Error */
             422: {

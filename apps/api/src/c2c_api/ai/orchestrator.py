@@ -35,7 +35,7 @@ from c2c_api.ai.gateway import AIDailyLimitReached, Gateway, Tier, get_gateway
 from c2c_api.ai.providers import Completion, Message, ProviderError
 from c2c_api.ai.tools import TOOLS, ToolContext, ToolInputError, has_permission
 from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
-from c2c_api.db.models import Agent, Task, TaskEvent, TaskStep
+from c2c_api.db.models import Agent, Task, TaskEvent, TaskStep, UsageRecord
 
 log = structlog.get_logger()
 
@@ -195,9 +195,28 @@ async def _finish_step(who: Who, position: int, output: str, agent: AgentSpec) -
         _event(s, who, "step.completed", f"{agent.name} finished.", position=position, agent=agent.key)
 
 
-async def _record_call(who: Who, position: int, result: Completion | None, error: str | None = None) -> None:
-    """Adds one model call's usage to its step and task (even when the answer is then rejected:
-    usage is measured as it happened)."""
+@dataclass(frozen=True, slots=True)
+class CallInfo:
+    """What a model call was for, for its usage record (E4-6)."""
+
+    agent: str
+    purpose: str
+    provider: str
+    model: str
+
+
+async def _record_call(
+    who: Who,
+    position: int,
+    call: CallInfo,
+    result: Completion | None,
+    error: str | None = None,
+    *,
+    outcome: Literal["ok", "invalid_answer", "provider_error"] = "ok",
+    error_kind: str | None = None,
+) -> None:
+    """Adds one model call's usage to its step and task and writes its permanent usage record
+    (even when the answer is then rejected: usage is measured as it happened)."""
     async with task_session(who) as s:
         step = await _step(s, who, position)
         task = await s.get(Task, who.task_id)
@@ -206,6 +225,26 @@ async def _record_call(who: Who, position: int, result: Completion | None, error
         step.attempts += 1
         if error:
             step.error = error[:500]
+        units = Decimal(str(round(result.units, 3))) if result is not None else Decimal(0)
+        s.add(
+            UsageRecord(
+                org_id=who.org_id,
+                task_id=who.task_id,
+                step_id=step.id,
+                agent_key=call.agent,
+                purpose=call.purpose[:60],
+                provider=(result.provider if result is not None else call.provider)[:40],
+                model=(result.model if result is not None else call.model)[:120],
+                outcome=outcome,
+                error_kind=error_kind[:80] if error_kind else None,
+                input_tokens=result.input_tokens if result is not None else 0,
+                output_tokens=result.output_tokens if result is not None else 0,
+                units=units,
+                credits=(units / credits.Rates.current().units_per_credit).quantize(Decimal("0.0001")),
+                latency_ms=max(result.latency_ms, 0) if result is not None else 0,
+                simulated=result.simulated if result is not None else False,
+            )
+        )
         if result is not None:
             step.model = result.model
             step.input_tokens += result.input_tokens
@@ -229,6 +268,7 @@ async def _call[T](
     json_schema: dict[str, Any] | None = None,
 ) -> T:
     last: ProviderError | None = None
+    call = CallInfo(agent.key, purpose, gw.provider.name, gw.model_for(agent.tier))
     for delay in [0.0, *RETRY_DELAYS]:
         if delay:
             await asyncio.sleep(delay)
@@ -245,7 +285,9 @@ async def _call[T](
         except AIDailyLimitReached:
             raise
         except ProviderError as exc:
-            await _record_call(who, position, None, error=str(exc))
+            await _record_call(
+                who, position, call, None, error=str(exc), outcome="provider_error", error_kind=type(exc).__name__
+            )
             if not exc.retryable:
                 raise
             last = exc
@@ -253,10 +295,18 @@ async def _call[T](
         try:
             value = parse(result.text)
         except (ValidationError, ValueError) as exc:
-            await _record_call(who, position, result, error="The answer did not have the required form")
+            await _record_call(
+                who,
+                position,
+                call,
+                result,
+                error="The answer did not have the required form",
+                outcome="invalid_answer",
+                error_kind=type(exc).__name__,
+            )
             last = InvalidAnswer(f"{agent.key}: answer in the wrong form ({type(exc).__name__})")
             continue
-        await _record_call(who, position, result)
+        await _record_call(who, position, call, result)
         return value
     raise last or InvalidAnswer(f"{agent.key}: no answer")
 

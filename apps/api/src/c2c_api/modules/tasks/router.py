@@ -12,23 +12,24 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 
 from c2c_api.ai import credits, orchestrator
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, NotFound
-from c2c_api.db.models import Agent, CreditTransaction, Task, TaskEvent, TaskStep
+from c2c_api.db.models import Agent, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
 
 READ = Depends(require("tasks.read"))
+BILLING = Depends(require("billing.read"))
 CREATE = Depends(require("tasks.create"))
 LIST_LIMIT = 50
 EVENT_LIMIT = 200
@@ -285,6 +286,114 @@ async def get_credits(ctx: OrgContext = READ) -> CreditsOut:
         ]
     return CreditsOut(
         balance=float(balance), reserved=float(reserved), available=float(balance - reserved), transactions=history
+    )
+
+
+# ---------- AI usage (E4-6) ----------
+class UsageTotals(BaseModel):
+    calls: int
+    failed_calls: int
+    input_tokens: int
+    output_tokens: int
+    units: float
+    credits: float
+
+
+class UsageGroup(UsageTotals):
+    key: str  # a day (YYYY-MM-DD), an AI employee's key or a model name
+
+
+class UsageRecordOut(BaseModel):
+    id: int
+    at: datetime
+    task_id: uuid.UUID
+    agent: str
+    purpose: str
+    model: str
+    outcome: str
+    input_tokens: int
+    output_tokens: int
+    units: float
+    credits: float
+    latency_ms: int
+    simulated: bool
+
+
+class UsageOut(BaseModel):
+    days: int
+    totals: UsageTotals
+    by_day: list[UsageGroup]
+    by_agent: list[UsageGroup]
+    by_model: list[UsageGroup]
+    # The latest calls, newest first.
+    recent: list[UsageRecordOut]
+
+
+def _usage_columns() -> list[Any]:
+    return [
+        func.count(UsageRecord.id),
+        func.count(case((UsageRecord.outcome != "ok", 1))),
+        func.coalesce(func.sum(UsageRecord.input_tokens), 0),
+        func.coalesce(func.sum(UsageRecord.output_tokens), 0),
+        func.coalesce(func.sum(UsageRecord.units), 0),
+        func.coalesce(func.sum(UsageRecord.credits), 0),
+    ]
+
+
+def _totals(row: Any) -> dict[str, Any]:
+    return {
+        "calls": int(row[0]),
+        "failed_calls": int(row[1]),
+        "input_tokens": int(row[2]),
+        "output_tokens": int(row[3]),
+        "units": float(round(row[4], 3)),
+        "credits": float(round(row[5], 3)),
+    }
+
+
+@router.get("/usage", response_model=UsageOut)
+async def get_usage(ctx: OrgContext = BILLING, days: Annotated[int, Query(ge=1, le=366)] = 30) -> UsageOut:
+    """Every AI call the company's requests made in the last ``days`` days: totals, per day, per
+    AI employee and per model, and the latest calls (people who may see billing). Prompt and
+    answer text are never part of usage records."""
+    since = datetime.now(UTC) - timedelta(days=days)
+    where = (UsageRecord.org_id == ctx.org_id, UsageRecord.created_at >= since)
+    total = (await ctx.session.execute(select(*_usage_columns()).where(*where))).one()
+
+    async def grouped(column: Any) -> list[UsageGroup]:
+        rows = await ctx.session.execute(
+            select(column, *_usage_columns()).where(*where).group_by(column).order_by(column)
+        )
+        return [UsageGroup(key=str(r[0]), **_totals(r[1:])) for r in rows]
+
+    day = func.to_char(func.timezone("UTC", UsageRecord.created_at), "YYYY-MM-DD")
+    recent = await ctx.session.execute(
+        select(UsageRecord).where(*where).order_by(UsageRecord.id.desc()).limit(LIST_LIMIT)
+    )
+    return UsageOut(
+        days=days,
+        totals=UsageTotals(**_totals(total)),
+        by_day=await grouped(day),
+        by_agent=await grouped(UsageRecord.agent_key),
+        by_model=await grouped(UsageRecord.model),
+        recent=[
+            UsageRecordOut(
+                id=r.id,
+                at=r.created_at,
+                task_id=r.task_id,
+                agent=r.agent_key,
+                purpose=r.purpose,
+                model=r.model,
+                outcome=r.outcome,
+                input_tokens=r.input_tokens,
+                output_tokens=r.output_tokens,
+                units=float(r.units),
+                credits=float(r.credits),
+                latency_ms=r.latency_ms,
+                simulated=r.simulated,
+            )
+            for r in recent.scalars()
+        ],
     )
 
 

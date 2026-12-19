@@ -15,6 +15,8 @@ type OrgEntry = {
   member_count: number;
   credits_balance: number;
   credits_reserved: number;
+  ai_calls_30d: number;
+  ai_units_30d: number;
 };
 
 export async function generateMetadata() {
@@ -48,7 +50,7 @@ async function Directory() {
           <table className="w-full text-sm">
             <thead className="bg-surface-muted text-text-muted">
               <tr>
-                {["colName", "colSlug", "colMembers", "colCredits", "colCreated", "colStatus"].map((k) => (
+                {["colName", "colSlug", "colMembers", "colCredits", "colAiUse", "colCreated", "colStatus"].map((k) => (
                   <th key={k} scope="col" className="px-4 py-2 text-start font-medium">
                     {t(k)}
                   </th>
@@ -69,6 +71,18 @@ async function Directory() {
                       </span>
                     ) : null}
                     {canAdjust && !o.deleted_at ? <CreditsForm orgId={o.id} idempotencyKey={crypto.randomUUID()} /> : null}
+                  </td>
+                  <td className="px-4 py-2 align-top">
+                    {o.ai_calls_30d > 0 ? (
+                      <>
+                        {t("aiCalls", { n: formatNumber(o.ai_calls_30d) })}
+                        <span className="block text-xs text-text-muted">
+                          {t("aiUnits", { n: formatNumber(Math.round(o.ai_units_30d)) })}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-text-muted">{t("aiNone")}</span>
+                    )}
                   </td>
                   <td className="px-4 py-2">{formatDate(o.created_at)}</td>
                   <td className={`px-4 py-2 ${o.deleted_at ? "text-danger" : "text-success"}`}>

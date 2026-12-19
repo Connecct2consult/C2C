@@ -356,6 +356,29 @@ class CreditWallet(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class UsageRecord(Base):
+    """One AI model call, as it happened (append-only, 0015). Never holds prompt or answer text."""
+
+    __tablename__ = "usage_records"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"))
+    task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.tasks.id"))
+    step_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.task_steps.id"))
+    agent_key: Mapped[str] = mapped_column(ForeignKey("c2c.agents.key"))
+    purpose: Mapped[str] = mapped_column(Text)
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(Text)
+    error_kind: Mapped[str | None] = mapped_column(Text)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    units: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=Decimal(0))
+    credits: Mapped[Decimal] = mapped_column(Numeric(12, 4), default=Decimal(0))
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class CreditTransaction(Base):
     """One row of the append-only credit ledger (0013)."""
 

@@ -28,6 +28,9 @@ class OrgDirectoryEntry(BaseModel):
     member_count: int
     credits_balance: float = 0
     credits_reserved: float = 0
+    # AI use in the last 30 days (usage records, E4-6).
+    ai_calls_30d: int = 0
+    ai_units_30d: float = 0
 
 
 @router.get("/orgs", response_model=list[OrgDirectoryEntry])
@@ -39,6 +42,10 @@ async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryE
             w["org_id"]: w
             for w in (await actor.session.execute(text("SELECT * FROM c2c.platform_credit_wallets()"))).mappings()
         }
+        usage = {
+            u["org_id"]: u
+            for u in (await actor.session.execute(text("SELECT * FROM c2c.platform_ai_usage(30)"))).mappings()
+        }
     except DBAPIError as exc:
         if "platform_permission_denied" in str(exc.orig):
             raise Forbidden("Missing permission: platform.orgs.read") from exc
@@ -47,12 +54,14 @@ async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryE
     await actor.session.commit()
     out = []
     for r in rows:
-        w = wallets.get(r["id"])
+        w, u = wallets.get(r["id"]), usage.get(r["id"])
         out.append(
             OrgDirectoryEntry(
                 **{**r, "id": str(r["id"])},
                 credits_balance=float(w["balance"]) if w else 0,
                 credits_reserved=float(w["reserved"]) if w else 0,
+                ai_calls_30d=int(u["calls"]) if u else 0,
+                ai_units_30d=float(round(u["units"], 3)) if u else 0,
             )
         )
     return out
