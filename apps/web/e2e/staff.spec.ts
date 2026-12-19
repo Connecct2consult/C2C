@@ -4,7 +4,7 @@ import { enableMfa, logOut, newPerson, register, setStaffRole } from "./helpers"
 /** Pages stream, so a hidden page still answers 200; what the person sees is the not-found screen. */
 async function expectNotFound(page: Page, url: string) {
   await page.goto(url);
-  await expect(page.getByRole("heading", { name: "This page could not be found." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page could not be found" })).toBeVisible();
 }
 
 test("C2C staff see client organisations (metadata only) and their own activity log, never client data", async ({ page }) => {
