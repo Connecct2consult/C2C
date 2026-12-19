@@ -27,8 +27,9 @@ test("the company overview shows real counts, work due soon and what comes later
   await expect(card("Active clients")).toContainText("0");
   await expect(page.getByText("Nothing is overdue or due in the next 14 days.")).toBeVisible();
   const later = page.getByRole("region", { name: "Coming in later phases" });
-  await expect(later).toContainText("AI employees");
-  await expect(later).toContainText("Phase 5");
+  await expect(later).toContainText("Tasks and approvals");
+  await expect(later).not.toContainText("AI employees"); // the AI team is live on the overview now
+  await expect(page.getByRole("region", { name: "Working for you right now" })).toBeVisible();
   const menu = page.getByRole("navigation", { name: `${orgName} menu` });
   await expect(menu.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 

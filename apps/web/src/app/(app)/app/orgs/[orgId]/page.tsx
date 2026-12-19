@@ -236,12 +236,6 @@ async function Dashboard({ params }: Pick<Props, "params">) {
               {r("giveTask")}
             </Link>
           ) : null}
-          {canWrite ? (
-            <Link href={`${base}/clients/new`} className={secondary}>
-              <Icon name="plus" className="size-4" />
-              {t("startClient")}
-            </Link>
-          ) : null}
         </div>
       </section>
 
