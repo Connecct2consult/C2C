@@ -36,5 +36,7 @@ describe("tasks", () => {
     expect(agentName(agents, "retired")).toBe("retired");
     expect(canRetry({ status: "failed" })).toBe(true);
     expect(canRetry({ status: "completed" })).toBe(false);
+    expect(canRetry({ status: "failed", can_retry: false })).toBe(false);
+    expect(canRetry({ status: "failed", can_retry: true })).toBe(true);
   });
 });

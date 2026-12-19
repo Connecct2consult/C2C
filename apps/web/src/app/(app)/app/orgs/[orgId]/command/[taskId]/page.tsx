@@ -94,6 +94,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
                   {task.error ?? t("failedGeneric")}
                 </p>
                 {perms.has("tasks.create") && canRetry(task) ? <RetryButton orgId={orgId} taskId={task.id} /> : null}
+                {!canRetry(task) ? <p className="text-xs text-text-muted">{t("failedNoRetry")}</p> : null}
               </div>
             ) : (
               <p className="text-sm text-text-muted">{t("inProgress")}</p>

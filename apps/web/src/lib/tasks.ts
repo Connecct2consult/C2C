@@ -46,8 +46,10 @@ export function agentName(agents: readonly Agent[], key: string): string {
 }
 
 /** "Work on it again" is offered for failed tasks only (the API also accepts interrupted ones). */
-export function canRetry(task: Pick<Task, "status">): boolean {
-  return task.status === "failed";
+/** Whether trying again can help: the API says so for each failed task (E4-3); a reply without
+ *  that field (an older API) falls back to any failed task. */
+export function canRetry(task: Pick<Task, "status"> & { can_retry?: boolean }): boolean {
+  return task.status === "failed" && (task.can_retry ?? true);
 }
 
 /** Longest answer a person can give to the AI's question (the rest of a follow-up is context). */

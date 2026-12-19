@@ -3345,6 +3345,7 @@
     },
     "checkNote": "Written by AI. Check figures and conclusions before relying on them.",
     "failedGeneric": "This request could not be completed.",
+    "failedNoRetry": "Trying this request again would not help. Please send a smaller request, or contact C2C support.",
     "inProgress": "The AI team is working on your request. This page updates by itself.",
     "retry": "Try again",
     "retrying": "Starting again…",

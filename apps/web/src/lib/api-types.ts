@@ -2703,6 +2703,11 @@ export interface components {
             /** Attempts */
             attempts: number;
             /**
+             * Can Retry
+             * @default false
+             */
+            can_retry: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -2713,6 +2718,8 @@ export interface components {
             error: string | null;
             /** Events */
             events: components["schemas"]["EventOut"][];
+            /** Failure Kind */
+            failure_kind?: string | null;
             /** Finished At */
             finished_at: string | null;
             /**

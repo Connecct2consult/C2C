@@ -60,6 +60,7 @@ async def test_model_call_limit_stops_the_request(client, monkeypatch) -> None: 
     assert "more steps than the AI team may take" in task["error"]
     assert calls == ["plan", "act", "act"]  # the fourth call was never made
     assert _limit_events(task) == ["The request reached its model calls limit."]
+    assert (task["failure_kind"], task["can_retry"]) == ("limit", True)
     # Only the finished plan step is charged; the stopped work step is not.
     assert task["credits"] == 0.5
 
@@ -78,11 +79,11 @@ async def test_credit_cap_stops_the_request(client, monkeypatch) -> None:  # typ
     assert _limit_events(task) == ["The request reached its credits limit."]
     assert task["credits"] == 0.5
 
-    # Trying again cannot get past the cap: it stops before any new model call.
-    assert (await client.post(f"/v1/orgs/{org}/tasks/{task['id']}/retry", headers=owner.headers)).status_code == 202
-    await orchestrator.drain()
-    again = await _get(client, owner, org, task["id"])
-    assert again["status"] == "failed" and calls == ["plan", "act", "act"]
+    # Trying again cannot get past the cap, so it is not offered and is refused (E4-3).
+    assert (task["failure_kind"], task["can_retry"]) == ("credit_cap", False)
+    r = await client.post(f"/v1/orgs/{org}/tasks/{task['id']}/retry", headers=owner.headers)
+    assert r.status_code == 409 and "cannot help" in r.text
+    assert calls == ["plan", "act", "act"]
 
 
 async def test_time_limit_stops_the_request(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -96,6 +97,7 @@ async def test_time_limit_stops_the_request(client, monkeypatch) -> None:  # typ
     assert "took longer than the AI team may spend on one request (1 minute)" in task["error"]
     assert calls == []
     assert _limit_events(task) == ["The request reached its time limit."]
+    assert (task["failure_kind"], task["can_retry"]) == ("limit", True)
     assert task["credits"] == 0
 
 
@@ -115,4 +117,5 @@ async def test_default_limits_leave_room_for_a_normal_request(client, monkeypatc
     # well inside the request's limits.
     assert task["status"] == "failed" and "did not finish within its limits" in task["error"]
     assert _limit_events(task) == []
+    assert (task["failure_kind"], task["can_retry"]) == ("step", True)
     assert calls[0] == "plan" and len(calls) <= settings.ai_task_max_model_calls

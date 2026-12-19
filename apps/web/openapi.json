@@ -4666,6 +4666,11 @@
             "title": "Attempts",
             "type": "integer"
           },
+          "can_retry": {
+            "default": false,
+            "title": "Can Retry",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4692,6 +4697,17 @@
             },
             "title": "Events",
             "type": "array"
+          },
+          "failure_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Kind"
           },
           "finished_at": {
             "anyOf": [

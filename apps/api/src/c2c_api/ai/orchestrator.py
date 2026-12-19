@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import re
+import secrets
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -34,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.ai import credits
 from c2c_api.ai.gateway import AIDailyLimitReached, Gateway, Tier, get_gateway
-from c2c_api.ai.providers import Completion, Message, ProviderError
+from c2c_api.ai.providers import Completion, Message, ProviderError, ProviderLimitReached
 from c2c_api.ai.tools import TOOLS, ToolContext, ToolInputError, has_permission
 from c2c_api.core.config import get_settings
 from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
@@ -42,10 +43,32 @@ from c2c_api.db.models import Agent, Task, TaskEvent, TaskStep, UsageRecord
 
 log = structlog.get_logger()
 
-# Pauses between attempts of one model call when the provider is busy or answers badly.
+# Pauses between attempts of one model call when the provider is busy or answers badly (E4-3):
+# each pause is varied by up to a quarter either way, so many requests do not retry in step, and
+# is five times longer when the provider says its rate limit is reached.
 RETRY_DELAYS: list[float] = [2.0, 6.0]
-# A task still "running" after this long without progress is treated as interrupted.
-STALE_AFTER = dt.timedelta(minutes=15)
+LIMIT_PAUSE_FACTOR = 5.0
+# A task still "running" after this long without progress is treated as interrupted (the server
+# stopped while it ran, for example during a deploy). Each model call is saved as it ends and a
+# request stops after ai_task_max_seconds, so a live request never goes this long without one.
+STALE_AFTER = dt.timedelta(minutes=10)
+# How many times an interrupted request is picked up again by itself before it is marked failed.
+MAX_RESUMES = 2
+
+# Why a request failed (tasks.failure_kind, migration 0016) and whether trying again can help.
+FailureKind = Literal["provider", "allowance", "limit", "credit_cap", "setup", "step", "interrupted", "internal"]
+RETRYABLE: frozenset[str] = frozenset({"provider", "allowance", "limit", "step", "interrupted", "internal"})
+_jitter = secrets.SystemRandom()
+
+
+def pause(base: float, last: ProviderError | None) -> float:
+    """How long to wait before the next attempt of a model call."""
+    if base <= 0:
+        return 0.0
+    if isinstance(last, ProviderLimitReached):
+        base *= LIMIT_PAUSE_FACTOR
+    return base * _jitter.uniform(0.75, 1.25)
+
 
 PLAN, SPECIALIST, CONSOLIDATE = 0, 1, 2
 
@@ -58,6 +81,10 @@ class InvalidAnswer(ProviderError):
 
 class StepFailed(Exception):
     """A step could not be completed; the message is shown to the user."""
+
+    def __init__(self, message: str, *, kind: FailureKind = "step") -> None:
+        super().__init__(message)
+        self.kind: FailureKind = kind
 
 
 class LimitReached(StepFailed):
@@ -317,7 +344,7 @@ async def _check_limits(who: Who) -> None:
             )
     if reason is not None:
         log.info("ai.task_limit", task_id=str(who.task_id), limit=reason[0])
-        raise LimitReached(reason[1])
+        raise LimitReached(reason[1], kind="credit_cap" if reason[0] == "credits" else "limit")
 
 
 # ---------- model calls ----------
@@ -336,7 +363,7 @@ async def _call[T](
     call = CallInfo(agent.key, purpose, gw.provider.name, gw.model_for(agent.tier))
     for delay in [0.0, *RETRY_DELAYS]:
         if delay:
-            await asyncio.sleep(delay)
+            await asyncio.sleep(pause(delay, last))
         await _check_limits(who)
         budget = _budget.get()
         if budget is not None:
@@ -554,7 +581,9 @@ async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep
         return task.request, agents, steps
 
 
-async def _finish_task(who: Who, status: str, *, result: str | None = None, error: str | None = None) -> None:
+async def _finish_task(
+    who: Who, status: str, *, result: str | None = None, error: str | None = None, kind: FailureKind | None = None
+) -> None:
     async with task_session(who) as s:
         task = await s.get(Task, who.task_id)
         if task is None:
@@ -572,6 +601,7 @@ async def _finish_task(who: Who, status: str, *, result: str | None = None, erro
         task.status = status
         task.result = result[:20000] if result else None
         task.error = error[:500] if error else None
+        task.failure_kind = (kind or "internal") if error else None
         task.finished_at = task.updated_at = _now()
         if error:
             step = (
@@ -604,7 +634,7 @@ async def _run(gw: Gateway, who: Who) -> None:
     executive = agents.get("executive")
     specialists = [a for a in agents.values() if a.kind == "specialist"]
     if executive is None or not specialists:
-        raise StepFailed("The AI team is not set up yet. Please contact C2C support.")
+        raise StepFailed("The AI team is not set up yet. Please contact C2C support.", kind="setup")
 
     def done(position: int) -> str | None:
         step = steps.get(position)
@@ -648,13 +678,18 @@ async def run_task(
         await _run(gateway or get_gateway(), who)
     except AIDailyLimitReached:
         await _finish_task(
-            who, "failed", error="Today's free AI allowance is used up. It resets at 00:00 UTC; please try again then."
+            who,
+            "failed",
+            error="Today's free AI allowance is used up. It resets at 00:00 UTC; please try again then.",
+            kind="allowance",
         )
     except StepFailed as exc:
-        await _finish_task(who, "failed", error=str(exc))
+        await _finish_task(who, "failed", error=str(exc), kind=exc.kind)
     except ProviderError as exc:
         log.warning("ai.task_failed", task_id=str(task_id), error=type(exc).__name__)
-        await _finish_task(who, "failed", error="The AI service did not answer properly. You can try again.")
+        await _finish_task(
+            who, "failed", error="The AI service did not answer properly. You can try again.", kind="provider"
+        )
     except Exception:
         log.exception("ai.task_crashed", task_id=str(task_id))
         try:

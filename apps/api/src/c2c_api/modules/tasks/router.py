@@ -13,7 +13,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import StreamingResponse
@@ -87,6 +87,9 @@ class TaskOut(TaskSummaryOut):
     request: str
     result: str | None
     error: str | None
+    # Why it failed (migration 0016) and whether trying again can help (E4-3).
+    failure_kind: str | None = None
+    can_retry: bool = False
     input_tokens: int
     output_tokens: int
     units: float
@@ -143,6 +146,8 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
         request=t.request,
         result=t.result,
         error=t.error,
+        failure_kind=t.failure_kind,
+        can_retry=t.status == "failed" and (t.failure_kind or "internal") in orchestrator.RETRYABLE,
         input_tokens=t.input_tokens,
         output_tokens=t.output_tokens,
         units=float(t.units),
@@ -211,9 +216,82 @@ async def list_tasks(ctx: OrgContext = READ) -> list[TaskSummaryOut]:
     return [_summary(t) for t in rows.scalars()]
 
 
+async def _recover(ctx: OrgContext, task: Task) -> Literal["none", "resumed", "failed"]:
+    """Picks up a request whose run was interrupted (the server stopped while it ran, for example
+    during a deploy) when its creator looks at it: it continues from its first unfinished step, at
+    most MAX_RESUMES times; after that it is marked failed and can be tried again (E4-3). The
+    reservation of credits made for the interrupted run still covers the continued one.
+
+    Changes are not committed here: the caller reads what it needs first (the user context lasts
+    one transaction), then commits and, after "resumed", schedules the run."""
+    if task.status != "running" or task.created_by != ctx.actor.user.id:
+        return "none"
+    if datetime.now(UTC) - task.updated_at <= orchestrator.STALE_AFTER:
+        return "none"
+    # Lock and look again, so two page loads at once cannot start two runs.
+    locked = (
+        await ctx.session.execute(
+            select(Task).where(Task.id == task.id).with_for_update().execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    if locked.status != "running" or datetime.now(UTC) - locked.updated_at <= orchestrator.STALE_AFTER:
+        return "none"
+    resumes = (
+        await ctx.session.execute(
+            select(func.count()).where(TaskEvent.task_id == task.id, TaskEvent.type == "task.resumed")
+        )
+    ).scalar_one()
+    steps = list((await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == task.id))).scalars())
+    now = datetime.now(UTC)
+    if resumes < orchestrator.MAX_RESUMES:
+        for step in steps:
+            if step.status == "running":
+                step.status = "pending"
+        locked.status, locked.updated_at = "queued", now
+        ctx.session.add(
+            TaskEvent(
+                task_id=task.id,
+                org_id=ctx.org_id,
+                type="task.resumed",
+                message="The AI team was interrupted and is picking up where it left off.",
+                data={},
+            )
+        )
+        await ctx.session.flush()
+        return "resumed"
+    error = "The AI team was interrupted several times while working on this request. You can try again."
+    for step in steps:
+        if step.status == "running":
+            step.status, step.error = "failed", "Interrupted"
+    rates = credits.Rates.current()
+    total = credits.task_price(steps, rates)
+    await credits.settle(
+        ctx.session, task.id, locked.attempts, total, {"rates": rates.as_dict(), "status": "interrupted"}
+    )
+    locked.status, locked.error, locked.failure_kind, locked.credits = "failed", error, "interrupted", total
+    locked.finished_at = locked.updated_at = now
+    ctx.session.add(
+        TaskEvent(task_id=task.id, org_id=ctx.org_id, type="task.failed", message=error, data={"credits": str(total)})
+    )
+    await ctx.session.flush()
+    return "failed"
+
+
+async def _after_recover(ctx: OrgContext, task: Task, outcome: str) -> None:
+    if outcome == "none":
+        return
+    await ctx.session.commit()
+    if outcome == "resumed":
+        orchestrator.schedule(task.id, ctx.org_id, ctx.actor.user.id)
+
+
 @router.get("/tasks/{task_id}", response_model=TaskOut)
 async def get_task(task_id: uuid.UUID, ctx: OrgContext = READ) -> TaskOut:
-    return await _out(ctx, await _get(ctx, task_id))
+    task = await _get(ctx, task_id)
+    outcome = await _recover(ctx, task)
+    out = await _out(ctx, task)
+    await _after_recover(ctx, task, outcome)
+    return out
 
 
 @router.post("/tasks/{task_id}/retry", response_model=TaskOut, status_code=status.HTTP_202_ACCEPTED)
@@ -224,8 +302,10 @@ async def retry_task(task_id: uuid.UUID, ctx: OrgContext = CREATE) -> TaskOut:
     interrupted = task.status == "running" and datetime.now(UTC) - task.updated_at > orchestrator.STALE_AFTER
     if task.status != "failed" and not interrupted:
         raise Conflict("Only a failed or interrupted task can be tried again")
+    if task.status == "failed" and (task.failure_kind or "internal") not in orchestrator.RETRYABLE:
+        raise Conflict("Trying this request again cannot help. Please send a smaller request, or contact C2C support.")
     await credits.reserve(ctx.session, task.id, task.attempts)
-    task.status, task.error, task.updated_at = "queued", None, datetime.now(UTC)
+    task.status, task.error, task.failure_kind, task.updated_at = "queued", None, None, datetime.now(UTC)
     for step in (await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == task.id))).scalars():
         if step.status in ("failed", "running"):
             step.status = "pending"
@@ -412,7 +492,8 @@ async def stream_task(
     """Live progress (Server-Sent Events): one ``progress`` message per new timeline entry, then
     ``done`` with the final status. Sends nothing about other tasks. After a dropped connection the
     browser sends Last-Event-ID and continues from there."""
-    await _get(ctx, task_id)  # 404 unless this person may see the task
+    task = await _get(ctx, task_id)  # 404 unless this person may see the task
+    await _after_recover(ctx, task, await _recover(ctx, task))
     start = after
     if last_event_id and last_event_id.isdigit():
         start = max(start, int(last_event_id))
