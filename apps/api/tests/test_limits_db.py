@@ -119,3 +119,66 @@ async def test_default_limits_leave_room_for_a_normal_request(client, monkeypatc
     assert _limit_events(task) == []
     assert (task["failure_kind"], task["can_retry"]) == ("step", True)
     assert calls[0] == "plan" and len(calls) <= settings.ai_task_max_model_calls
+
+
+async def _low_balance(client, admin_conn, name: str, balance: float) -> tuple[TestUser, str]:  # type: ignore[no-untyped-def]
+    owner = TestUser(name)
+    org = await _org(client, owner, f"{name} Co")
+    await admin_conn.execute("UPDATE c2c.credit_wallets SET balance = $2 WHERE org_id = $1::uuid", org, balance)
+    return owner, org
+
+
+async def _wallet(admin_conn, org: str) -> tuple[float, float]:  # type: ignore[no-untyped-def]
+    row = await admin_conn.fetchrow("SELECT balance, reserved FROM c2c.credit_wallets WHERE org_id = $1::uuid", org)
+    return float(row["balance"]), float(row["reserved"])
+
+
+async def test_a_request_stops_at_the_credits_it_set_aside(client, monkeypatch, admin_conn) -> None:  # type: ignore[no-untyped-def]
+    calls = _fake(monkeypatch)
+    owner, org = await _low_balance(client, admin_conn, "lim-budget", 0.8)
+
+    task = await _get(client, owner, org, (await _create(client, owner, org))["id"])
+    assert task["status"] == "failed"
+    assert "used all the AI credits your company had available" in task["error"]
+    # Plan 0.5, then work 0.5 + tool 0.1 = 1.1 >= 0.8 set aside: stopped before the next call.
+    assert calls == ["plan", "act"]
+    assert _limit_events(task) == ["The request reached its budget limit."]
+    assert (task["failure_kind"], task["can_retry"]) == ("limit", True)
+    assert task["credits"] == 0.5
+    assert await _wallet(admin_conn, org) == (0.3, 0.0)  # never below zero
+
+
+async def test_the_balance_never_goes_below_zero(client, monkeypatch, admin_conn) -> None:  # type: ignore[no-untyped-def]
+    calls: list[str] = []
+
+    def responder(messages: Sequence[Message], schema: dict[str, Any] | None) -> str:
+        phase = _phase(schema)
+        calls.append(phase)
+        if phase == "plan":
+            return _plan("finance")
+        if phase == "act":
+            return _act("final", answer="## Summary\nIt is 4.")
+        return "It is 4.\n\nPrepared by Finance AI"
+
+    gw = Gateway(
+        provider=FakeProvider(responder=responder, units_per_call=UNITS),
+        model_large="big",
+        model_small="small",
+        daily_unit_limit=0,
+        counter=MemoryUsageCounter(),
+    )
+    monkeypatch.setattr(orchestrator, "get_gateway", lambda: gw)
+    monkeypatch.setattr(orchestrator, "RETRY_DELAYS", [0.0, 0.0])
+    owner, org = await _low_balance(client, admin_conn, "lim-floor", 0.6)
+
+    task = await _get(client, owner, org, (await _create(client, owner, org))["id"])
+    # Plan 0.5 (< 0.6, so the work step runs) and work 0.5 finished: 1.0 of work, 0.6 available.
+    assert calls == ["plan", "act"]
+    assert task["status"] == "failed" and _limit_events(task) == ["The request reached its budget limit."]
+    assert task["credits"] == 0.6
+    assert await _wallet(admin_conn, org) == (0.0, 0.0)
+    waived = await admin_conn.fetchval(
+        "SELECT details->>'waived' FROM c2c.credit_transactions WHERE task_id = $1::uuid AND kind = 'commit'",
+        task["id"],
+    )
+    assert float(waived) == 0.4

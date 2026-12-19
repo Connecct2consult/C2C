@@ -108,5 +108,12 @@ async def settle(
     return Decimal(charged)
 
 
+async def task_budget(session: AsyncSession, task_id: uuid.UUID) -> Decimal:
+    """What this task may cost in total right now: charged on earlier attempts plus set aside for
+    this one (migration 0025). The session must carry the task creator's user and organisation."""
+    value = (await session.execute(text("SELECT c2c.credit_task_budget(:task)"), {"task": task_id})).scalar_one()
+    return Decimal(value)
+
+
 async def wallet(session: AsyncSession, org_id: uuid.UUID) -> CreditWallet | None:
     return (await session.execute(select(CreditWallet).where(CreditWallet.org_id == org_id))).scalar_one_or_none()

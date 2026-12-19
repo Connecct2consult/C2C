@@ -89,7 +89,7 @@ async def test_intro_credits_reserve_and_charge_once(client, monkeypatch) -> Non
     after = await _credits(client, owner, org)
     assert (after["balance"], after["reserved"], after["available"]) == (2.9, 0, 2.9)
     kinds = [(t["kind"], t["amount"]) for t in reversed(after["transactions"])]
-    assert kinds == [("grant", 5), ("reserve", 3), ("commit", 2.1), ("release", 3)]
+    assert kinds == [("grant", 5), ("reserve", 5), ("commit", 2.1), ("release", 5)]  # sets aside up to 10
 
     # An employee sees the balance (to know if they can ask) but not the billing history.
     seen = await _credits(client, employee, org)

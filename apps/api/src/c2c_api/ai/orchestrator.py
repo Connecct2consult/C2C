@@ -457,11 +457,20 @@ async def _check_limits(who: Who) -> None:
                 )
             ).one()
             cap = Decimal(str(settings.ai_task_max_credits))
-            if credits.price(Decimal(units), int(tools), credits.Rates.current()) >= cap:
+            spent = credits.price(Decimal(units), int(tools), credits.Rates.current())
+            allowed = await credits.task_budget(s, who.task_id)
+            if spent >= cap:
                 reason = (
                     "credits",
                     f"This request reached its limit of {cap.normalize():f} AI credits."
                     " Try splitting it into smaller requests.",
+                )
+            elif spent >= allowed:
+                # It used all the credits it could set aside: the company had fewer left.
+                reason = (
+                    "budget",
+                    "This request used all the AI credits your company had available for it."
+                    " Add credits, then try again.",
                 )
         if reason is not None:
             _event(
@@ -857,9 +866,12 @@ async def _finish_task(
         steps = (await s.execute(select(TaskStep).where(TaskStep.task_id == who.task_id))).scalars().all()
         rates = credits.Rates.current()
         total = credits.task_price(steps, rates)
-        await credits.settle(s, who.task_id, task.attempts, total, {"rates": rates.as_dict(), "status": status})
-        task.credits = total
-        used = {"credits": str(total)}
+        charged = await credits.settle(
+            s, who.task_id, task.attempts, total, {"rates": rates.as_dict(), "status": status}
+        )
+        # What was really charged over all attempts (never more than the company could pay, 0025).
+        task.credits = Decimal(task.credits or 0) + charged
+        used = {"credits": str(task.credits)}
         if error:
             _event(s, who, "task.failed", error, **used)
         elif status == "needs_input":

@@ -55,10 +55,13 @@ class Settings(BaseSettings):
     # AI credits (backlog E2-7; spec Part 12). What a request costs: provider units (Cloudflare
     # neurons, which already reflect the model and tokens) per credit, plus a charge per tool used.
     # Placeholder rates until the founder sets prices. A request needs ai_task_min_credits
-    # available to start and sets aside up to ai_task_reserve_credits while it runs.
+    # available to start and sets aside up to ai_task_reserve_credits while it runs; it stops once
+    # its work reaches what it set aside, and a balance never goes below zero (migration 0025).
+    # The reservation matches ai_task_max_credits, so a company with enough credits gets the full
+    # per-request limit.
     ai_units_per_credit: float = 100
     ai_credits_per_tool_call: float = 0.1
-    ai_task_reserve_credits: float = 3
+    ai_task_reserve_credits: float = 10
     ai_task_min_credits: float = 0.5
     # Limits per request (backlog E4-2), checked before every model call. Together with the
     # single hop (Executive -> one specialist, no further delegation), each AI employee's own tool
