@@ -16,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, func, select
 
@@ -25,6 +25,7 @@ from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
 from c2c_api.db.models import Agent, AgentMemory, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
+from c2c_api.modules.tasks import export
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
 
@@ -326,6 +327,31 @@ async def get_task(task_id: uuid.UUID, ctx: OrgContext = READ) -> TaskOut:
     out = await _out(ctx, task)
     await _after_recover(ctx, task, outcome)
     return out
+
+
+@router.get(
+    "/tasks/{task_id}/export",
+    response_class=Response,
+    responses={200: {"content": {t: {} for t in export.MEDIA_TYPES.values()}, "description": "The file"}},
+)
+async def export_task(task_id: uuid.UUID, format: export.Format = Query(...), ctx: OrgContext = READ) -> Response:  # noqa: A002
+    """A finished answer as a PDF, Word or Excel file (E6-6). Only its creator can see the request
+    (row-level security), so only they can download it. Each download is audited."""
+    task = await _get(ctx, task_id)
+    if task.status != "completed" or not task.result:
+        raise Conflict("Only a finished answer can be downloaded.")
+    doc = export.document(task.title, task.created_at, task.result)
+    content = await asyncio.to_thread(export.render, doc, format)
+    name = export.filename(task.title, task.created_at, format)
+    await audit.record(
+        ctx.actor, "task.export", org_id=ctx.org_id, target_type="task", target_id=task.id, metadata={"format": format}
+    )
+    await ctx.session.commit()
+    return Response(
+        content,
+        media_type=export.MEDIA_TYPES[format],
+        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
+    )
 
 
 @router.post("/tasks/{task_id}/retry", response_model=TaskOut, status_code=status.HTTP_202_ACCEPTED)

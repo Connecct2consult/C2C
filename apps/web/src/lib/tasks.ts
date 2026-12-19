@@ -83,3 +83,11 @@ export function requestProblem(text: string): "short" | "long" | null {
   if (n > REQUEST_MAX) return "long";
   return null;
 }
+
+/** The file formats a finished answer can be downloaded as (E6-6). */
+export const EXPORT_FORMATS = ["pdf", "docx", "xlsx"] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
+export function isExportFormat(value: unknown): value is ExportFormat {
+  return typeof value === "string" && (EXPORT_FORMATS as readonly string[]).includes(value);
+}

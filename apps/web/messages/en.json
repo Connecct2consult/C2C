@@ -3509,6 +3509,12 @@
     "creditsReserved": "{n} set aside for requests that are still running.",
     "creditsHow": "Each request uses credits according to the work it needs. Failed steps are not charged, and trying again never charges twice.",
     "newRequest": "New request",
+    "download": "Download:",
+    "downloadAs": {
+      "pdf": "PDF",
+      "docx": "Word",
+      "xlsx": "Excel"
+    },
     "earlierTitle": "Earlier in this conversation",
     "followUpsTitle": "Follow-ups",
     "followUpTitle": "Ask a follow-up",

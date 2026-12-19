@@ -12,6 +12,9 @@ COPY src ./src
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim
+# A font that can show any language in downloaded PDFs (E6-6), from Debian's own repository.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 --no-create-home c2c
 WORKDIR /app
 COPY --from=build --chown=c2c:c2c /app /app

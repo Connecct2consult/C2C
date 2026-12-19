@@ -15,6 +15,7 @@ import {
   type Task,
   type TaskSummary,
   agentName,
+  EXPORT_FORMATS,
   canRetry,
   isFinished,
   statusKey,
@@ -151,6 +152,19 @@ async function TaskView({ params }: Pick<Props, "params">) {
               <>
                 <Markdown text={task.result} />
                 <p className="mt-4 border-t border-border pt-3 text-xs text-text-muted">{t("checkNote")}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-text-muted">{t("download")}</span>
+                  {EXPORT_FORMATS.map((f) => (
+                    <a
+                      key={f}
+                      href={`${base}/${task.id}/export?format=${f}`}
+                      download
+                      className="rounded-md border border-border bg-surface px-3 py-1 font-medium hover:bg-surface-muted"
+                    >
+                      {t(`downloadAs.${f}`)}
+                    </a>
+                  ))}
+                </div>
               </>
             ) : task.status === "needs_input" && task.result ? (
               <>
