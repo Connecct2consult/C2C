@@ -18,7 +18,7 @@ export function InviteForm({ orgId, grantableRoles }: { orgId: string; grantable
         <label htmlFor="invite-role" className="text-sm font-medium">
           {c("role")}
         </label>
-        <select id="invite-role" name="role" defaultValue="standard_employee" className="rounded-md border border-border bg-surface px-3 py-2 text-sm">
+        <select id="invite-role" name="role" defaultValue="standard_employee" className="rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy">
           {ORG_ROLES.filter((r) => grantableRoles.includes(r)).map((r) => (
             <option key={r} value={r}>
               {roles(r)}

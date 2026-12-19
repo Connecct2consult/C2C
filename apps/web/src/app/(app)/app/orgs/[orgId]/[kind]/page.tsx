@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
   return { title: isKind(kind) ? (await getTranslations("business"))(`kinds.${kind}.title`) : undefined };
 }
 
-const selectClass = "rounded-md border border-border bg-surface px-3 py-2 text-sm";
+const selectClass = "rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy";
 
 async function RecordList({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const { orgId, kind: rawKind } = await params;
@@ -62,13 +62,13 @@ async function RecordList({ params, searchParams }: Pick<Props, "params" | "sear
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{t(`kinds.${kind}.title`)}</h1>
+          <h1 className="font-display text-3xl text-navy">{t(`kinds.${kind}.title`)}</h1>
           <p className="mt-1 text-sm text-text-muted">{t(`kinds.${kind}.intro`)}</p>
         </div>
         {perms.has("business.write") ? (
           <Link
             href={`${base}/new`}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast"
+            className="rounded-full bg-navy px-5 py-2 text-sm font-medium text-bg shadow-soft transition-colors hover:bg-navy/90 active:scale-[0.98]"
           >
             {t(`kinds.${kind}.new`)}
           </Link>
@@ -129,7 +129,7 @@ async function RecordList({ params, searchParams }: Pick<Props, "params" | "sear
           </div>
         ) : null}
         <div className="flex items-center gap-3">
-          <button type="submit" className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-muted">
+          <button type="submit" className="rounded-full border border-border-strong bg-surface px-5 py-2 text-sm font-medium text-navy transition-colors hover:bg-surface-muted active:scale-[0.98]">
             {t("ui.apply")}
           </button>
           {filtered ? (
@@ -145,11 +145,11 @@ async function RecordList({ params, searchParams }: Pick<Props, "params" | "sear
       </p>
 
       {page.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-text-muted">
+        <p className="rounded-2xl border border-dashed border-border-strong p-8 text-center text-sm text-text-muted">
           {filtered ? t("ui.results", { count: 0 }) : t(`kinds.${kind}.empty`)}
         </p>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-2xl glass-card">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("ui.table", { kind: t(`kinds.${kind}.title`) })}</caption>
             <thead className="bg-surface-muted text-text-muted">

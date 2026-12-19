@@ -34,7 +34,7 @@ async function Enquiries() {
   if (!me.mfa_verified) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">{t("enquiriesTitle")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("enquiriesTitle")}</h1>
         <StaffMfaNotice />
       </div>
     );
@@ -46,13 +46,13 @@ async function Enquiries() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t("enquiriesTitle")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("enquiriesTitle")}</h1>
         <p className="text-sm text-text-muted">{t("enquiriesNote")}</p>
       </div>
       {rows.length === 0 ? (
         <p className="text-text-muted">{t("enquiriesEmpty")}</p>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-2xl glass-card">
           <table className="w-full text-sm">
             <thead className="bg-surface-muted text-text-muted">
               <tr>

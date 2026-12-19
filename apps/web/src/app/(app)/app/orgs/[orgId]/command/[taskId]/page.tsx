@@ -9,6 +9,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import { type Agent, type Task, agentName, canRetry, isFinished, statusKey, statusTone } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
+import { AnswerForm } from "./answer-form";
 import { LiveTimeline } from "./live";
 import { RetryButton } from "./retry-button";
 
@@ -45,7 +46,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold break-words">{task.title}</h1>
+        <h1 className="font-display text-3xl text-navy break-words">{task.title}</h1>
         <p className="flex flex-wrap items-center gap-3 text-sm text-text-muted">
           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusTone(task.status)}`}>
             {t(`status.${statusKey(task.status)}`)}
@@ -62,15 +63,15 @@ async function TaskView({ params }: Pick<Props, "params">) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="request-title" className="rounded-lg border border-border bg-surface p-6">
+          <section aria-labelledby="request-title" className="rounded-2xl glass-card p-6">
             <h2 id="request-title" className="text-sm font-medium text-text-muted">
               {t("yourRequest")}
             </h2>
             <p className="mt-2 text-sm whitespace-pre-wrap break-words">{task.request}</p>
           </section>
 
-          <section aria-labelledby="answer-title" className="rounded-lg border border-border bg-surface p-6">
-            <h2 id="answer-title" className="mb-3 text-lg font-semibold">
+          <section aria-labelledby="answer-title" className="rounded-2xl glass-card p-6">
+            <h2 id="answer-title" className="mb-3 text-lg font-medium text-navy">
               {task.status === "needs_input" ? t("questionTitle") : t("answerTitle")}
             </h2>
             {task.status === "completed" && task.result ? (
@@ -81,7 +82,11 @@ async function TaskView({ params }: Pick<Props, "params">) {
             ) : task.status === "needs_input" && task.result ? (
               <>
                 <p className="text-sm">{task.result}</p>
-                <p className="mt-3 text-xs text-text-muted">{t("needsInputHint")}</p>
+                {perms.has("tasks.create") ? (
+                  <AnswerForm orgId={orgId} taskId={task.id} />
+                ) : (
+                  <p className="mt-3 text-xs text-text-muted">{t("needsInputHint")}</p>
+                )}
               </>
             ) : task.status === "failed" ? (
               <div className="flex flex-col gap-3">
@@ -96,7 +101,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
           </section>
 
           {work?.output ? (
-            <details className="rounded-lg border border-border bg-surface p-6">
+            <details className="rounded-2xl glass-card p-6">
               <summary className="cursor-pointer text-sm font-medium">
                 {t("workTitle", { name: agentName(agents, work.agent_key) })}
               </summary>
@@ -118,12 +123,12 @@ async function TaskView({ params }: Pick<Props, "params">) {
 
           {task.steps.length ? (
             <section aria-labelledby="steps-title" className="flex flex-col gap-3">
-              <h2 id="steps-title" className="text-lg font-semibold">
+              <h2 id="steps-title" className="text-lg font-medium text-navy">
                 {t("stepsTitle")}
               </h2>
               <ol className="flex flex-col gap-2">
                 {task.steps.map((s) => (
-                  <li key={s.position} className="rounded-lg border border-border bg-surface p-3 text-sm">
+                  <li key={s.position} className="rounded-2xl glass-card p-3 text-sm">
                     <p className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-medium">
                         {t(`kind.${s.kind === "plan" || s.kind === "consolidate" ? s.kind : "specialist"}`, {

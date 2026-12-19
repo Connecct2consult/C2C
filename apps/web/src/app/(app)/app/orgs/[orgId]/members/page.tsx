@@ -33,9 +33,9 @@ async function Members({ params }: { params: PageProps<"/app/orgs/[orgId]/member
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
       </div>
-      <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="relative overflow-x-auto rounded-2xl glass-card">
         <table className="w-full text-sm">
           <thead className="bg-surface-muted text-start text-text-muted">
             <tr>
@@ -56,7 +56,7 @@ async function Members({ params }: { params: PageProps<"/app/orgs/[orgId]/member
         </table>
       </div>
       {perms.has("members.invite") ? (
-        <section aria-labelledby="invite" className="rounded-lg border border-border bg-surface p-6">
+        <section aria-labelledby="invite" className="rounded-2xl glass-card p-6">
           <h2 id="invite" className="mb-4 text-lg font-medium">
             {t("inviteTitle")}
           </h2>

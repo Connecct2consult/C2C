@@ -8,7 +8,7 @@ import { saveRecord } from "./actions";
 
 export type LinkOption = { id: string; label: string };
 
-const inputClass = "rounded-md border border-border bg-surface px-3 py-2 text-sm";
+const inputClass = "rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy";
 
 /** Create or edit form for one business record; fields come from the kind's description. */
 export function RecordForm({

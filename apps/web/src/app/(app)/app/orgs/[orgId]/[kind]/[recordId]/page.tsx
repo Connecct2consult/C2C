@@ -38,14 +38,14 @@ async function RecordDetails({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold break-words">{recordTitle(kind, record)}</h1>
+        <h1 className="font-display text-3xl text-navy break-words">{recordTitle(kind, record)}</h1>
         <p className="mt-1 text-sm text-text-muted">
           {t("fields.created_at")}: {formatDateTime(record.created_at)} UTC · {t("fields.updated_at")}:{" "}
           {formatDateTime(record.updated_at)} UTC
         </p>
       </div>
 
-      <section aria-labelledby="record-main" className="rounded-lg border border-border bg-surface p-6">
+      <section aria-labelledby="record-main" className="rounded-2xl glass-card p-6">
         <h2 id="record-main" className="mb-4 text-lg font-medium">
           {canEdit ? t("ui.editTitle") : t("ui.detailsTitle")}
         </h2>

@@ -6,7 +6,7 @@ import { type Draft, Field, type FormState, FormMessage, SubmitButton, useDraftA
 import { ACTIVITY_KINDS, INTERESTS, SOURCES, STAGES } from "@/lib/sales";
 import { deleteLead, logActivity, saveLead } from "./actions";
 
-const inputClass = "rounded-md border border-border bg-surface px-3 py-2 text-sm";
+const inputClass = "rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy";
 
 function Labeled({
   id,

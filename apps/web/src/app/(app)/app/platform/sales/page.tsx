@@ -24,7 +24,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("sales"))("title") };
 }
 
-const inputClass = "rounded-md border border-border bg-surface px-3 py-2 text-sm";
+const inputClass = "rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy";
 
 async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
   const me = await requireStaff("platform.sales.read");
@@ -33,7 +33,7 @@ async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
   if (!me.mfa_verified) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <StaffMfaNotice />
       </div>
     );
@@ -66,14 +66,14 @@ async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
           <Link href="/app/metrics#sales.by_stage" className="mt-1 inline-block text-sm text-navy hover:underline">
             {app("howCalculated")} →
           </Link>
         </div>
         {canWrite ? (
-          <Link href={`${base}/new`} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast">
+          <Link href={`${base}/new`} className="rounded-full bg-navy px-5 py-2 text-sm font-medium text-bg shadow-soft transition-colors hover:bg-navy/90 active:scale-[0.98]">
             {t("newLead")}
           </Link>
         ) : null}
@@ -156,7 +156,7 @@ async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
           </select>
         </div>
         <div className="flex items-center gap-3">
-          <button type="submit" className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-muted">
+          <button type="submit" className="rounded-full border border-border-strong bg-surface px-5 py-2 text-sm font-medium text-navy transition-colors hover:bg-surface-muted active:scale-[0.98]">
             {t("apply")}
           </button>
           {filtered ? (
@@ -172,11 +172,11 @@ async function Pipeline({ searchParams }: Pick<Props, "searchParams">) {
       </p>
 
       {page.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-text-muted">
+        <p className="rounded-2xl border border-dashed border-border-strong p-8 text-center text-sm text-text-muted">
           {filtered ? t("noMatch") : t("empty")}
         </p>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-2xl glass-card">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("table")}</caption>
             <thead className="bg-surface-muted text-text-muted">

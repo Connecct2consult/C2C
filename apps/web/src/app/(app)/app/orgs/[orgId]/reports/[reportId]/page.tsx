@@ -17,7 +17,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("reports"))("title") };
 }
 
-const box = "rounded-lg border border-border bg-surface p-5";
+const box = "rounded-2xl glass-card p-5";
 const CREATED = [
   ["requests", "requests_created"],
   ["projects", "projects_created"],
@@ -69,7 +69,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
     return (
       <div>
         <p className="text-sm text-text-muted">{label}</p>
-        <p className="text-2xl font-semibold tabular-nums">{formatNumber(total)}</p>
+        <p className="font-display text-3xl text-navy tabular-nums">{formatNumber(total)}</p>
         <p className="text-xs text-text-muted">
           {share === null ? t("finishedNone") : t("finishedOf", { finished, due: total, share })}
         </p>
@@ -80,7 +80,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold break-words">{report.title}</h1>
+        <h1 className="font-display text-3xl text-navy break-words">{report.title}</h1>
         <p className="mt-1 text-sm">
           {t("period", { start: formatDate(report.period_start), end: formatDate(report.period_end) })}
         </p>
@@ -100,7 +100,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
             {CREATED.map(([kind, key]) => (
               <li key={kind}>
                 <p className="text-sm text-text-muted">{t(`createdKinds.${kind}`)}</p>
-                <p className="text-2xl font-semibold tabular-nums">{formatNumber(m[key])}</p>
+                <p className="font-display text-3xl text-navy tabular-nums">{formatNumber(m[key])}</p>
               </li>
             ))}
           </ul>
@@ -140,7 +140,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
               <h3 className="font-medium">{t("overdueTitle")}</h3>
               {how("reports.overdue")}
             </div>
-            <p className={`mt-3 text-2xl font-semibold tabular-nums ${m.overdue_open > 0 ? "text-danger" : ""}`}>
+            <p className={`mt-3 font-display text-3xl text-navy tabular-nums ${m.overdue_open > 0 ? "text-danger" : ""}`}>
               {formatNumber(m.overdue_open)}
             </p>
             <p className="text-xs text-text-muted">{t("overdueHint")}</p>

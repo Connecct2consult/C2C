@@ -25,13 +25,13 @@ async function Security({ searchParams }: { searchParams: PageProps<"/app/securi
   const factor = data?.totp[0]; // verified authenticator-app factors only
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">{t("pageTitle")}</h1>
+      <h1 className="font-display text-3xl text-navy">{t("pageTitle")}</h1>
       {recovered === "1" && !factor ? (
         <p role="note" className="rounded-md border border-accent/50 bg-surface px-4 py-3 text-sm">
           {t("recovered")}
         </p>
       ) : null}
-      <section aria-labelledby="mfa" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+      <section aria-labelledby="mfa" className="flex flex-col gap-4 rounded-2xl glass-card p-6">
         <div>
           <h2 id="mfa" className="text-lg font-medium">
             {t("title")}

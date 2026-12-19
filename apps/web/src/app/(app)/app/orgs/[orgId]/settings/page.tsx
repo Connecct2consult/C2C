@@ -32,9 +32,9 @@ async function Settings({ params }: { params: PageProps<"/app/orgs/[orgId]/setti
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
       </div>
-      <section aria-labelledby="details" className="rounded-lg border border-border bg-surface p-6">
+      <section aria-labelledby="details" className="rounded-2xl glass-card p-6">
         <h2 id="details" className="mb-4 text-lg font-medium">
           {t("detailsTitle")}
         </h2>

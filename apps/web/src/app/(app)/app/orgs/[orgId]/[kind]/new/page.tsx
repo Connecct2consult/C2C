@@ -22,8 +22,8 @@ async function NewRecord({ params }: Pick<Props, "params">) {
   const values = Object.fromEntries(def.fields.map((f) => [f.name, f.initial ?? null]));
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t(`kinds.${kind}.new`)}</h1>
-      <section className="rounded-lg border border-border bg-surface p-6">
+      <h1 className="font-display text-3xl text-navy">{t(`kinds.${kind}.new`)}</h1>
+      <section className="rounded-2xl glass-card p-6">
         <RecordForm
           orgId={orgId}
           kind={kind}

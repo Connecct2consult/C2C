@@ -41,11 +41,11 @@ async function Support({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
       </div>
 
-      <section aria-labelledby="sup-active" className="rounded-lg border border-border bg-surface p-6">
+      <section aria-labelledby="sup-active" className="rounded-2xl glass-card p-6">
         <h2 id="sup-active" className="mb-3 text-lg font-medium">
           {t("activeTitle")}
         </h2>
@@ -76,7 +76,7 @@ async function Support({ params }: Pick<Props, "params">) {
         )}
       </section>
 
-      <section aria-labelledby="sup-open" className="rounded-lg border border-border bg-surface p-6">
+      <section aria-labelledby="sup-open" className="rounded-2xl glass-card p-6">
         <h2 id="sup-open" className="mb-4 text-lg font-medium">
           {t("openTitle")}
         </h2>
@@ -91,7 +91,7 @@ async function Support({ params }: Pick<Props, "params">) {
         {data.log.length === 0 ? (
           <p className="text-sm">{t("logEmpty")}</p>
         ) : (
-          <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+          <div className="relative overflow-x-auto rounded-2xl glass-card">
             <table className="w-full text-sm">
               <caption className="sr-only">{t("logTitle")}</caption>
               <thead className="bg-surface-muted text-text-muted">
@@ -124,7 +124,7 @@ async function Support({ params }: Pick<Props, "params">) {
         {past.length === 0 ? (
           <p className="text-sm">{t("historyEmpty")}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+          <ul className="flex flex-col divide-y divide-border rounded-2xl glass-card">
             {past.map((g) => (
               <li key={g.id} className="px-4 py-3 text-sm">
                 <p className="break-words">{g.reason}</p>

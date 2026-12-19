@@ -2691,6 +2691,79 @@
   },
   "dashboard": {
     "title": "Overview",
+    "ask": {
+      "title": "Ask your AI team",
+      "label": "What do you need done?",
+      "placeholder": "For example: summarise last month's sales and what changed",
+      "send": "Continue",
+      "try": "Or start from one of these",
+      "suggestions": [
+        "Explain our revenue change from last month",
+        "Draft a follow-up email to a client",
+        "Plan a budget for next quarter"
+      ],
+      "note": "Opens the Command Center with your request filled in. Nothing is sent until you press Send there"
+    },
+    "roster": {
+      "title": "Working for you right now",
+      "intro": "Your AI employees and what each one is doing. This page updates by itself while they work",
+      "live": "{count, plural, one {# AI employee working now} other {# AI employees working now}}",
+      "allReady": "Your AI team is ready",
+      "count": {
+        "working": "{count} working",
+        "waiting": "{count} need you",
+        "ready": "{count} ready"
+      },
+      "state": {
+        "working": "Working",
+        "waiting": "Needs you",
+        "next": "Up next",
+        "done": "Finished",
+        "idle": "Ready"
+      },
+      "say": {
+        "working": "Hi, I'm your {name}. I'm working on “{task}” for you right now.",
+        "waiting": "I need your answer on “{task}” before I can carry on.",
+        "next": "I'm next on “{task}”. I'll start as soon as my teammate hands it over.",
+        "done": "I finished “{task}”. Have a look when you have a moment.",
+        "idle": "Hi, I'm your {name}. I'm ready when you are."
+      },
+      "open": "Open task",
+      "answer": "Answer now",
+      "giveTask": "Give the team a task",
+      "allTasks": "All tasks"
+    },
+    "week": {
+      "title": "AI tasks this week",
+      "finished": "{count} finished",
+      "waiting": "{count, plural, one {# needs you} other {# need you}}",
+      "running": "{count} working now",
+      "give": "Give a task",
+      "all": "All tasks"
+    },
+    "chart": {
+      "title": "AI team activity",
+      "intro": "Tasks asked in the last 7 days",
+      "finished": "Finished",
+      "other": "In progress or waiting",
+      "empty": "No tasks in the last 7 days yet",
+      "day": "{day}: {finished} finished, {other} in progress or waiting"
+    },
+    "activity": {
+      "title": "Recent AI work",
+      "intro": "The latest tasks and who on your AI team handled them",
+      "task": "Task",
+      "by": "Handled by",
+      "status": "Status",
+      "when": "Asked",
+      "empty": "No tasks yet. Ask your AI team to get started"
+    },
+    "decide": {
+      "title": "Needs your decision",
+      "intro": "Tasks where your AI team is waiting for you",
+      "empty": "Nothing is waiting for you right now",
+      "asked": "Asked {date}"
+    },
     "yourRole": "Your role: {role}",
     "team": "{count, plural, one {# member} other {# members}}",
     "manageTeam": "Team",
@@ -3258,6 +3331,18 @@
     "answerTitle": "Answer",
     "questionTitle": "The Executive AI needs more information",
     "needsInputHint": "Send a new request that includes this information.",
+    "answer": {
+      "label": "Your answer",
+      "placeholder": "For example: revenue of about 60,000 a month, rent 8,000, salaries 25,000 and no big purchases planned",
+      "hint": "Your first request and this question are sent along with your answer, so you do not need to repeat them",
+      "send": "Send answer",
+      "sending": "Sending…",
+      "short": "Write a little more so the AI team can carry on",
+      "long": "Keep your answer under {max} characters",
+      "notWaiting": "This task is no longer waiting for an answer. Refresh the page to see where it stands",
+      "askedLabel": "The AI team asked:",
+      "answerLabel": "My answer:"
+    },
     "checkNote": "Written by AI. Check figures and conclusions before relying on them.",
     "failedGeneric": "This request could not be completed.",
     "inProgress": "The AI team is working on your request. This page updates by itself.",

@@ -48,7 +48,7 @@ async function Reports({ params, searchParams }: Props) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
           <Link href="/app/metrics#reports" className="mt-1 inline-block text-sm text-navy hover:underline">
             {app("howCalculated")} →
@@ -57,7 +57,7 @@ async function Reports({ params, searchParams }: Props) {
         {canWrite ? (
           <Link
             href={`${base}/new`}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast"
+            className="rounded-full bg-navy px-5 py-2 text-sm font-medium text-bg shadow-soft transition-colors hover:bg-navy/90 active:scale-[0.98]"
           >
             {t("newReport")}
           </Link>
@@ -67,7 +67,7 @@ async function Reports({ params, searchParams }: Props) {
       {data.total === 0 ? (
         <p className="text-sm">{canWrite ? t("emptyWrite") : t("empty")}</p>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-2xl glass-card">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("table")}</caption>
             <thead className="bg-surface-muted text-text-muted">

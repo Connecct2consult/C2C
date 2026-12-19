@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
+import { AgentBot } from "@/components/app/agent-bot";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -17,8 +18,10 @@ export async function generateMetadata() {
   return { title: (await getTranslations("command"))("title") };
 }
 
-async function CommandCenter({ params }: Pick<Props, "params">) {
+async function CommandCenter({ params, searchParams }: Props) {
   const { orgId } = await params;
+  const ask = (await searchParams).ask;
+  const prefill = typeof ask === "string" ? ask.slice(0, 4000) : "";
   if (!isUuid(orgId)) notFound();
   const me = await api<Me>("/v1/me");
   const membership = me.memberships.find((m) => m.org_id === orgId);
@@ -48,37 +51,37 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-6">
           {canCreate ? (
-            <section className="rounded-lg border border-border bg-surface p-6" aria-labelledby="ask-title">
-              <h2 id="ask-title" className="text-lg font-semibold">
+            <section className="rounded-2xl glass-card p-6" aria-labelledby="ask-title">
+              <h2 id="ask-title" className="text-lg font-medium text-navy">
                 {t("askTitle")}
               </h2>
               <p className="mt-1 mb-4 text-sm text-text-muted">{t("askIntro")}</p>
               {outOfCredits ? (
-                <p role="note" className="mb-4 rounded-md border border-danger/40 p-3 text-sm text-danger">
+                <p role="note" className="mb-4 rounded-xl border border-danger/40 p-3 text-sm text-danger">
                   {t("creditsOut")}
                 </p>
               ) : null}
-              <AskForm orgId={orgId} />
+              <AskForm orgId={orgId} initial={prefill} />
             </section>
           ) : (
             <p className="text-sm">{t("readOnly")}</p>
           )}
 
           <section aria-labelledby="recent-title" className="flex flex-col gap-3">
-            <h2 id="recent-title" className="text-lg font-semibold">
+            <h2 id="recent-title" className="text-lg font-medium text-navy">
               {t("recentTitle")}
             </h2>
             {tasks.length === 0 ? (
               <p className="text-sm text-text-muted">{t("empty")}</p>
             ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+              <ul className="divide-y divide-border rounded-2xl glass-card">
                 {tasks.map((task) => (
                   <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <Link href={`${base}/${task.id}`} className="min-w-0 font-medium break-words text-navy hover:underline">
@@ -99,11 +102,11 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
         </div>
 
         <aside aria-labelledby="team-title" className="flex flex-col gap-3">
-          <section aria-labelledby="credits-title" className="rounded-lg border border-border bg-surface p-4">
+          <section aria-labelledby="credits-title" className="rounded-2xl glass-card p-4">
             <h2 id="credits-title" className="text-sm font-medium text-text-muted">
               {t("creditsTitle")}
             </h2>
-            <p className={`mt-1 text-2xl font-semibold ${outOfCredits ? "text-danger" : ""}`}>
+            <p className={`mt-1 font-display text-2xl tabular-nums ${outOfCredits ? "text-danger" : "text-navy"}`}>
               {t("creditsAvailable", { n: credit(credits.available) })}
             </p>
             {credits.reserved > 0 ? (
@@ -111,13 +114,15 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
             ) : null}
             <p className="mt-2 text-xs text-text-muted">{t("creditsHow")}</p>
           </section>
-          <h2 id="team-title" className="text-lg font-semibold">
+          <h2 id="team-title" className="text-lg font-medium text-navy">
             {t("teamTitle")}
           </h2>
           <ul className="flex flex-col gap-3">
             {agents.map((a) => (
-              <li key={a.key} className="rounded-lg border border-border bg-surface p-4">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+              <li key={a.key} className="flex gap-3 rounded-2xl glass-card p-4">
+                <AgentBot agentKey={a.key} state="idle" lead={a.kind === "executive"} size="sm" />
+                <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-navy">
                   <span>{a.name}</span>
                   {a.kind === "executive" ? (
                     <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-text-muted">
@@ -126,6 +131,7 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
                   ) : null}
                 </p>
                 <p className="mt-1 text-xs text-text-muted">{a.description}</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -136,10 +142,10 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
   );
 }
 
-export default function CommandPage({ params }: Props) {
+export default function CommandPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<LoadingText ns="command" k="loading" />}>
-      <CommandCenter params={params} />
+      <CommandCenter params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

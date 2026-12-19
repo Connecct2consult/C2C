@@ -28,7 +28,7 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
   if (!me.mfa_verified) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <StaffMfaNotice />
       </div>
     );
@@ -59,7 +59,7 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
         {health ? (
           <Link href="/app/metrics#admin" className="mt-1 inline-block text-sm text-navy hover:underline">
@@ -83,18 +83,18 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
                 className={`rounded-lg border bg-surface p-4 ${c.status === "ok" ? "border-border" : "border-danger/60"}`}
               >
                 <dt className="text-sm text-text-muted">{t(`check.${c.name}`)}</dt>
-                <dd className={`mt-1 text-lg font-semibold ${c.status === "ok" ? "" : "text-danger"}`}>{t(`status.${c.status}`)}</dd>
+                <dd className={`mt-1 text-lg font-medium text-navy ${c.status === "ok" ? "" : "text-danger"}`}>{t(`status.${c.status}`)}</dd>
                 {c.ms !== null && c.ms !== undefined ? (
                   <dd className="text-xs text-text-muted">{t("ms", { ms: c.ms })}</dd>
                 ) : null}
               </div>
             ))}
-            <div className="rounded-lg border border-border bg-surface p-4">
+            <div className="rounded-2xl glass-card p-4">
               <dt className="text-sm text-text-muted">{t("schema")}</dt>
               <dd className="mt-1 font-mono text-sm break-all">{health.schema_version ?? "—"}</dd>
             </div>
             {TOTALS.map((k) => (
-              <div key={k} className="rounded-lg border border-border bg-surface p-4">
+              <div key={k} className="rounded-2xl glass-card p-4">
                 <dt className="text-sm text-text-muted">{t(`totals.${k}`)}</dt>
                 <dd className="mt-1 text-xl font-semibold tabular-nums">{formatNumber(health[k])}</dd>
               </div>
@@ -124,14 +124,14 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
               type="search"
               defaultValue={q}
               maxLength={100}
-              className="rounded-md border border-border bg-surface px-3 py-2 text-sm"
+              className="rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy"
             />
           </div>
           <label className="flex items-center gap-2 py-2 text-sm">
             <input type="checkbox" name="staff" value="1" defaultChecked={staffOnly} />
             {t("staffOnly")}
           </label>
-          <button type="submit" className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-muted">
+          <button type="submit" className="rounded-full border border-border-strong bg-surface px-5 py-2 text-sm font-medium text-navy transition-colors hover:bg-surface-muted active:scale-[0.98]">
             {t("apply")}
           </button>
           {q || staffOnly ? (
@@ -140,7 +140,7 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
             </Link>
           ) : null}
         </form>
-        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-2xl glass-card">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("usersTitle")}</caption>
             <thead className="bg-surface-muted text-text-muted">
@@ -190,7 +190,7 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
         ) : null}
       </section>
 
-      <section aria-labelledby="adm-later" className="rounded-lg border border-dashed border-border p-6">
+      <section aria-labelledby="adm-later" className="rounded-2xl border border-dashed border-border-strong p-6">
         <h2 id="adm-later" className="text-lg font-medium">
           {t("laterTitle")}
         </h2>

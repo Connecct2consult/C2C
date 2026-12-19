@@ -55,7 +55,7 @@ async function Notifications({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
       </div>
 
@@ -94,11 +94,11 @@ async function Notifications({ searchParams }: Pick<Props, "searchParams">) {
         </div>
 
         {data.items.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-text-muted">
+          <p className="rounded-2xl border border-dashed border-border-strong p-8 text-center text-sm text-text-muted">
             {unreadOnly ? t("emptyUnread") : t("empty")}
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+          <ul className="flex flex-col divide-y divide-border rounded-2xl glass-card">
             {data.items.map((n) => (
               <li key={n.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
@@ -145,7 +145,7 @@ async function Notifications({ searchParams }: Pick<Props, "searchParams">) {
         ) : null}
       </section>
 
-      <section id="prefs" aria-labelledby="ntf-prefs" className="rounded-lg border border-border bg-surface p-6">
+      <section id="prefs" aria-labelledby="ntf-prefs" className="rounded-2xl glass-card p-6">
         <h2 id="ntf-prefs" className="text-lg font-medium">
           {t("prefsTitle")}
         </h2>
@@ -163,7 +163,7 @@ async function Notifications({ searchParams }: Pick<Props, "searchParams">) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-bg hover:opacity-90"
+              className="rounded-full bg-navy px-5 py-2 text-sm font-medium text-bg shadow-soft transition-colors hover:bg-navy/90 active:scale-[0.98]"
             >
               {t("prefsSave")}
             </button>

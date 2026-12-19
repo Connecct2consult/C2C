@@ -41,7 +41,7 @@ function Hits({
   return (
     <div>
       <h3 className="mb-1 text-sm font-medium text-text-muted">{title}</h3>
-      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+      <ul className="flex flex-col divide-y divide-border rounded-2xl glass-card">
         {group.items.map((h) => (
           <li key={h.id} className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2 text-sm">
             <Link href={itemHref(h.id)} className="min-w-0 break-words text-navy hover:underline">
@@ -152,7 +152,7 @@ async function SearchPageBody({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro", { staff: me.platform_role ? "yes" : "no" })}</p>
       </div>
       <form key={q} method="get" action="/app/search" role="search" className="flex flex-wrap items-start gap-3">
@@ -168,7 +168,7 @@ async function SearchPageBody({ searchParams }: Pick<Props, "searchParams">) {
             minLength={2}
             maxLength={100}
             aria-describedby="search-hint"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-sm"
+            className="rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy"
           />
           <span id="search-hint" className="text-xs text-text-muted">
             {t("hint")}
@@ -176,7 +176,7 @@ async function SearchPageBody({ searchParams }: Pick<Props, "searchParams">) {
         </div>
         <button
           type="submit"
-          className="mt-6 rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-muted"
+          className="mt-6 rounded-full border border-border-strong bg-surface px-5 py-2 text-sm font-medium text-navy transition-colors hover:bg-surface-muted active:scale-[0.98]"
         >
           {t("submit")}
         </button>

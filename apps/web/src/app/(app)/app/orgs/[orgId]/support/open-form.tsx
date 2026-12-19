@@ -6,7 +6,7 @@ import { FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
 import { openSupportAccess } from "./actions";
 
 const HOURS = ["1", "8", "24", "72", "168"] as const;
-const inputClass = "rounded-md border border-border bg-surface px-3 py-2 text-sm";
+const inputClass = "rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy";
 
 export function OpenSupportForm({ orgId }: { orgId: string }) {
   // After a successful save the form starts empty again; after a failed one it keeps what was typed.

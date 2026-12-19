@@ -24,7 +24,7 @@ function Stat({ label, value, hint, href }: { label: string; value: string; hint
     </>
   );
   return (
-    <div className="rounded-lg border border-border bg-surface">
+    <div className="rounded-2xl glass-card">
       {href ? (
         <Link href={href} className="block h-full rounded-lg p-4 hover:bg-surface-muted">
           {body}
@@ -135,10 +135,10 @@ async function Overview({ data }: { data: FounderOverview }) {
               <li key={st}>
                 <Link
                   href={`/app/platform/sales?stage=${st}`}
-                  className="flex flex-col rounded-md border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-muted"
+                  className="flex flex-col rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy hover:bg-surface-muted"
                 >
                   <span className="text-text-muted">{s(`options.stage.${st}`)}</span>
-                  <span className="text-lg font-semibold tabular-nums">{formatNumber(sales.by_stage[st] ?? 0)}</span>
+                  <span className="text-lg font-medium text-navy tabular-nums">{formatNumber(sales.by_stage[st] ?? 0)}</span>
                 </Link>
               </li>
             ))}
@@ -146,7 +146,7 @@ async function Overview({ data }: { data: FounderOverview }) {
         </section>
       ) : null}
 
-      <section aria-labelledby="ov-later" className="rounded-lg border border-dashed border-border p-6">
+      <section aria-labelledby="ov-later" className="rounded-2xl border border-dashed border-border-strong p-6">
         <h2 id="ov-later" className="text-lg font-medium">
           {t("laterTitle")}
         </h2>
@@ -182,7 +182,7 @@ async function StaffHome() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("overviewTitle")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("overviewTitle")}</h1>
         <p className="text-text-muted">{t("yourRole", { role: roles.has(role) ? roles(role) : role })}</p>
         {data ? <p className="mt-1 text-sm text-text-muted">{t("overviewIntro")}</p> : null}
         {data ? (
@@ -194,7 +194,7 @@ async function StaffHome() {
       {me.mfa_verified ? null : <StaffMfaNotice />}
       {data ? <Overview data={data} /> : me.mfa_verified && !hasOverview ? <p className="text-sm">{t("noSections")}</p> : null}
       <p className="max-w-2xl text-sm">{t("rule")}</p>
-      <section aria-labelledby="can" className="rounded-lg border border-border bg-surface p-6">
+      <section aria-labelledby="can" className="rounded-2xl glass-card p-6">
         <h2 id="can" className="mb-3 text-lg font-medium">
           {t("canTitle")}
         </h2>

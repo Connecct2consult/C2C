@@ -25,7 +25,7 @@ async function Lead({ params }: Pick<Props, "params">) {
   if (!me.mfa_verified) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">{t("detailsTitle")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("detailsTitle")}</h1>
         <StaffMfaNotice />
       </div>
     );
@@ -64,7 +64,7 @@ async function Lead({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold break-words">{lead.name}</h1>
+        <h1 className="font-display text-3xl text-navy break-words">{lead.name}</h1>
         <p className="mt-1 text-sm text-text-muted">
           {t("meta", { created: formatDate(lead.created_at), stage: formatDate(lead.stage_changed_at) })}
           {lead.closed_at ? ` · ${t("closedOn", { date: formatDate(lead.closed_at) })}` : ""}
@@ -79,7 +79,7 @@ async function Lead({ params }: Pick<Props, "params">) {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
-        <section aria-labelledby="lead-main" className="rounded-lg border border-border bg-surface p-6">
+        <section aria-labelledby="lead-main" className="rounded-2xl glass-card p-6">
           <h2 id="lead-main" className="mb-4 text-lg font-medium">
             {t("detailsTitle")}
           </h2>
@@ -119,7 +119,7 @@ async function Lead({ params }: Pick<Props, "params">) {
           )}
         </section>
 
-        <section aria-labelledby="lead-activity" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+        <section aria-labelledby="lead-activity" className="flex flex-col gap-4 rounded-2xl glass-card p-6">
           <div>
             <h2 id="lead-activity" className="text-lg font-medium">
               {t("activityTitle")}

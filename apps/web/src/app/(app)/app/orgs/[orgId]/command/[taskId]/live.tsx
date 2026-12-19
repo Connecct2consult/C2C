@@ -50,7 +50,7 @@ export function LiveTimeline({
   return (
     <section aria-labelledby="timeline-title" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="timeline-title" className="text-lg font-semibold">
+        <h2 id="timeline-title" className="text-lg font-medium text-navy">
           {t("timelineTitle")}
         </h2>
         {connection === "live" ? (

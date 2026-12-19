@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentName, canRetry, isFinished, requestProblem, statusKey, statusTone } from "../tasks";
+import { agentName, canRetry, followUpRequest, isFinished, requestProblem, statusKey, statusTone } from "../tasks";
 
 describe("tasks", () => {
   it("knows which statuses are final", () => {
@@ -20,6 +20,15 @@ describe("tasks", () => {
     expect(requestProblem("Hello")).toBeNull();
     expect(requestProblem("x".repeat(4000))).toBeNull();
     expect(requestProblem("x".repeat(4001))).toBe("long");
+  });
+  it("builds a follow-up request with the first request, the question and the answer", () => {
+    const labels = { asked: "The Executive AI asked:", answer: "My answer:" };
+    const text = followUpRequest("Plan a budget", " Which costs? ", " Rent 8,000 ", labels);
+    expect(text).toBe("Plan a budget\n\nThe Executive AI asked:\nWhich costs?\n\nMy answer:\nRent 8,000");
+    const long = followUpRequest("a".repeat(4000), "q".repeat(4000), "z".repeat(5000), labels);
+    expect(long.length).toBeLessThanOrEqual(4000);
+    expect(long.endsWith("z".repeat(2000))).toBe(true);
+    expect(long).toContain("My answer:");
   });
   it("names AI employees and offers 'try again' only after a failure", () => {
     const agents = [{ key: "finance", name: "Finance AI", description: "", kind: "specialist" }];

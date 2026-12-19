@@ -62,8 +62,9 @@ export function AppFrame({
       >
         {sidebar}
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-bg/90 px-4 py-2.5 backdrop-blur sm:px-6">
+      <div className="relative isolate flex min-w-0 flex-1 flex-col">
+        <span aria-hidden className="app-backdrop pointer-events-none fixed inset-0 -z-10" />
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-glass px-4 py-2.5 backdrop-blur-xl sm:px-6">
           <button
             type="button"
             className="inline-grid size-10 place-items-center rounded-md text-text hover:bg-surface-muted lg:hidden"
@@ -76,9 +77,11 @@ export function AppFrame({
           </button>
           {topBar}
         </header>
-        <main id="main" className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
-          {breadcrumbs}
-          {children}
+        <main id="main" className="flex-1 px-4 py-6 sm:px-6 sm:py-8 xl:px-10">
+          <div className="mx-auto w-full max-w-[1440px]">
+            {breadcrumbs}
+            {children}
+          </div>
         </main>
       </div>
     </div>

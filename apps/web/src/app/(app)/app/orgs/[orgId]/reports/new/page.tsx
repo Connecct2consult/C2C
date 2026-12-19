@@ -25,10 +25,10 @@ async function NewReport({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t("newTitle")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("newTitle")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("newIntro")}</p>
       </div>
-      <section className="rounded-lg border border-border bg-surface p-6">
+      <section className="rounded-2xl glass-card p-6">
         <ReportForm orgId={orgId} today={isoDay(new Date())} />
       </section>
     </div>

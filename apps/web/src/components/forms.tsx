@@ -41,7 +41,7 @@ export function SubmitButton({ children, pendingText }: { children: React.ReactN
     <button
       type="submit"
       disabled={pending}
-      className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast disabled:opacity-60"
+      className="rounded-full bg-navy px-5 py-2 text-sm font-medium text-bg shadow-soft transition-colors hover:bg-navy/90 active:scale-[0.98] disabled:opacity-60"
     >
       {pending ? (pendingText ?? t("working")) : children}
     </button>
@@ -78,7 +78,7 @@ export function Field({
         type={type}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-err` : undefined}
-        className="rounded-md border border-border bg-surface px-3 py-2 text-sm"
+        className="rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy"
         {...rest}
       />
       {error ? (

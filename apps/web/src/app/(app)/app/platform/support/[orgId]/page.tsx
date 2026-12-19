@@ -25,7 +25,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("staffSupport"))("title") };
 }
 
-const inputClass = "rounded-md border border-border bg-surface px-3 py-2 text-sm";
+const inputClass = "rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy";
 
 async function ReadOnlyRecords({ params, searchParams }: Props) {
   const { orgId } = await params;
@@ -35,7 +35,7 @@ async function ReadOnlyRecords({ params, searchParams }: Props) {
   if (!me.mfa_verified) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <StaffMfaNotice />
       </div>
     );
@@ -55,7 +55,7 @@ async function ReadOnlyRecords({ params, searchParams }: Props) {
     if (e instanceof ApiError && e.status === 404) {
       return (
         <div className="flex flex-col gap-4">
-          <h1 className="text-2xl font-semibold">{t("title")}</h1>
+          <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
           <p role="note" className="text-sm">
             {t("ended")}
           </p>
@@ -103,7 +103,7 @@ async function ReadOnlyRecords({ params, searchParams }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold break-words">{view.org.org_name}</h1>
+        <h1 className="font-display text-3xl text-navy break-words">{view.org.org_name}</h1>
         <div role="note" className="mt-3 rounded-lg border border-accent/50 bg-surface p-4 text-sm">
           <p className="break-words">
             {t("banner", {
@@ -141,7 +141,7 @@ async function ReadOnlyRecords({ params, searchParams }: Props) {
           </label>
           <input id="support-q" name="q" type="search" defaultValue={q} maxLength={100} className={inputClass} />
         </div>
-        <button type="submit" className="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-muted">
+        <button type="submit" className="rounded-full border border-border-strong bg-surface px-5 py-2 text-sm font-medium text-navy transition-colors hover:bg-surface-muted active:scale-[0.98]">
           {t("apply")}
         </button>
         {q ? (
@@ -156,9 +156,9 @@ async function ReadOnlyRecords({ params, searchParams }: Props) {
       </p>
 
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-text-muted">{t("empty_kind")}</p>
+        <p className="rounded-2xl border border-dashed border-border-strong p-8 text-center text-sm text-text-muted">{t("empty_kind")}</p>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-2xl glass-card">
           <table className="w-full text-sm">
             <caption className="sr-only">{t(`kinds.${kind}`)}</caption>
             <thead className="bg-surface-muted text-text-muted">

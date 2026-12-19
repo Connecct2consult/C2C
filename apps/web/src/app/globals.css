@@ -40,6 +40,16 @@
   --c2c-success: #067647;
   --c2c-glass: rgb(246 247 250 / 0.74);
   --c2c-shadow-color: 218 60% 20%;
+  /* Dashboard glass (frosted panels over the app backdrop) */
+  --c2c-rim: rgb(255 255 255 / 0.75);
+  --c2c-gloss: rgb(255 255 255 / 0.6);
+  --c2c-edge-light: rgb(255 255 255 / 0.95);
+  --c2c-edge-shade: rgb(20 43 80 / 0.07);
+  --c2c-frame: rgb(255 255 255 / 0.5);
+  --c2c-card: rgb(255 255 255 / 0.74);
+  --c2c-aura-coral: rgb(210 96 97 / 0.2);
+  --c2c-aura-navy: rgb(20 43 80 / 0.16);
+  --c2c-aura-sky: rgb(122 152 204 / 0.24);
 }
 
 .dark {
@@ -69,6 +79,15 @@
   --c2c-success: #47cd89;
   --c2c-glass: rgb(11 20 38 / 0.72);
   --c2c-shadow-color: 220 70% 3%;
+  --c2c-rim: rgb(255 255 255 / 0.09);
+  --c2c-gloss: rgb(255 255 255 / 0.05);
+  --c2c-edge-light: rgb(255 255 255 / 0.1);
+  --c2c-edge-shade: rgb(0 0 0 / 0.35);
+  --c2c-frame: rgb(18 29 51 / 0.55);
+  --c2c-card: rgb(18 29 51 / 0.72);
+  --c2c-aura-coral: rgb(210 96 97 / 0.16);
+  --c2c-aura-navy: rgb(70 104 168 / 0.22);
+  --c2c-aura-sky: rgb(60 92 150 / 0.2);
 }
 
 @theme inline {
@@ -93,6 +112,7 @@
   --color-on-ink-accent: var(--c2c-on-ink-accent);
   --color-danger: var(--c2c-danger);
   --color-success: var(--c2c-success);
+  --color-glass: var(--c2c-glass);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   /* Headings are a confident, tight sans (as in the brochure), not a serif. */
@@ -194,6 +214,58 @@ html, body {
 @keyframes c2c-draw {
   to { stroke-dashoffset: 0; }
 }
+
+/* ── Dashboard glass ───────────────────────────────────────────────────────
+   Frosted panels with a lit top-left edge and a soft shade bottom-right, over the app backdrop
+   (.app-backdrop). glass-stage: the big panels; glass-card: cards and tiles inside a page. */
+@utility glass-stage {
+  border: 1px solid var(--c2c-rim);
+  background: linear-gradient(148deg, var(--c2c-gloss), transparent 22% 78%, var(--c2c-gloss)), var(--c2c-frame);
+  box-shadow: inset 1px 1px 1px var(--c2c-edge-light), inset -1px -1px 1px var(--c2c-edge-shade),
+    0 1px 3px hsl(var(--c2c-shadow-color) / 0.06), 0 24px 60px -18px hsl(var(--c2c-shadow-color) / 0.2);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+@utility glass-card {
+  border: 1px solid var(--c2c-rim);
+  background: linear-gradient(160deg, var(--c2c-gloss), transparent 45%), var(--c2c-card);
+  box-shadow: inset 1px 1px 0 var(--c2c-edge-light), inset -1px -1px 0 var(--c2c-edge-shade),
+    0 8px 24px -12px hsl(var(--c2c-shadow-color) / 0.18);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+/* The soft scene behind the dashboard: brand navy and coral light, still (nothing moves). */
+.app-backdrop {
+  background:
+    radial-gradient(55% 45% at 88% 4%, var(--c2c-aura-coral), transparent 70%),
+    radial-gradient(45% 40% at 30% 0%, var(--c2c-aura-sky), transparent 72%),
+    radial-gradient(60% 55% at 8% 100%, var(--c2c-aura-navy), transparent 72%),
+    var(--c2c-bg);
+}
+
+/* AI employee bots on the dashboard roster. The only looping motion in the app, and only while an
+   employee is actually working (it tells you something is live); still for everyone else and for
+   reduced motion (see the media query below). */
+@keyframes c2c-bot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes c2c-bot-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.15); }
+}
+@keyframes c2c-typing {
+  0%, 70%, 100% { opacity: 0.25; }
+  35% { opacity: 1; }
+}
+@keyframes c2c-bubble-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.bot-working { animation: c2c-bot-bob 1.8s ease-in-out infinite; }
+.bot-working .bot-eye { transform-box: fill-box; transform-origin: center; animation: c2c-bot-blink 3.6s ease-in-out infinite; }
+.typing-dot { animation: c2c-typing 1.2s ease-in-out infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+.bubble-in { animation: c2c-bubble-in 0.5s var(--ease-out-soft) both; animation-delay: var(--d, 0ms); }
 
 /* Above-the-fold entrance: staggered with --d (delay). */
 .rise {

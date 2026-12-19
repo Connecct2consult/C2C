@@ -17,7 +17,7 @@ async function Overview() {
   return (
     <div className="flex flex-col gap-8">
       <section>
-        <h1 className="text-2xl font-semibold">{me.display_name ? t("welcomeName", { name: me.display_name }) : t("welcome")}</h1>
+        <h1 className="font-display text-3xl text-navy">{me.display_name ? t("welcomeName", { name: me.display_name }) : t("welcome")}</h1>
         <p className="text-text-muted">{t("signedInAs", { email: me.email })}</p>
       </section>
       {!me.mfa_verified && (me.platform_role || me.memberships.some((m) => m.role === "org_owner")) ? (
@@ -35,7 +35,7 @@ async function Overview() {
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {me.memberships.map((m) => (
-              <li key={m.org_id} className="rounded-lg border border-border bg-surface p-4">
+              <li key={m.org_id} className="rounded-2xl glass-card p-4">
                 <p className="font-medium">{m.org_name}</p>
                 <p className="text-sm text-text-muted">{roles.has(m.role) ? roles(m.role) : m.role}</p>
                 <Link href={`/app/orgs/${m.org_id}`} className="mt-2 inline-block text-sm text-accent">
@@ -46,7 +46,7 @@ async function Overview() {
           </ul>
         </section>
       ) : null}
-      <section aria-labelledby="create" className="rounded-lg border border-border bg-surface p-6">
+      <section aria-labelledby="create" className="rounded-2xl glass-card p-6">
         <h2 id="create" className="mb-1 text-lg font-medium">
           {me.memberships.length ? t("createAnother") : t("createFirst")}
         </h2>

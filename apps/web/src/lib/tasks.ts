@@ -50,6 +50,27 @@ export function canRetry(task: Pick<Task, "status">): boolean {
   return task.status === "failed";
 }
 
+/** Longest answer a person can give to the AI's question (the rest of a follow-up is context). */
+export const ANSWER_MAX = 2000;
+
+/** The request for a follow-up task when the AI team asked a question (status needs_input). The
+ *  API cannot continue a task, so a new one carries the first request, the question and the
+ *  answer. Earlier parts are shortened first so the whole stays within REQUEST_MAX. */
+export function followUpRequest(
+  original: string,
+  question: string,
+  answer: string,
+  labels: { asked: string; answer: string },
+): string {
+  const tail = `${labels.answer}\n${answer.trim().slice(0, ANSWER_MAX)}`;
+  const cut = (text: string, room: number) => (text.length <= room ? text : `${text.slice(0, Math.max(0, room - 1))}…`);
+  let room = REQUEST_MAX - tail.length - labels.asked.length - 6; // 6: the line breaks between parts
+  const q = cut(question.trim(), Math.max(0, Math.min(question.trim().length, Math.floor(room / 2))));
+  room -= q.length;
+  const first = cut(original.trim(), Math.max(0, room));
+  return `${first}\n\n${labels.asked}\n${q}\n\n${tail}`;
+}
+
 /** Problem with a request before it is sent, as a message key under "command.errors". */
 export function requestProblem(text: string): "short" | "long" | null {
   const n = text.trim().length;

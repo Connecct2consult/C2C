@@ -22,7 +22,7 @@ async function Metrics() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-text-muted">{t("intro")}</p>
       </div>
       {AREAS.map((area) => {
@@ -35,7 +35,7 @@ async function Metrics() {
             </h2>
             <ul className="grid gap-4 lg:grid-cols-2">
               {items.map((m) => (
-                <li key={m.id} id={m.id} className="scroll-mt-20 rounded-lg border border-border bg-surface p-5">
+                <li key={m.id} id={m.id} className="scroll-mt-20 rounded-2xl glass-card p-5">
                   <h3 className="font-medium">{m.name}</h3>
                   <dl className="mt-2 flex flex-col gap-2 text-sm">
                     <div>

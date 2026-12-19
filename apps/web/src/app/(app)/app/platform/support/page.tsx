@@ -19,7 +19,7 @@ async function SupportList() {
   if (!me.mfa_verified) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <StaffMfaNotice />
       </div>
     );
@@ -28,13 +28,13 @@ async function SupportList() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
       </div>
       {orgs.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-text-muted">{t("empty")}</p>
+        <p className="rounded-2xl border border-dashed border-border-strong p-8 text-center text-sm text-text-muted">{t("empty")}</p>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-2xl glass-card">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("title")}</caption>
             <thead className="bg-surface-muted text-text-muted">
