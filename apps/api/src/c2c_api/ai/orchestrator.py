@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import re
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -260,6 +261,15 @@ async def _call[T](
     raise last or InvalidAnswer(f"{agent.key}: no answer")
 
 
+# A specialist's finished work must follow its answer layout, which starts with a Summary section
+# (migration 0014). Work without it is sent back once with a reminder (E4-7).
+LAYOUT_START = re.compile(r"(?im)^\s*#{1,4}\s*Summary\b")
+LAYOUT_REMINDER = (
+    'Your final answer does not follow your answer layout. Send it again as action "final", with the'
+    ' complete work as Markdown starting with "## Summary" and using the other ## headings of your layout.'
+)
+
+
 def _text(answer: str) -> str:
     answer = answer.strip()
     if not answer:
@@ -306,8 +316,14 @@ async def _plan(gw: Gateway, who: Who, executive: AgentSpec, specialists: list[A
             "user",
             "Choose ONE specialist for this request and write their instruction.\n\nSpecialists:\n"
             f"{team}\n\nRequest from a member of the client's staff:\n{_quoted(request)}\n\n{DATA_NOTE}\n\n"
-            "If the request cannot be done at all without more information, set needs_input to true and"
-            " ask one short question in 'question'; otherwise needs_input is false and question is empty."
+            "Almost always assign the work (needs_input false, question empty). Requests for drafts, ideas,"
+            " plans or advice are always assigned: the specialist uses placeholders such as [your offer] and"
+            " good practice, and lists what would make the work better. Requests to send, email, publish, pay,"
+            " transfer or change records are also assigned, to the most relevant specialist, who prepares a"
+            " draft; never ask for details needed to carry out such an action. Set needs_input to true, with"
+            " one short question, only when the request has no clear subject (for example 'help with it') or"
+            " asks for an analysis of the client's own figures and gives none. If the request includes the"
+            " figures or items to work on, always assign it."
             " The instruction must be self-contained: the specialist sees it together with the request.",
         ),
     ]
@@ -331,7 +347,8 @@ async def _specialist(gw: Gateway, who: Who, agent: AgentSpec, instruction: str,
             "system",
             f"{agent.system_prompt}\n\nTools you may use:\n{tools}\n\nAnswer only in the JSON format. To use a"
             ' tool: action "tool", tool = its name, input = its input, answer = "". When done: action "final",'
-            ' answer = your complete work, tool and input = "". You cannot hand the work to anyone else.'
+            ' tool and input = "", answer = your complete work as Markdown, following your answer layout with'
+            ' its ## headings: it must start with "## Summary". You cannot hand the work to anyone else.'
             f"\n\n{FORMAT_RULE}",
         ),
         Message(
@@ -340,8 +357,8 @@ async def _specialist(gw: Gateway, who: Who, agent: AgentSpec, instruction: str,
             f"{_quoted(request)}\n\n{DATA_NOTE}",
         ),
     ]
-    used = 0
-    for _ in range(agent.max_tool_calls + 2):
+    used, reminded = 0, False
+    for _ in range(agent.max_tool_calls + 3):
         action = await _call(
             gw,
             who,
@@ -354,6 +371,10 @@ async def _specialist(gw: Gateway, who: Who, agent: AgentSpec, instruction: str,
         )
         messages.append(Message("assistant", action.model_dump_json()))
         if action.action == "final":
+            if not LAYOUT_START.search(action.answer) and not reminded:
+                reminded = True
+                messages.append(Message("user", LAYOUT_REMINDER))
+                continue
             return _text(action.answer)
         reply = await _use_tool(who, SPECIALIST, agent, action, used)
         used += 1
@@ -367,9 +388,15 @@ async def _consolidate(gw: Gateway, who: Who, executive: AgentSpec, agent: Agent
         Message(
             "user",
             f"The original request:\n{_quoted(request)}\n\nWork from {agent.name}:\n{_quoted(work)}\n\n{DATA_NOTE}\n\n"
-            "Write the final answer for the person who asked, based on this work. Do not add figures that"
-            " are not in it. Be clear and concise. End with one line naming the AI employee who did the"
-            f" work.\n\n{FORMAT_RULE}",
+            "Write the final answer for the person who asked, based on this work:\n"
+            "- Start with the direct answer in one to three sentences, with the key figures.\n"
+            "- Then give the details that matter (calculations, tables, recommendations or the draft) from"
+            " the work. Keep every figure exactly as in the work and do not add figures that are not in it.\n"
+            "- If the work lists missing information, keep that list.\n"
+            "- If the request asks to send, email, publish, post, pay, transfer or change records, begin with"
+            " this sentence: I can't do that myself, as the AI team only writes text, but here is what you"
+            " need to do it.\n"
+            f"- End with exactly this line: Prepared by {agent.name}\n\n{FORMAT_RULE}",
         ),
     ]
     return await _call(gw, who, CONSOLIDATE, executive, messages, _text, purpose="executive.consolidate")

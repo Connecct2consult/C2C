@@ -85,20 +85,20 @@
 | E4-4 | Prompt version management (`agent_versions`), admin activation | P0 | — | Pending |
 | E4-5 | Context/memory policy (`agent_memories`, task context assembly) | P1 | — | Pending |
 | E4-6 | Usage metering per call: model, tokens, latency, cost → `usage_records` | P0 | — | Pending |
-| E4-7 | Structured output validation against agent output schemas | P0 | — | Pending |
+| E4-7 | Structured output validation against agent output schemas | P0 | — | Partly done 2026-12-19: Executive plan and specialist steps are JSON-schema checked (E2-6); a specialist's finished work without its Summary layout is sent back once |
 | E4-8 | Execution log viewer data API | P1 | — | Pending |
 
 ## E5 — AI employees (M5, Phase 5)
 
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
-| E5-1 | Executive AI: classify, decompose, assign, consolidate, request missing info | P0 | API key | Pending |
-| E5-2 | Finance AI: analysis, classification assist, reconciliation assist, statements | P0 | API key | Pending |
-| E5-3 | FP&A AI: budgets, forecasts, variance, scenarios, KPIs | P0 | API key | Pending |
-| E5-4 | Business Analyst AI: research, analysis, recommendations, reports | P0 | API key | Pending |
-| E5-5 | Marketing AI: content, campaigns, SEO support, planning | P0 | API key | Pending |
+| E5-1 | Executive AI: classify, decompose, assign, consolidate, request missing info | P0 | API key | In progress 2026-12-19: instructions v2 (migration 0014) with who gets which work, assigns drafts, advice and action requests instead of asking questions, asks only when there is no subject or no figures; the final answer starts with the direct answer, keeps figures, says plainly what it cannot do and ends "Prepared by ...". 10 eval cases pass on the real AI. Splitting one request across several specialists comes with E4-1 |
+| E5-2 | Finance AI: analysis, classification assist, reconciliation assist, statements | P0 | API key | Done 2026-12-19: responsibilities and answer layout (Summary, Calculations, Findings, Missing information) in instructions v2; 10 eval cases pass on the real AI (growth, expenses, margin, receivables, runway, income statement, classification, reconciliation, a payment request it refuses, an injection) |
+| E5-3 | FP&A AI: budgets, forecasts, variance, scenarios, KPIs | P0 | API key | In progress 2026-12-19: responsibilities and answer layout (Summary, Assumptions, Figures, What to watch) in instructions v2; 10 eval cases written, 1 run so far (passes); the rest wait for the next free daily AI allowance |
+| E5-4 | Business Analyst AI: research, analysis, recommendations, reports | P0 | API key | In progress 2026-12-19: responsibilities and answer layout (Summary, Analysis, Recommendations) in instructions v2; 10 eval cases written, 1 run so far (passes) |
+| E5-5 | Marketing AI: content, campaigns, SEO support, planning | P0 | API key | In progress 2026-12-19: responsibilities, no invented statistics (placeholders instead) and answer layout (Summary, Draft, Next steps) in instructions v2; 10 eval cases written, 2 run so far (pass) |
 | E5-6 | Tool library v1: `knowledge.search`, `finance.read_records`, `calc.evaluate`, `report.render` | P0 | — | Pending |
-| E5-7 | Eval harness + ≥10 cases per agent incl. injection and tool-misuse cases | P0 | API key | Pending |
+| E5-7 | Eval harness + ≥10 cases per agent incl. injection and tool-misuse cases | P0 | API key | Done 2026-12-19 (harness and cases): `apps/api/tests/evals`, 50 cases (10 per employee) incl. injection, misuse and missing-information cases; checks figures, who got the work, layout, no LaTeX or added currency, no claimed actions, sign-off. Off unless `C2C_EVAL=1` (real AI, about 150 units a case). Results 2026-12-19: 24 of 24 run cases pass after tuning; 26 still to run |
 | E5-8 | Sales, Operations, Communication AI | P2 | API key | Pending |
 
 ## E6 — Command Center and approvals (M6, Phase 6)

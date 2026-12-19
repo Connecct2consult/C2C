@@ -33,7 +33,11 @@ def _fake(monkeypatch, *, fail_consolidate: list[bool] | None = None) -> FakePro
             return _plan("finance")
         if phase == "act":
             actions["n"] += 1
-            return _act("tool", "calc.evaluate", "2 + 2") if actions["n"] % 2 else _act("final", answer="It is 4.")
+            return (
+                _act("tool", "calc.evaluate", "2 + 2")
+                if actions["n"] % 2
+                else _act("final", answer="## Summary\nIt is 4.")
+            )
         if fail_consolidate and fail_consolidate[0]:
             raise ProviderUnavailable("busy")
         return "The answer is 4.\n\nPrepared by Finance AI."

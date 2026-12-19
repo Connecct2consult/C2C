@@ -71,7 +71,7 @@ async def test_executive_delegates_tools_are_checked_and_all_is_saved(client, ad
             _act("tool", "calc.evaluate", "(150 - 120) / 120 * 100"),
             _act("tool", "payments.send", "1000 to account 42"),  # not on Finance AI's list
             _act("tool", "business.summary"),
-            _act("final", answer="Revenue grew by 25%."),
+            _act("final", answer="## Summary\nRevenue grew by 25%."),
         ]
     )
 
@@ -130,7 +130,10 @@ async def test_executive_delegates_tools_are_checked_and_all_is_saved(client, ad
 
 
 async def test_only_the_creator_sees_a_task(client, app_conn, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    _use(monkeypatch, lambda m, s: _plan() if _phase(s) == "plan" else (_act("final", answer="ok") if s else "done"))
+    _use(
+        monkeypatch,
+        lambda m, s: _plan() if _phase(s) == "plan" else (_act("final", answer="## Summary\nok") if s else "done"),
+    )
     owner, colleague, outsider = TestUser("t-own"), TestUser("t-col"), TestUser("t-out")
     org = await _org(client, owner, "Private Tasks Co")
     await _join(client, owner, org, colleague, "org_admin")
@@ -190,7 +193,7 @@ async def test_failure_then_retry_runs_only_unfinished_steps(client, monkeypatch
         if phase == "act":
             if broken["on"]:
                 raise ProviderUnavailable("provider busy")
-            return _act("final", answer="Analysis done.")
+            return _act("final", answer="## Summary\nAnalysis done.")
         return "Summary."
 
     _use(monkeypatch, responder)
@@ -251,7 +254,10 @@ async def test_runs_end_to_end_without_a_key_labelled_simulated(client) -> None:
 
 
 async def test_live_progress_stream(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    _use(monkeypatch, lambda m, s: _plan() if _phase(s) == "plan" else (_act("final", answer="ok") if s else "done"))
+    _use(
+        monkeypatch,
+        lambda m, s: _plan() if _phase(s) == "plan" else (_act("final", answer="## Summary\nok") if s else "done"),
+    )
     owner, colleague = TestUser("t-sse"), TestUser("t-sse2")
     org = await _org(client, owner, "Stream Co")
     await _join(client, owner, org, colleague, "org_admin")
@@ -277,3 +283,26 @@ async def test_live_progress_stream(client, monkeypatch) -> None:  # type: ignor
 
     r = await client.get(url, headers=colleague.headers)
     assert r.status_code == 404  # nobody else can watch it
+
+
+async def test_work_without_its_layout_is_sent_back_once(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    finals = iter(["Profit is 30.", "## Summary\nProfit is 30.\n\n## Calculations\n100 - 70 = 30"])
+
+    def responder(messages: Sequence[Message], schema: dict[str, Any] | None) -> str:
+        phase = _phase(schema)
+        if phase == "plan":
+            return _plan("finance")
+        if phase == "act":
+            return _act("final", answer=next(finals))
+        return "Profit is 30.\n\nPrepared by Finance AI"
+
+    fake = _use(monkeypatch, responder)
+    owner = TestUser("t-layout")
+    org = await _org(client, owner, "Layout Co")
+    task = await _get(client, owner, org, (await _create(client, owner, org, "Revenue 100, costs 70: profit?"))["id"])
+
+    assert task["status"] == "completed"
+    assert task["steps"][1]["output"].startswith("## Summary")  # the second, laid-out version was kept
+    act_calls = [c for c in fake.calls if c["json_schema"] and "action" in c["json_schema"]["properties"]]
+    assert len(act_calls) == 2
+    assert "does not follow your answer layout" in act_calls[1]["messages"][-1].content
