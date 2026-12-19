@@ -536,11 +536,29 @@ async def _use_tool(who: Who, position: int, agent: AgentSpec, action: Action, u
             _event(s, who, "tool.denied", f"{agent.name} could not use {name}: you may not see that data.", tool=name)
             return "The person who asked may not see this information, so it cannot be used."
         try:
-            output = await tool.run(ToolContext(session=s, org_id=who.org_id), action.input)
+            context = ToolContext(
+                session=s,
+                org_id=who.org_id,
+                user_id=who.user_id,
+                task_id=who.task_id,
+                agent_key=agent.key,
+                position=position,
+            )
+            output = await tool.run(context, action.input)
         except ToolInputError as exc:
             _event(s, who, "tool.error", f"{agent.name} used {name} with an input it could not use.", tool=name)
             return f"Tool error: {exc}"
         _event(s, who, "tool.used", f"{agent.name} used {name}.", tool=name)
+        if name == "actions.propose" and output.startswith("Approval requested: "):
+            asked = output.removeprefix("Approval requested: ").split(". Nothing", 1)[0]
+            _event(s, who, "approval.requested", f"{agent.name} asked for approval: {asked}.", tool=name)
+        elif name == "actions.propose" and output.startswith("Recorded as a restricted"):
+            _event(
+                s, who, "approval.restricted",
+                f"{agent.name} noted an action C2C never carries out (payments, transfers, filings);"
+                " you do it yourself.",
+                tool=name,
+            )  # fmt: skip
         return output[:4000]
 
 

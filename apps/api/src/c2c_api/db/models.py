@@ -8,6 +8,7 @@ The authoritative schema (including RLS policies and grants) is the Alembic migr
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -368,6 +369,52 @@ class AgentMemory(Base):
     agent_key: Mapped[str | None] = mapped_column(ForeignKey("c2c.agents.key"))
     content: Mapped[str] = mapped_column(Text)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ApprovalPolicy(Base):
+    """Per organisation and action: may the person who asked approve it themselves (0022, E6-3)."""
+
+    __tablename__ = "approval_policies"
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"), primary_key=True)
+    action_type: Mapped[str] = mapped_column(Text, primary_key=True)
+    allow_self_approval: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ApprovalRequest(Base):
+    """An action an AI employee asked to take; level 2 waits for a person, level 3 never runs (0022)."""
+
+    __tablename__ = "approval_requests"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"))
+    task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("c2c.tasks.id"))
+    step_position: Mapped[int | None] = mapped_column(Integer)
+    agent_key: Mapped[str | None] = mapped_column(ForeignKey("c2c.agents.key"))
+    requested_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    action_type: Mapped[str] = mapped_column(Text)
+    level: Mapped[int] = mapped_column(Integer)
+    summary: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    status: Mapped[str] = mapped_column(Text)
+    execution_result: Mapped[str | None] = mapped_column(Text)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("c2c.users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ApprovalDecision(Base):
+    """One decision on an approval request; never changed or deleted (0022)."""
+
+    __tablename__ = "approval_decisions"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    request_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.approval_requests.id"))
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"))
+    decided_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    decision: Mapped[str] = mapped_column(Text)
+    comment: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

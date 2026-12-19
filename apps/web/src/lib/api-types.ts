@@ -328,6 +328,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{org_id}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Approvals
+         * @description Requests this person may see: their own, or all of the company's if they may approve.
+         */
+        get: operations["list_approvals_v1_orgs__org_id__approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/approvals/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Policies
+         * @description Every action and whether the person who asked may approve it themselves.
+         */
+        get: operations["list_policies_v1_orgs__org_id__approvals_policies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/approvals/policies/{action_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Policy */
+        put: operations["set_policy_v1_orgs__org_id__approvals_policies__action_type__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Approval */
+        get: operations["get_approval_v1_orgs__org_id__approvals__approval_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/approvals/{approval_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide
+         * @description Approve (the action is carried out at once), reject, or ask for changes.
+         */
+        post: operations["decide_v1_orgs__org_id__approvals__approval_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{org_id}/business/dashboard": {
         parameters: {
             query?: never;
@@ -1564,6 +1658,94 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** ApprovalDetail */
+        ApprovalDetail: {
+            /** Action Label */
+            action_label: string;
+            /** Action Type */
+            action_type: string;
+            /** Agent Key */
+            agent_key: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decisions */
+            decisions: components["schemas"]["DecisionOut"][];
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Execution Result */
+            execution_result: string | null;
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+            /** Requested By */
+            requested_by: string;
+            /** Requested By Me */
+            requested_by_me: boolean;
+            /** Requested By Name */
+            requested_by_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected" | "changes_requested" | "executed" | "failed" | "restricted";
+            /** Summary */
+            summary: string;
+            /** Task Id */
+            task_id: string | null;
+        };
+        /** ApprovalOut */
+        ApprovalOut: {
+            /** Action Label */
+            action_label: string;
+            /** Action Type */
+            action_type: string;
+            /** Agent Key */
+            agent_key: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Execution Result */
+            execution_result: string | null;
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+            /** Requested By */
+            requested_by: string;
+            /** Requested By Me */
+            requested_by_me: boolean;
+            /** Requested By Name */
+            requested_by_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected" | "changes_requested" | "executed" | "failed" | "restricted";
+            /** Summary */
+            summary: string;
+            /** Task Id */
+            task_id: string | null;
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Action */
@@ -1785,6 +1967,32 @@ export interface components {
             new_last_30_days: number;
             /** New Previous 30 Days */
             new_previous_30_days: number;
+        };
+        /** DecideIn */
+        DecideIn: {
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected" | "changes_requested";
+        };
+        /** DecisionOut */
+        DecisionOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Comment */
+            comment: string | null;
+            /** Decided By */
+            decided_by: string;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decision */
+            decision: string;
         };
         /** DeliverableIn */
         DeliverableIn: {
@@ -2590,6 +2798,24 @@ export interface components {
              * Format: date
              */
             today: string;
+        };
+        /** PolicyIn */
+        PolicyIn: {
+            /** Allow Self Approval */
+            allow_self_approval: boolean;
+        };
+        /** PolicyOut */
+        PolicyOut: {
+            /** Action Type */
+            action_type: string;
+            /** Allow Self Approval */
+            allow_self_approval: boolean;
+            /** Can Change */
+            can_change: boolean;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
         };
         /** Preference */
         Preference: {
@@ -3987,6 +4213,175 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_approvals_v1_orgs__org_id__approvals_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "rejected" | "changes_requested" | "executed" | "failed" | "restricted") | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_policies_v1_orgs__org_id__approvals_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_policy_v1_orgs__org_id__approvals_policies__action_type__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_type: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_approval_v1_orgs__org_id__approvals__approval_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_v1_orgs__org_id__approvals__approval_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalDetail"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -26,13 +26,18 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from c2c_api.db.models import BusinessReport, Client, Deliverable, Project, ServiceRequest
+from c2c_api.ai import actions
+from c2c_api.db.models import ApprovalRequest, BusinessReport, Client, Deliverable, Project, ServiceRequest
 
 
 @dataclass(frozen=True, slots=True)
 class ToolContext:
     session: AsyncSession  # carries the task creator's user and organisation context
     org_id: UUID
+    user_id: UUID | None = None  # the task creator (actions.propose)
+    task_id: UUID | None = None
+    agent_key: str | None = None
+    position: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,6 +202,77 @@ async def _reports_latest(ctx: ToolContext, _: str) -> str:
     )[:4000]
 
 
+# ---------- actions.propose (E6-3) ----------
+async def _propose(ctx: ToolContext, raw: str) -> str:
+    """Asks a person to approve an action (level 2), or records a restricted one (level 3). Nothing
+    is changed here: an approved action is carried out later, by the person who approves it."""
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        raise ToolInputError(
+            'give JSON, e.g. {"action": "project.update_status", "record": "...", "status": "..."}'
+        ) from exc
+    if not isinstance(data, dict):
+        raise ToolInputError("give a JSON object")
+    kind = str(data.get("action", "")).strip()
+    if ctx.user_id is None or ctx.task_id is None:
+        raise ToolInputError("actions can only be requested while working on a request")
+    if kind in actions.RESTRICTED:
+        details = str(data.get("details", "")).strip()[:250] or "no details given"
+        ctx.session.add(
+            ApprovalRequest(
+                org_id=ctx.org_id, task_id=ctx.task_id, step_position=ctx.position, agent_key=ctx.agent_key,
+                requested_by=ctx.user_id, action_type=kind, level=3, status="restricted",
+                summary=f"{actions.RESTRICTED[kind]}: {details}"[:300], payload={"details": details},
+            )
+        )  # fmt: skip
+        await ctx.session.flush()
+        return (
+            f"Recorded as a restricted action ({actions.RESTRICTED[kind]}). C2C never carries this out: the person"
+            " must do it themselves, through their bank or the authority. Do not say it was done; you may"
+            " prepare what they need."
+        )
+    action = actions.RECORD_ACTIONS.get(kind)
+    if action is None:
+        known = ", ".join([*actions.RECORD_ACTIONS, *actions.RESTRICTED])
+        raise ToolInputError(f"unknown action; use one of: {known}")
+    to_status = str(data.get("status", "")).strip().lower()
+    if to_status not in action.statuses:
+        raise ToolInputError(f"status must be one of: {', '.join(action.statuses)}")
+    try:
+        record = await actions.find_record(ctx.session, ctx.org_id, action, str(data.get("record", "")))
+    except actions.ActionInputError as exc:
+        raise ToolInputError(str(exc)) from exc
+    name = record.name if action.model is Project else record.title
+    if record.status == to_status:
+        raise ToolInputError(f"the {action.kind} '{name}' is already {to_status}")
+    summary = f"Change {action.kind} '{name}' from {record.status} to {to_status}"[:300]
+    existing = (
+        await ctx.session.execute(
+            select(ApprovalRequest.id).where(
+                ApprovalRequest.task_id == ctx.task_id,
+                ApprovalRequest.status == "pending",
+                ApprovalRequest.summary == summary,
+            )
+        )
+    ).first()
+    if existing is None:
+        reason = str(data.get("reason", "")).strip()[:300]
+        ctx.session.add(
+            ApprovalRequest(
+                org_id=ctx.org_id, task_id=ctx.task_id, step_position=ctx.position, agent_key=ctx.agent_key,
+                requested_by=ctx.user_id, action_type=kind, level=2, status="pending", summary=summary,
+                payload={"record_id": str(record.id), "record_name": name, "from_status": record.status,
+                         "to_status": to_status, "reason": reason},
+            )
+        )  # fmt: skip
+        await ctx.session.flush()
+    return (
+        f"Approval requested: {summary}. Nothing has changed yet: a person who may approve it will decide."
+        " In your answer, say that this change is waiting for approval."
+    )
+
+
 TOOLS: dict[str, Tool] = {
     t.name: t
     for t in (
@@ -226,6 +302,17 @@ TOOLS: dict[str, Tool] = {
             "The numbers in the company's newest saved business report and the period it covers. Input: leave empty.",
             "business.read",
             _reports_latest,
+        ),
+        Tool(
+            "actions.propose",
+            "Ask a person to approve a change you recommend; nothing changes until they approve. Input JSON:"
+            ' {"action": "project.update_status" | "deliverable.update_status" | "service_request.update_status",'
+            ' "record": "<exact name or title>", "status": "<new status>", "reason": "<why>"}. For a payment,'
+            " bank transfer, tax or legal submission or payroll payout use"
+            ' {"action": "payment.send" | "bank.transfer" | "tax.submit" | "legal.submit" | "payroll.disburse",'
+            ' "details": "..."}: it is recorded and never carried out by C2C.',
+            "business.read",
+            _propose,
         ),
     )
 }
