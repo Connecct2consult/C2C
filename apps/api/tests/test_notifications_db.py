@@ -100,6 +100,8 @@ async def test_members_are_told_about_their_organisation(client) -> None:  # typ
         "support.granted",
         "support.ended",
         "support.viewed",
+        "approval.requested",
+        "approval.decided",
     }
     r = await client.put(
         "/v1/me/notification-preferences",

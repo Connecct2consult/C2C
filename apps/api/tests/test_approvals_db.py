@@ -125,6 +125,22 @@ async def _scenario(client, admin_conn, app_conn) -> None:  # type: ignore[no-un
         await client.post(f"{base}/{pending['id']}/decide", json={"decision": "rejected"}, headers=owner.headers)
     ).status_code == 409
 
+    # Notifications: approvers heard about the request, the person who asked about the decision.
+    async def notes(user: TestUser, kind: str) -> list[tuple[str, str | None]]:
+        rows = await admin_conn.fetch(
+            "SELECT n.subject, n.detail FROM c2c.notifications n JOIN c2c.users u ON u.id = n.user_id"
+            " WHERE u.email = $1 AND n.kind = $2 AND n.org_id = $3 ORDER BY n.created_at",
+            user.email, kind, uuid.UUID(org),
+        )  # fmt: skip
+        return [(r["subject"], r["detail"]) for r in rows]
+
+    asked = "Change project 'Audit 2026' from active to completed"
+    assert await notes(owner, "approval.requested") == [(asked, None)]
+    assert await notes(manager, "approval.requested") == [(asked, None)]
+    assert await notes(employee, "approval.requested") == []  # the person who asked, and no approval rights
+    assert await notes(employee, "approval.decided") == [(asked, "executed")]
+    assert await notes(owner, "approval.decided") == []
+
     # 3. Own request: refused unless the company's policy allows it for that action.
     task = await _run(
         client, owner, org, _propose(action="deliverable.update_status", record="Q3 board pack", status="delivered")

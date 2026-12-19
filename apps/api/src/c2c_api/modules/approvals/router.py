@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from c2c_api.ai import actions
-from c2c_api.core import audit
+from c2c_api.core import audit, notify
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
 from c2c_api.db.models import Agent, ApprovalDecision, ApprovalPolicy, ApprovalRequest, User
@@ -271,6 +271,11 @@ async def decide(approval_id: uuid.UUID, body: DecideIn, ctx: OrgContext = DECID
                 target_type=r.action_type.split(".")[0], target_id=str(r.payload.get("record_id")),
                 metadata={"via": "approval", "approval_id": str(r.id), "to_status": r.payload.get("to_status")},
             )  # fmt: skip
+    # The person who asked hears what happened (unless they decided it themselves).
+    await notify.org(
+        ctx.session, ctx.org_id, "approval.decided", permission="tasks.read", entity_id=r.id,
+        subject=r.summary[:200], detail=r.status, only_user=r.requested_by,
+    )  # fmt: skip
     await audit.record(
         ctx.actor, "approval.decide", org_id=ctx.org_id, target_type="approval_request", target_id=r.id,
         metadata={"decision": body.decision, "action": r.action_type, "status": r.status},

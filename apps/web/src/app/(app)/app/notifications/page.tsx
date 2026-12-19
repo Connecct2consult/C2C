@@ -48,6 +48,7 @@ async function Notifications({ searchParams }: Pick<Props, "searchParams">) {
       status: b.has(`options.status.${detail}`) ? b(`options.status.${detail}`) : detail,
       role: roles.has(detail) ? roles(detail) : detail,
       kind: t.has(`supportKinds.${detail}`) ? t(`supportKinds.${detail}`) : t("supportKinds.clients"),
+      outcome: t.has(`approvalOutcome.${detail}`) ? t(`approvalOutcome.${detail}`) : detail,
     });
   };
   const offered = prefs.map((p) => p.kind);

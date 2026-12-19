@@ -3143,6 +3143,8 @@
       "support_granted": "C2C support access was given: {subject}",
       "support_ended": "C2C support access was ended",
       "support_viewed": "C2C support looked at your {kind}",
+      "approval_requested": "Waiting for your approval: {subject}",
+      "approval_decided": "{outcome}: {subject}",
       "staff_enquiry": "New website enquiry or booking",
       "staff_lead_assigned": "A sales lead was given to you"
     },
@@ -3154,6 +3156,8 @@
       "support_granted": "C2C support access given (owners and admins)",
       "support_ended": "C2C support access ended (owners and admins)",
       "support_viewed": "C2C support starting to look (owners and admins)",
+      "approval_requested": "AI actions waiting for my approval (people who approve)",
+      "approval_decided": "Decisions on AI actions from my requests",
       "staff_enquiry": "New website enquiries and bookings (C2C staff)",
       "staff_lead_assigned": "Sales leads given to me (C2C staff)"
     },
@@ -3162,6 +3166,12 @@
     "prefsSave": "Save settings",
     "prefsSaved": "Settings saved.",
     "staffArea": "C2C staff",
+    "approvalOutcome": {
+      "executed": "Approved and done",
+      "failed": "Approved but not carried out",
+      "rejected": "Rejected",
+      "changes_requested": "Changes asked for"
+    },
     "supportKinds": {
       "clients": "clients",
       "projects": "projects",

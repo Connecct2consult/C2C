@@ -34,6 +34,8 @@ Kind = Literal[
     "support.granted",
     "support.ended",
     "support.viewed",
+    "approval.requested",
+    "approval.decided",
     "staff.enquiry",
     "staff.lead_assigned",
 ]
@@ -45,6 +47,8 @@ ORG_KINDS: tuple[Kind, ...] = (
     "support.granted",
     "support.ended",
     "support.viewed",
+    "approval.requested",
+    "approval.decided",
 )
 STAFF_KINDS: tuple[Kind, ...] = ("staff.enquiry", "staff.lead_assigned")
 

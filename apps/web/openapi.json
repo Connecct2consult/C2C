@@ -3990,6 +3990,8 @@
               "support.granted",
               "support.ended",
               "support.viewed",
+              "approval.requested",
+              "approval.decided",
               "staff.enquiry",
               "staff.lead_assigned"
             ],
@@ -4397,6 +4399,8 @@
               "support.granted",
               "support.ended",
               "support.viewed",
+              "approval.requested",
+              "approval.decided",
               "staff.enquiry",
               "staff.lead_assigned"
             ],

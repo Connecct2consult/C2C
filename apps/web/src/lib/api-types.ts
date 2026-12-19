@@ -2664,7 +2664,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "request.created" | "request.status" | "deliverable.delivered" | "member.role" | "support.granted" | "support.ended" | "support.viewed" | "staff.enquiry" | "staff.lead_assigned";
+            kind: "request.created" | "request.status" | "deliverable.delivered" | "member.role" | "support.granted" | "support.ended" | "support.viewed" | "approval.requested" | "approval.decided" | "staff.enquiry" | "staff.lead_assigned";
             /** Org Id */
             org_id: string | null;
             /** Org Name */
@@ -2825,7 +2825,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "request.created" | "request.status" | "deliverable.delivered" | "member.role" | "support.granted" | "support.ended" | "support.viewed" | "staff.enquiry" | "staff.lead_assigned";
+            kind: "request.created" | "request.status" | "deliverable.delivered" | "member.role" | "support.granted" | "support.ended" | "support.viewed" | "approval.requested" | "approval.decided" | "staff.enquiry" | "staff.lead_assigned";
         };
         /** PreferencesIn */
         PreferencesIn: {

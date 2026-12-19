@@ -12,6 +12,8 @@ describe("notifications", () => {
     expect(href("request.status")).toBe(`/app/orgs/${ORG}/requests/${ID}`);
     expect(href("deliverable.delivered")).toBe(`/app/orgs/${ORG}/deliverables/${ID}`);
     expect(href("member.role")).toBe(`/app/orgs/${ORG}`);
+    for (const k of ["approval.requested", "approval.decided"] as const)
+      expect(href(k)).toBe(`/app/orgs/${ORG}/approvals/${ID}`);
     for (const k of ["support.granted", "support.ended", "support.viewed"] as const)
       expect(href(k)).toBe(`/app/orgs/${ORG}/support`);
     expect(href("staff.enquiry", null)).toBe("/app/platform/enquiries");

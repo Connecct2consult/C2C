@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import json
 import operator
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
@@ -27,6 +28,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.ai import actions
+from c2c_api.core import notify
 from c2c_api.db.models import ApprovalRequest, BusinessReport, Client, Deliverable, Project, ServiceRequest
 
 
@@ -258,15 +260,20 @@ async def _propose(ctx: ToolContext, raw: str) -> str:
     ).first()
     if existing is None:
         reason = str(data.get("reason", "")).strip()[:300]
-        ctx.session.add(
-            ApprovalRequest(
-                org_id=ctx.org_id, task_id=ctx.task_id, step_position=ctx.position, agent_key=ctx.agent_key,
-                requested_by=ctx.user_id, action_type=kind, level=2, status="pending", summary=summary,
-                payload={"record_id": str(record.id), "record_name": name, "from_status": record.status,
-                         "to_status": to_status, "reason": reason},
-            )
+        request = ApprovalRequest(
+            id=uuid.uuid4(), org_id=ctx.org_id, task_id=ctx.task_id, step_position=ctx.position,
+            agent_key=ctx.agent_key, requested_by=ctx.user_id, action_type=kind, level=2, status="pending",
+            summary=summary,
+            payload={"record_id": str(record.id), "record_name": name, "from_status": record.status,
+                     "to_status": to_status, "reason": reason},
         )  # fmt: skip
+        ctx.session.add(request)
         await ctx.session.flush()
+        # Everyone who may approve it hears about it (never the person who asked).
+        await notify.org(
+            ctx.session, ctx.org_id, "approval.requested", permission="approvals.decide",
+            entity_id=request.id, subject=summary[:200],
+        )  # fmt: skip
     return (
         f"Approval requested: {summary}. Nothing has changed yet: a person who may approve it will decide."
         " In your answer, say that this change is waiting for approval."

@@ -12,6 +12,8 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   "support.granted",
   "support.ended",
   "support.viewed",
+  "approval.requested",
+  "approval.decided",
   "staff.enquiry",
   "staff.lead_assigned",
 ];
@@ -38,6 +40,9 @@ export function notificationHref(n: Pick<AppNotification, "kind" | "org_id" | "e
     case "support.ended":
     case "support.viewed":
       return org ? `${org}/support` : "/app";
+    case "approval.requested":
+    case "approval.decided":
+      return org && n.entity_id ? `${org}/approvals/${n.entity_id}` : (org ?? "/app");
     case "staff.enquiry":
       return "/app/platform/enquiries";
     case "staff.lead_assigned":
