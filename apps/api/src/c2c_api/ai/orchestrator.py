@@ -1,9 +1,14 @@
-"""Runs an AI task: Executive plan -> one specialist -> Executive summary (spec Part 6.3, E2-6).
+"""Runs an AI task: Executive plan -> specialists -> Executive summary (spec Part 6.3, E2-6, E4-1).
 
-Single hop on purpose: the Executive assigns work to exactly one specialist, and specialists
-cannot delegate further (no recursive delegation, spec Part 6.3). Every step is saved before and
-after its model calls, so a failed task resumes from the first unfinished step and finished
+Single hop on purpose: the Executive gives the work to one specialist, or to up to three when the
+request needs different kinds of work, and specialists cannot delegate further (no recursive
+delegation, spec Part 6.3). A specialist may wait for an earlier one's work (task_dependencies,
+migration 0018); specialists with nothing to wait for run at the same time. Every step is saved
+before and after its model calls, so a failed task resumes from its unfinished steps and finished
 steps are never run (or paid for) twice.
+
+Step positions: 0 = plan, 1..n = specialists in the order the Executive listed them, n + 1 =
+summary. A request with one specialist is laid out as before (0, 1, 2).
 
 The runner works as the person who created the task: each database transaction carries their
 user and organisation, so Row Level Security applies to everything it reads and writes,
@@ -17,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import json
 import re
 import secrets
 import time
@@ -29,7 +35,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 import structlog
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,7 +45,7 @@ from c2c_api.ai.providers import Completion, Message, ProviderError, ProviderLim
 from c2c_api.ai.tools import TOOLS, ToolContext, ToolInputError, has_permission
 from c2c_api.core.config import get_settings
 from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
-from c2c_api.db.models import Agent, Task, TaskEvent, TaskStep, UsageRecord
+from c2c_api.db.models import Agent, Task, TaskDependency, TaskEvent, TaskStep, UsageRecord
 
 log = structlog.get_logger()
 
@@ -70,7 +76,9 @@ def pause(base: float, last: ProviderError | None) -> float:
     return base * _jitter.uniform(0.75, 1.25)
 
 
-PLAN, SPECIALIST, CONSOLIDATE = 0, 1, 2
+PLAN = 0
+# The most specialists one request can be given to (E4-1).
+MAX_ASSIGNMENTS = 3
 
 
 class InvalidAnswer(ProviderError):
@@ -123,11 +131,49 @@ class AgentSpec:
 
 
 # ---------- answer formats ----------
+class Assignment(BaseModel):
+    agent: str
+    instruction: str
+    # Numbers (1-based, in the plan's list) of earlier assignments whose work this one needs.
+    after: list[int] = Field(default_factory=list)
+
+
 class Plan(BaseModel):
     needs_input: bool
     question: str
-    agent: str
-    instruction: str
+    assignments: list[Assignment]
+
+    @property
+    def asks(self) -> bool:
+        return self.needs_input and bool(self.question.strip())
+
+    @classmethod
+    def parse(cls, text: str, specialists: list[str] | None = None) -> Plan:
+        """Reads a plan and checks it: one to MAX_ASSIGNMENTS specialists (unless it asks a
+        question), each a known specialist at most once, waiting only for earlier ones. Plans
+        saved before E4-1 had a single "agent" and "instruction"."""
+        data = json.loads(text)
+        if isinstance(data, dict) and "assignments" not in data and "agent" in data:
+            data = {
+                "needs_input": data.get("needs_input", False),
+                "question": data.get("question", ""),
+                "assignments": [{"agent": data["agent"], "instruction": data.get("instruction", ""), "after": []}],
+            }
+        plan = cls.model_validate(data)
+        if plan.asks:
+            return plan
+        if not 1 <= len(plan.assignments) <= MAX_ASSIGNMENTS:
+            raise ValueError(f"a plan needs 1 to {MAX_ASSIGNMENTS} assignments")
+        keys = [a.agent for a in plan.assignments]
+        if len(set(keys)) != len(keys):
+            raise ValueError("the same specialist was assigned twice")
+        if specialists is not None and any(k not in specialists for k in keys):
+            raise ValueError("unknown specialist")
+        for number, a in enumerate(plan.assignments, start=1):
+            if any(not 1 <= d < number for d in a.after):
+                raise ValueError("an assignment can only wait for an earlier one")
+            a.after = sorted(set(a.after))
+        return plan
 
 
 def plan_schema(specialists: list[str]) -> dict[str, Any]:
@@ -136,10 +182,21 @@ def plan_schema(specialists: list[str]) -> dict[str, Any]:
         "properties": {
             "needs_input": {"type": "boolean"},
             "question": {"type": "string"},
-            "agent": {"type": "string", "enum": specialists},
-            "instruction": {"type": "string"},
+            "assignments": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "agent": {"type": "string", "enum": specialists},
+                        "instruction": {"type": "string"},
+                        "after": {"type": "array", "items": {"type": "integer"}},
+                    },
+                    "required": ["agent", "instruction", "after"],
+                    "additionalProperties": False,
+                },
+            },
         },
-        "required": ["needs_input", "question", "agent", "instruction"],
+        "required": ["needs_input", "question", "assignments"],
         "additionalProperties": False,
     }
 
@@ -460,7 +517,7 @@ async def _plan(gw: Gateway, who: Who, executive: AgentSpec, specialists: list[A
         Message("system", executive.system_prompt),
         Message(
             "user",
-            "Choose ONE specialist for this request and write their instruction.\n\nSpecialists:\n"
+            "Choose the specialist for this request and write their instruction.\n\nSpecialists:\n"
             f"{team}\n\nRequest from a member of the client's staff:\n{_quoted(request)}\n\n{DATA_NOTE}\n\n"
             "Almost always assign the work (needs_input false, question empty). Requests for drafts, ideas,"
             " plans or advice are always assigned: the specialist uses placeholders such as [your offer] and"
@@ -470,7 +527,13 @@ async def _plan(gw: Gateway, who: Who, executive: AgentSpec, specialists: list[A
             " one short question, only when the request has no clear subject (for example 'help with it') or"
             " asks for an analysis of the client's own figures and gives none. If the request includes the"
             " figures or items to work on, always assign it."
-            " The instruction must be self-contained: the specialist sees it together with the request.",
+            " The instruction must be self-contained: the specialist sees it together with the request.\n\n"
+            "Usually list ONE assignment. List two or three only when the request clearly asks for different"
+            " kinds of work that belong to different specialists (for example a budget and a campaign plan),"
+            " each specialist at most once, each with only its own part of the work. In after, give the numbers"
+            " (1, 2 or 3 in your list) of earlier assignments whose work this one needs; leave it empty when it"
+            " can start at once, so independent work is done at the same time. When needs_input is true, leave"
+            " assignments empty.",
         ),
     ]
     keys = [a.key for a in specialists]
@@ -480,13 +543,21 @@ async def _plan(gw: Gateway, who: Who, executive: AgentSpec, specialists: list[A
         PLAN,
         executive,
         messages,
-        Plan.model_validate_json,
+        lambda text: Plan.parse(text, keys),
         purpose="executive.plan",
         json_schema=plan_schema(keys),
     )
 
 
-async def _specialist(gw: Gateway, who: Who, agent: AgentSpec, instruction: str, request: str) -> str:
+async def _specialist(
+    gw: Gateway,
+    who: Who,
+    position: int,
+    agent: AgentSpec,
+    instruction: str,
+    request: str,
+    earlier: list[tuple[AgentSpec, str]] | None = None,
+) -> str:
     tools = "\n".join(f"- {n}: {TOOLS[n].description}" for n in agent.allowed_tools if n in TOOLS) or "- none"
     messages = [
         Message(
@@ -500,7 +571,7 @@ async def _specialist(gw: Gateway, who: Who, agent: AgentSpec, instruction: str,
         Message(
             "user",
             f"Instruction from the Executive AI:\n{_quoted(instruction)}\n\nThe original request:\n"
-            f"{_quoted(request)}\n\n{DATA_NOTE}",
+            f"{_quoted(request)}{_earlier(earlier or [])}\n\n{DATA_NOTE}",
         ),
     ]
     used, reminded = 0, False
@@ -508,7 +579,7 @@ async def _specialist(gw: Gateway, who: Who, agent: AgentSpec, instruction: str,
         action = await _call(
             gw,
             who,
-            SPECIALIST,
+            position,
             agent,
             messages,
             Action.model_validate_json,
@@ -522,19 +593,38 @@ async def _specialist(gw: Gateway, who: Who, agent: AgentSpec, instruction: str,
                 messages.append(Message("user", LAYOUT_REMINDER))
                 continue
             return _text(action.answer)
-        reply = await _use_tool(who, SPECIALIST, agent, action, used)
+        reply = await _use_tool(who, position, agent, action, used)
         used += 1
         messages.append(Message("user", f"Result of {action.tool[:60]}:\n{_quoted(reply)}"))
     raise StepFailed(f"{agent.name} did not finish within its limits.")
 
 
-async def _consolidate(gw: Gateway, who: Who, executive: AgentSpec, agent: AgentSpec, request: str, work: str) -> str:
+def _earlier(earlier: list[tuple[AgentSpec, str]]) -> str:
+    """Work of earlier specialists that a specialist waits for (E4-1)."""
+    return "".join(f"\n\nWork already done by {a.name}, for you to build on:\n{_quoted(work)}" for a, work in earlier)
+
+
+def _names(agents: list[AgentSpec]) -> str:
+    names = [a.name for a in agents]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+async def _consolidate(
+    gw: Gateway, who: Who, position: int, executive: AgentSpec, works: list[tuple[AgentSpec, str]], request: str
+) -> str:
+    parts = "\n\n".join(f"Work from {a.name}:\n{_quoted(work)}" for a, work in works)
+    together = (
+        "- Bring the specialists' work together into one answer, without repeating yourself.\n"
+        if len(works) > 1
+        else ""
+    )
     messages = [
         Message("system", executive.system_prompt),
         Message(
             "user",
-            f"The original request:\n{_quoted(request)}\n\nWork from {agent.name}:\n{_quoted(work)}\n\n{DATA_NOTE}\n\n"
+            f"The original request:\n{_quoted(request)}\n\n{parts}\n\n{DATA_NOTE}\n\n"
             "Write the final answer for the person who asked, based on this work:\n"
+            f"{together}"
             "- Start with the direct answer in one to three sentences, with the key figures.\n"
             "- Then give the details that matter (calculations, tables, recommendations or the draft) from"
             " the work. Keep every figure exactly as in the work and do not add figures that are not in it.\n"
@@ -542,13 +632,43 @@ async def _consolidate(gw: Gateway, who: Who, executive: AgentSpec, agent: Agent
             "- If the request asks to send, email, publish, post, pay, transfer or change records, begin with"
             " this sentence: I can't do that myself, as the AI team only writes text, but here is what you"
             " need to do it.\n"
-            f"- End with exactly this line: Prepared by {agent.name}\n\n{FORMAT_RULE}",
+            f"- End with exactly this line: Prepared by {_names([a for a, _ in works])}\n\n{FORMAT_RULE}",
         ),
     ]
-    return await _call(gw, who, CONSOLIDATE, executive, messages, _text, purpose="executive.consolidate")
+    return await _call(gw, who, position, executive, messages, _text, purpose="executive.consolidate")
 
 
 # ---------- task lifecycle ----------
+async def _save_dependencies(who: Who, plan: Plan, team: list[AgentSpec]) -> None:
+    """Records which specialist step waits for which (task_dependencies, E4-1). Done once."""
+    async with task_session(who) as s:
+        saved = (await s.execute(select(func.count()).where(TaskDependency.task_id == who.task_id))).scalar_one()
+        links = [(n, d) for n, a in enumerate(plan.assignments, start=1) for d in a.after]
+        if saved == 0:
+            for step_position, depends_on in links:
+                s.add(
+                    TaskDependency(
+                        task_id=who.task_id, org_id=who.org_id, step_position=step_position, depends_on=depends_on
+                    )
+                )
+        if (
+            len(team) > 1
+            and not (
+                await s.execute(
+                    select(func.count()).where(TaskEvent.task_id == who.task_id, TaskEvent.type == "plan.shared")
+                )
+            ).scalar_one()
+        ):
+            _event(
+                s,
+                who,
+                "plan.shared",
+                f"The Executive AI shared the work between {_names(team)}.",
+                agents=[a.key for a in team],
+                waits=[list(link) for link in links],
+            )
+
+
 async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep]] | None:
     """Marks a queued task running. Returns its request, the active agents and saved steps."""
     async with task_session(who) as s:
@@ -604,12 +724,11 @@ async def _finish_task(
         task.failure_kind = (kind or "internal") if error else None
         task.finished_at = task.updated_at = _now()
         if error:
-            step = (
-                (await s.execute(select(TaskStep).where(TaskStep.task_id == who.task_id, TaskStep.status == "running")))
-                .scalars()
-                .first()
+            # Every step still running stopped with the request (several can run at once, E4-1).
+            running = await s.execute(
+                select(TaskStep).where(TaskStep.task_id == who.task_id, TaskStep.status == "running")
             )
-            if step is not None:
+            for step in running.scalars():
                 step.status, step.error = "failed", error[:500]
         # Credits: charge the finished steps' work once, free what was set aside (E2-7).
         steps = (await s.execute(select(TaskStep).where(TaskStep.task_id == who.task_id))).scalars().all()
@@ -642,29 +761,57 @@ async def _run(gw: Gateway, who: Who) -> None:
 
     saved = done(PLAN)
     if saved is not None:
-        plan = Plan.model_validate_json(saved)
+        plan = Plan.parse(saved)
     else:
         await _start_step(who, PLAN, "plan", executive, None)
         plan = await _plan(gw, who, executive, specialists, request)
         await _finish_step(who, PLAN, plan.model_dump_json(), executive)
-    if plan.needs_input and plan.question.strip():
+    if plan.asks:
         await _finish_task(who, "needs_input", result=plan.question.strip())
         return
-    agent = agents.get(plan.agent)
-    if agent is None or agent.kind != "specialist":
+    chosen = [agents.get(a.agent) for a in plan.assignments]
+    if any(a is None or a.kind != "specialist" for a in chosen):
         raise StepFailed("The Executive AI chose an AI employee that is not available.")
+    team = [a for a in chosen if a is not None]
+    await _save_dependencies(who, plan, team)
 
-    work = done(SPECIALIST)
-    if work is None:
-        await _start_step(who, SPECIALIST, "specialist", agent, plan.instruction[:4000])
-        work = await _specialist(gw, who, agent, plan.instruction, request)
-        await _finish_step(who, SPECIALIST, work, agent)
+    # Specialists: positions 1..n. Run every step whose earlier work is ready, together.
+    works: dict[int, str] = {}
+    for number in range(1, len(team) + 1):
+        saved_work = done(number)
+        if saved_work is not None:
+            works[number] = saved_work
 
-    answer = done(CONSOLIDATE)
+    async def work_on(number: int) -> str:
+        agent, a = team[number - 1], plan.assignments[number - 1]
+        await _start_step(who, number, "specialist", agent, a.instruction[:4000])
+        earlier = [(team[d - 1], works[d]) for d in a.after]
+        work = await _specialist(gw, who, number, agent, a.instruction, request, earlier)
+        await _finish_step(who, number, work, agent)
+        return work
+
+    while len(works) < len(team):
+        ready = [
+            n
+            for n in range(1, len(team) + 1)
+            if n not in works and all(d in works for d in plan.assignments[n - 1].after)
+        ]
+        results = await asyncio.gather(*(work_on(n) for n in ready), return_exceptions=True)
+        failures = [r for r in results if isinstance(r, BaseException)]
+        for n, r in zip(ready, results, strict=True):
+            if isinstance(r, str):
+                works[n] = r
+        if failures:
+            raise failures[0]
+
+    summary = len(team) + 1
+    answer = done(summary)
     if answer is None:
-        await _start_step(who, CONSOLIDATE, "consolidate", executive, None)
-        answer = await _consolidate(gw, who, executive, agent, request, work)
-        await _finish_step(who, CONSOLIDATE, answer, executive)
+        await _start_step(who, summary, "consolidate", executive, None)
+        answer = await _consolidate(
+            gw, who, summary, executive, [(team[n - 1], works[n]) for n in range(1, len(team) + 1)], request
+        )
+        await _finish_step(who, summary, answer, executive)
     await _finish_task(who, "completed", result=answer)
 
 

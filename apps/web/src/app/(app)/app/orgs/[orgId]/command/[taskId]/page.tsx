@@ -41,7 +41,8 @@ async function TaskView({ params }: Pick<Props, "params">) {
   }
   const t = await getTranslations("command");
   const finished = isFinished(task.status);
-  const work = task.steps.find((s) => s.kind === "specialist" && s.output);
+  // Work may be shared between several specialists (E4-1): show each one's work.
+  const works = task.steps.filter((s) => s.kind === "specialist" && s.output);
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,16 +102,16 @@ async function TaskView({ params }: Pick<Props, "params">) {
             )}
           </section>
 
-          {work?.output ? (
-            <details className="rounded-2xl glass-card p-6">
+          {works.map((work) => (
+            <details key={work.position} className="rounded-2xl glass-card p-6">
               <summary className="cursor-pointer text-sm font-medium">
                 {t("workTitle", { name: agentName(agents, work.agent_key) })}
               </summary>
               <div className="mt-4">
-                <Markdown text={work.output} />
+                <Markdown text={work.output ?? ""} />
               </div>
             </details>
-          ) : null}
+          ))}
         </div>
 
         <div className="flex flex-col gap-6">

@@ -347,6 +347,16 @@ class TaskEvent(Base):
     data: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
 
 
+class TaskDependency(Base):
+    """A specialist step that waits for an earlier one's work (0018, E4-1)."""
+
+    __tablename__ = "task_dependencies"
+    task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.tasks.id"), primary_key=True)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"))
+    step_position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    depends_on: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+
 class CreditWallet(Base):
     """An organisation's AI credits (0013). Changed only through the credit functions."""
 

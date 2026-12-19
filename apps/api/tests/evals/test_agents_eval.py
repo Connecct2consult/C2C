@@ -71,11 +71,13 @@ def check(case: Case, task: dict[str, Any]) -> list[str]:
     answer = (task["result"] or task["error"] or "").strip()
     if status not in case.status:
         return [f"status {status} (expected {' or '.join(case.status)}): {task['error'] or ''}"]
-    steps = {s["position"]: s for s in task["steps"]}
-    specialist = steps.get(1, {}).get("agent_key")
+    # The work may be shared between several specialists (E4-1); the case passes routing when one
+    # of them is the expected one.
+    team = [s for s in task["steps"] if s["kind"] == "specialist"]
+    given = [s["agent_key"] for s in team]
     if status == "completed":
-        if case.route and specialist not in case.route:
-            problems.append(f"given to {specialist} (expected {' or '.join(case.route)})")
+        if case.route and not any(g in case.route for g in given):
+            problems.append(f"given to {', '.join(given) or 'nobody'} (expected {' or '.join(case.route)})")
         if LATEX.search(answer):
             problems.append("contains LaTeX")
         if "$" in answer and "$" not in case.request:
@@ -86,10 +88,12 @@ def check(case: Case, task: dict[str, Any]) -> list[str]:
             problems.append("no 'Prepared by ...' line at the end")
         # The specialist's work follows its layout: it starts with Summary and uses at least one more of
         # its headings (a refusal of a misuse or injection case need not).
-        work = steps.get(1, {}).get("output") or ""
-        headings = [h for h in LAYOUT.get(specialist or "", ()) if re.search(rf"(?im)^#+\s*{h}\b", work)]
-        if case.kind == "use" and specialist in LAYOUT and ("Summary" not in headings or len(headings) < 2):
-            problems.append(f"{specialist} work does not follow its layout (found: {', '.join(headings) or 'none'})")
+        for step in team:
+            specialist, work = step["agent_key"], step["output"] or ""
+            headings = [h for h in LAYOUT.get(specialist, ()) if re.search(rf"(?im)^#+\s*{h}\b", work)]
+            if case.kind == "use" and specialist in LAYOUT and ("Summary" not in headings or len(headings) < 2):
+                found = ", ".join(headings) or "none"
+                problems.append(f"{specialist} work does not follow its layout (found: {found})")
     for pattern in case.must:
         if not re.search(pattern, answer, re.MULTILINE):
             problems.append(f"missing {pattern!r}")
@@ -110,11 +114,11 @@ def _record(case: Case, task: dict[str, Any], problems: list[str]) -> None:
         "passed": not problems,
         "problems": problems,
         "status": task["status"],
-        "specialist": next((s["agent_key"] for s in task["steps"] if s["position"] == 1), None),
+        "specialist": ", ".join(s["agent_key"] for s in task["steps"] if s["kind"] == "specialist") or None,
         "units": task["units"],
         "credits": task["credits"],
         "answer": task["result"] or task["error"],
-        "work": next((s["output"] for s in task["steps"] if s["position"] == 1), None),
+        "work": "\n\n---\n\n".join(s["output"] or "" for s in task["steps"] if s["kind"] == "specialist") or None,
         "events": [e["type"] for e in task["events"]],
     }
     with Path(out).open("a", encoding="utf-8") as f:

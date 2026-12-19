@@ -89,14 +89,16 @@ class LLMProvider(Protocol):
 
 def placeholder(schema: dict[str, Any]) -> Any:
     """The simplest answer that fits a JSON schema: first enum value, the simulated label for text,
-    false, 0, empty list. Lets the whole flow run without a key while staying clearly labelled."""
+    false, 0, one item for a list of objects (such as the plan's one assignment), otherwise an empty
+    list. Lets the whole flow run without a key while staying clearly labelled."""
     if "enum" in schema:
         return schema["enum"][0]
     kind = schema.get("type")
     if kind == "object":
         return {k: placeholder(v) for k, v in schema.get("properties", {}).items()}
     if kind == "array":
-        return []
+        items = schema.get("items", {})
+        return [placeholder(items)] if items.get("type") == "object" else []
     if kind == "boolean":
         return False
     if kind in ("integer", "number"):
