@@ -86,7 +86,7 @@
 | E4-5 | Context/memory policy (`agent_memories`, task context assembly) | P1 | — | Pending |
 | E4-6 | Usage metering per call: model, tokens, latency, cost → `usage_records` | P0 | — | Done 2026-12-19: migration 0015 `usage_records`, one append-only row per AI call (also failed calls and rejected answers): AI employee, purpose, provider, model, outcome, tokens, units, credit value, time taken; no prompt or answer text. `GET /v1/orgs/{org}/usage` (billing.read): totals, per day, per employee, per model, latest 50 calls. Staff client list shows each company's AI calls and units for 30 days. Records start with 0015 (older calls only as step totals). Customer screen for it comes with E8-5 |
 | E4-7 | Structured output validation against agent output schemas | P0 | — | Partly done 2026-12-19: Executive plan and specialist steps are JSON-schema checked (E2-6); a specialist's finished work without its Summary layout is sent back once |
-| E4-8 | Execution log viewer data API | P1 | — | Pending |
+| E4-8 | Execution log viewer data API | P1 | — | Done 2026-12-19 (data API): `GET /v1/platform/ai/runs` (filters: days, status, failure kind, company) and `GET /v1/platform/ai/runs/{id}` (steps, timeline, every AI call) for staff with `platform.audit.read` and two-factor sign-in, audited; database functions in migration 0017. No client text (request, answers, work, instructions, timeline wording, made-up tool names). The staff screen for it comes with the admin portal pages |
 
 ## E5 — AI employees (M5, Phase 5)
 

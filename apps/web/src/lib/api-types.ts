@@ -794,6 +794,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/ai/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Runs
+         * @description AI requests across organisations, newest first, for finding and fixing problems. Run
+         *     details only: client text is never included.
+         */
+        get: operations["ai_runs_v1_platform_ai_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/ai/runs/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Run
+         * @description One AI request: its steps, timeline and every AI call, without client text.
+         */
+        get: operations["ai_run_v1_platform_ai_runs__task_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/audit": {
         parameters: {
             query?: never;
@@ -1100,6 +1141,180 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AIRun
+         * @description One AI request, without any client text (no request, title, answer or work).
+         */
+        AIRun: {
+            /** Attempts */
+            attempts: number;
+            /** Calls */
+            calls: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credits */
+            credits: number;
+            /** Error */
+            error: string | null;
+            /** Failed Calls */
+            failed_calls: number;
+            /** Failure Kind */
+            failure_kind: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Org Id */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Stalled */
+            stalled: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Steps */
+            steps: number;
+            /** Task Id */
+            task_id: string;
+            /** Units */
+            units: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AIRunCall */
+        AIRunCall: {
+            /** Agent Key */
+            agent_key: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Error Kind */
+            error_kind: string | null;
+            /** Id */
+            id: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Model */
+            model: string;
+            /** Outcome */
+            outcome: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Purpose */
+            purpose: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Units */
+            units: number;
+        };
+        /** AIRunDetail */
+        AIRunDetail: {
+            /** Ai Calls */
+            ai_calls: components["schemas"]["AIRunCall"][];
+            /** Attempts */
+            attempts: number;
+            /** Calls */
+            calls: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credits */
+            credits: number;
+            /** Error */
+            error: string | null;
+            /** Events */
+            events: components["schemas"]["AIRunEvent"][];
+            /** Failed Calls */
+            failed_calls: number;
+            /** Failure Kind */
+            failure_kind: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Org Id */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Stalled */
+            stalled: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Step List */
+            step_list: components["schemas"]["AIRunStep"][];
+            /** Steps */
+            steps: number;
+            /** Task Id */
+            task_id: string;
+            /** Units */
+            units: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AIRunEvent */
+        AIRunEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Id */
+            id: number;
+            /** Limit */
+            limit: string | null;
+            /** Tool */
+            tool: string | null;
+            /** Type */
+            type: string;
+        };
+        /** AIRunStep */
+        AIRunStep: {
+            /** Agent Key */
+            agent_key: string;
+            /** Attempts */
+            attempts: number;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Kind */
+            kind: string;
+            /** Model */
+            model: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Position */
+            position: number;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Tool Calls */
+            tool_calls: number;
+            /** Units */
+            units: number;
+        };
         /** ActivityIn */
         ActivityIn: {
             /** Happened At */
@@ -4863,6 +5078,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_runs_v1_platform_ai_runs_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                status?: ("queued" | "running" | "needs_input" | "completed" | "failed") | null;
+                failure_kind?: ("provider" | "allowance" | "limit" | "credit_cap" | "setup" | "step" | "interrupted" | "internal") | null;
+                org_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIRun"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_run_v1_platform_ai_runs__task_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIRunDetail"];
                 };
             };
             /** @description Validation Error */

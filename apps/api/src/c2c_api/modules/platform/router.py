@@ -4,13 +4,15 @@ metadata only, via the c2c.platform_org_directory() function, and every access i
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from c2c_api.ai import orchestrator
+from c2c_api.ai.tools import TOOLS
 from c2c_api.core import audit
 from c2c_api.core.deps import Actor, get_actor, require_mfa
 from c2c_api.core.errors import AppError, Forbidden, NotFound
@@ -231,3 +233,156 @@ async def founder_overview(actor: Actor = Depends(get_actor)) -> FounderOverview
     await audit.record(actor, "platform.overview.viewed", metadata={k: v for k, v in can.items()})
     await actor.session.commit()
     return FounderOverview(generated_at=now, customers=customers, enquiries=enquiries, sales=sales)
+
+
+# ---------- AI execution log (E4-8) ----------
+AIRunStatus = Literal["queued", "running", "needs_input", "completed", "failed"]
+AIFailureKind = Literal["provider", "allowance", "limit", "credit_cap", "setup", "step", "interrupted", "internal"]
+
+
+class AIRun(BaseModel):
+    """One AI request, without any client text (no request, title, answer or work)."""
+
+    task_id: str
+    org_id: str
+    org_name: str
+    status: str
+    # A running request without progress for longer than STALE_AFTER: its run was interrupted.
+    stalled: bool
+    failure_kind: str | None
+    error: str | None  # the system's own message, never client text
+    attempts: int
+    simulated: bool
+    steps: int
+    calls: int
+    failed_calls: int
+    units: float
+    credits: float
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    updated_at: datetime
+
+
+class AIRunStep(BaseModel):
+    position: int
+    kind: str
+    agent_key: str
+    status: str
+    model: str | None
+    input_tokens: int
+    output_tokens: int
+    units: float
+    tool_calls: int
+    attempts: int
+    error: str | None
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class AIRunEvent(BaseModel):
+    id: int
+    type: str
+    tool: str | None  # only names of real tools; anything else the AI asked for shows as "other"
+    limit: str | None
+    at: datetime
+
+
+class AIRunCall(BaseModel):
+    id: int
+    agent_key: str
+    purpose: str
+    model: str
+    outcome: str
+    error_kind: str | None
+    input_tokens: int
+    output_tokens: int
+    units: float
+    latency_ms: int
+    simulated: bool
+    at: datetime
+
+
+class AIRunDetail(AIRun):
+    step_list: list[AIRunStep]
+    events: list[AIRunEvent]
+    ai_calls: list[AIRunCall]
+
+
+def _run(r: Any) -> AIRun:
+    stalled = r["status"] == "running" and datetime.now(UTC) - r["updated_at"] > orchestrator.STALE_AFTER
+    return AIRun(
+        **{
+            **r,
+            "task_id": str(r["task_id"]),
+            "org_id": str(r["org_id"]),
+            "units": float(r["units"]),
+            "credits": float(r["credits"]),
+        },
+        stalled=stalled,
+    )
+
+
+async def _log_query(actor: Actor, sql: str, params: dict[str, Any]) -> list[Any]:
+    try:
+        return list((await actor.session.execute(text(sql), params)).mappings().all())
+    except DBAPIError as exc:
+        if "platform_permission_denied" in str(exc.orig):
+            raise Forbidden("Missing permission: platform.audit.read") from exc
+        raise
+
+
+@router.get("/ai/runs", response_model=list[AIRun])
+async def ai_runs(
+    actor: Actor = Depends(get_actor),
+    days: int = Query(7, ge=1, le=366),
+    status: AIRunStatus | None = None,
+    failure_kind: AIFailureKind | None = None,
+    org_id: uuid.UUID | None = None,
+    limit: int = Query(100, ge=1, le=500),
+) -> list[AIRun]:
+    """AI requests across organisations, newest first, for finding and fixing problems. Run
+    details only: client text is never included."""
+    require_mfa(actor)
+    rows = await _log_query(
+        actor,
+        "SELECT * FROM c2c.platform_ai_runs(:days, :status, :kind, :org, NULL, :limit)",
+        {"days": days, "status": status, "kind": failure_kind, "org": org_id, "limit": limit},
+    )
+    await audit.record(
+        actor,
+        "platform.ai_runs.listed",
+        metadata={"count": len(rows), "days": days, "status": status, "failure_kind": failure_kind},
+    )
+    await actor.session.commit()
+    return [_run(r) for r in rows]
+
+
+@router.get("/ai/runs/{task_id}", response_model=AIRunDetail)
+async def ai_run(task_id: uuid.UUID, actor: Actor = Depends(get_actor)) -> AIRunDetail:
+    """One AI request: its steps, timeline and every AI call, without client text."""
+    require_mfa(actor)
+    found = await _log_query(actor, "SELECT * FROM c2c.platform_ai_runs(1, NULL, NULL, NULL, :t, 1)", {"t": task_id})
+    if not found:
+        raise NotFound("AI request not found")
+    params = {"t": task_id}
+    steps = await _log_query(actor, "SELECT * FROM c2c.platform_ai_run_steps(:t)", params)
+    events = await _log_query(actor, "SELECT * FROM c2c.platform_ai_run_events(:t)", params)
+    calls = await _log_query(actor, "SELECT * FROM c2c.platform_ai_run_calls(:t)", params)
+    await audit.record(actor, "platform.ai_run.viewed", target_type="task", target_id=task_id)
+    await actor.session.commit()
+    return AIRunDetail(
+        **_run(found[0]).model_dump(),
+        step_list=[AIRunStep(**{**s, "position": s["task_position"], "units": float(s["units"])}) for s in steps],
+        events=[
+            AIRunEvent(
+                id=e["id"],
+                type=e["type"],
+                tool=(e["tool"] if e["tool"] in TOOLS else "other") if e["tool"] else None,
+                limit=e["limit_kind"],
+                at=e["at"],
+            )
+            for e in events
+        ],
+        ai_calls=[AIRunCall(**{**c, "units": float(c["units"]), "at": c["created_at"]}) for c in calls],
+    )
