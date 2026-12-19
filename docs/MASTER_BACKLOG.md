@@ -80,7 +80,7 @@
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
 | E4-1 | Plan DAG: `task_dependencies`, parallel ready-step execution | P0 | — | Pending |
-| E4-2 | Limits: depth = 1, max steps, max tool calls, timeouts, credit cap per task | P0 | — | Pending |
+| E4-2 | Limits: depth = 1, max steps, max tool calls, timeouts, credit cap per task | P0 | — | Done 2026-12-19: one hop and 3 steps by design; tool limit per AI employee; 60 s per AI call; per request 5 minutes, 20 AI calls and 10 credits (settings `AI_TASK_MAX_*`), checked before every AI call; a stop is saved as a `task.limit` event |
 | E4-3 | Retry with backoff; resume from last good step; failure states | P0 | — | Pending |
 | E4-4 | Prompt version management (`agent_versions`), admin activation | P0 | — | Pending |
 | E4-5 | Context/memory policy (`agent_memories`, task context assembly) | P1 | — | Pending |

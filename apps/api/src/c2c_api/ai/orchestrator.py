@@ -18,9 +18,11 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import re
+import time
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
@@ -34,6 +36,7 @@ from c2c_api.ai import credits
 from c2c_api.ai.gateway import AIDailyLimitReached, Gateway, Tier, get_gateway
 from c2c_api.ai.providers import Completion, Message, ProviderError
 from c2c_api.ai.tools import TOOLS, ToolContext, ToolInputError, has_permission
+from c2c_api.core.config import get_settings
 from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
 from c2c_api.db.models import Agent, Task, TaskEvent, TaskStep, UsageRecord
 
@@ -55,6 +58,21 @@ class InvalidAnswer(ProviderError):
 
 class StepFailed(Exception):
     """A step could not be completed; the message is shown to the user."""
+
+
+class LimitReached(StepFailed):
+    """The request reached one of its limits (E4-2); the message is shown to the user."""
+
+
+@dataclass(slots=True)
+class Budget:
+    """What one run of a request has used so far, for its limits (E4-2)."""
+
+    started: float
+    calls: int = 0
+
+
+_budget: ContextVar[Budget | None] = ContextVar("c2c_task_budget", default=None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,6 +273,53 @@ async def _record_call(
         task.updated_at = _now()
 
 
+# ---------- limits (E4-2) ----------
+async def _check_limits(who: Who) -> None:
+    """Stops the request before a model call that would go past one of its limits: time and model
+    calls for this run, and credits for the whole request (what it would be charged so far)."""
+    settings = get_settings()
+    budget = _budget.get()
+    reason: tuple[str, str] | None = None
+    if budget is not None:
+        if time.monotonic() - budget.started >= settings.ai_task_max_seconds:
+            minutes = max(round(settings.ai_task_max_seconds / 60), 1)
+            span = f"{minutes} minute" if minutes == 1 else f"{minutes} minutes"
+            reason = (
+                "time",
+                f"This request took longer than the AI team may spend on one request ({span})."
+                " Try a shorter or simpler request.",
+            )
+        elif budget.calls >= settings.ai_task_max_model_calls:
+            reason = (
+                "model_calls",
+                "This request needed more steps than the AI team may take for one request."
+                " Try splitting it into smaller requests.",
+            )
+    async with task_session(who) as s:
+        if reason is None:
+            units, tools = (
+                await s.execute(
+                    select(
+                        func.coalesce(func.sum(TaskStep.units), 0), func.coalesce(func.sum(TaskStep.tool_calls), 0)
+                    ).where(TaskStep.task_id == who.task_id)
+                )
+            ).one()
+            cap = Decimal(str(settings.ai_task_max_credits))
+            if credits.price(Decimal(units), int(tools), credits.Rates.current()) >= cap:
+                reason = (
+                    "credits",
+                    f"This request reached its limit of {cap.normalize():f} AI credits."
+                    " Try splitting it into smaller requests.",
+                )
+        if reason is not None:
+            _event(
+                s, who, "task.limit", f"The request reached its {reason[0].replace('_', ' ')} limit.", limit=reason[0]
+            )
+    if reason is not None:
+        log.info("ai.task_limit", task_id=str(who.task_id), limit=reason[0])
+        raise LimitReached(reason[1])
+
+
 # ---------- model calls ----------
 async def _call[T](
     gw: Gateway,
@@ -272,6 +337,10 @@ async def _call[T](
     for delay in [0.0, *RETRY_DELAYS]:
         if delay:
             await asyncio.sleep(delay)
+        await _check_limits(who)
+        budget = _budget.get()
+        if budget is not None:
+            budget.calls += 1
         try:
             result = await gw.complete(
                 messages,
@@ -574,6 +643,7 @@ async def run_task(
 ) -> None:
     """Runs a queued task to the end. Never raises: every failure is saved on the task."""
     who = Who(task_id=task_id, org_id=org_id, user_id=user_id)
+    _budget.set(Budget(started=time.monotonic()))
     try:
         await _run(gateway or get_gateway(), who)
     except AIDailyLimitReached:

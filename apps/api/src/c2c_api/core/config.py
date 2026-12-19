@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     ai_credits_per_tool_call: float = 0.1
     ai_task_reserve_credits: float = 3
     ai_task_min_credits: float = 0.5
+    # Limits per request (backlog E4-2), checked before every model call. Together with the
+    # single hop (Executive -> one specialist, no further delegation), each AI employee's own tool
+    # limit and ai_timeout_seconds per call, they bound what one request can take.
+    ai_task_max_seconds: float = 300
+    ai_task_max_model_calls: int = 20
+    ai_task_max_credits: float = 10
 
     @property
     def supabase_issuer(self) -> str:
