@@ -300,6 +300,8 @@ class Task(Base):
     result: Mapped[str | None] = mapped_column(Text)
     error: Mapped[str | None] = mapped_column(Text)
     failure_kind: Mapped[str | None] = mapped_column(Text)  # migration 0016 (E4-3)
+    # The earlier request this one follows up on (migration 0024, E6-2); set only when created.
+    follows_task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("c2c.tasks.id"))
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     units: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=Decimal(0))

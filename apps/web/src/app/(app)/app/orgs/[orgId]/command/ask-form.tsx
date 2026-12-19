@@ -4,12 +4,14 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
 import { REQUEST_MAX, REQUEST_MIN } from "@/lib/tasks";
-import { createTask } from "./actions";
+import { createTask, followUpTask } from "./actions";
 
-/** Where a person writes what they need. The text is kept if sending fails. */
-export function AskForm({ orgId, initial = "" }: { orgId: string; initial?: string }) {
+/** Where a person writes what they need. The text is kept if sending fails. With `follows`, it
+ *  asks a follow-up on that finished request (same conversation). */
+export function AskForm({ orgId, initial = "", follows }: { orgId: string; initial?: string; follows?: string }) {
   const t = useTranslations("command");
-  const { state, formAction, onSubmit, values, version } = useDraftAction(createTask.bind(null, orgId), {
+  const action = follows ? followUpTask.bind(null, orgId, follows) : createTask.bind(null, orgId);
+  const { state, formAction, onSubmit, values, version } = useDraftAction(action, {
     request: initial,
   });
   const id = `f${useId()}-request`;
@@ -19,19 +21,19 @@ export function AskForm({ orgId, initial = "" }: { orgId: string; initial?: stri
   return (
     <form key={version} action={formAction} onSubmit={onSubmit} className="flex flex-col gap-3">
       <label htmlFor={id} className="text-sm font-medium">
-        {t("askLabel")}
+        {follows ? t("followUpLabel") : t("askLabel")}
       </label>
       <textarea
         id={id}
         name="request"
-        rows={5}
+        rows={follows ? 3 : 5}
         autoFocus={Boolean(initial)}
         required
         minLength={REQUEST_MIN}
         maxLength={REQUEST_MAX}
         defaultValue={values.request ?? ""}
         onChange={(e) => setLength(e.target.value.length)}
-        placeholder={t("askPlaceholder")}
+        placeholder={follows ? t("followUpPlaceholder") : t("askPlaceholder")}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-hint${error ? ` ${id}-err` : ""}`}
         className="rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy"

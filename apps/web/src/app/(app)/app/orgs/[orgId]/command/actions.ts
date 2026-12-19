@@ -32,6 +32,33 @@ export async function createTask(orgId: string, _prev: FormState, formData: Form
   redirect(`/app/orgs/${orgId}/command/${task.id}`);
 }
 
+/** Asks a follow-up on a finished request: a new request in the same conversation. The AI team
+ *  is given the earlier questions and answers; the API checks the earlier request is yours. */
+export async function followUpTask(
+  orgId: string,
+  taskId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!isUuid(orgId) || !isUuid(taskId)) return { error: (await getTranslations("common"))("invalidRequest") };
+  const t = await getTranslations("command");
+  const request = String(formData.get("request") ?? "").trim();
+  const problem = requestProblem(request);
+  if (problem) return { fieldErrors: { request: t(`errors.${problem}`) } };
+
+  let task: Task;
+  try {
+    task = await api<Task>(`/v1/orgs/${orgId}/tasks`, {
+      method: "POST",
+      body: JSON.stringify({ request, follows_task_id: taskId }),
+    });
+  } catch (e) {
+    return { error: await apiMessage(e) };
+  }
+  revalidatePath(`/app/orgs/${orgId}/command`);
+  redirect(`/app/orgs/${orgId}/command/${task.id}`);
+}
+
 /** Answers the AI team's question on a task that needs input: starts a new task that carries the
  *  first request, the question and the answer (the API has no way to continue a task), then opens it. */
 export async function answerTask(orgId: string, taskId: string, _prev: FormState, formData: FormData): Promise<FormState> {

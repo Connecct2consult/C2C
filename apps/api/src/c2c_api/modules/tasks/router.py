@@ -44,6 +44,8 @@ STREAM_MAX_SECONDS = 300.0
 class TaskIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request: Annotated[str, Field(min_length=5, max_length=4000)]
+    # A follow-up: the earlier, finished request of yours it continues (E6-2).
+    follows_task_id: uuid.UUID | None = None
 
     @field_validator("request", mode="before")
     @classmethod
@@ -58,6 +60,7 @@ class TaskSummaryOut(BaseModel):
     simulated: bool
     created_at: datetime
     finished_at: datetime | None
+    follows_task_id: uuid.UUID | None = None
 
 
 class StepOut(BaseModel):
@@ -99,6 +102,9 @@ class TaskOut(TaskSummaryOut):
     started_at: datetime | None
     steps: list[StepOut]
     events: list[EventOut]
+    # The conversation: earlier requests it follows (oldest first) and the follow-ups made on it.
+    earlier: list[TaskSummaryOut] = []
+    follow_ups: list[TaskSummaryOut] = []
 
 
 class AgentOut(BaseModel):
@@ -121,7 +127,25 @@ def _summary(t: Task) -> TaskSummaryOut:
         simulated=t.simulated,
         created_at=t.created_at,
         finished_at=t.finished_at,
+        follows_task_id=t.follows_task_id,
     )
+
+
+async def _thread(ctx: OrgContext, t: Task) -> tuple[list[TaskSummaryOut], list[TaskSummaryOut]]:
+    """The earlier requests this one follows (oldest first, at most CONVERSATION_TURNS) and its
+    own follow-ups. Row-level security keeps both to this person's requests."""
+    earlier: list[TaskSummaryOut] = []
+    parent_id = t.follows_task_id
+    while parent_id and len(earlier) < orchestrator.CONVERSATION_TURNS:
+        parent = (await ctx.session.execute(select(Task).where(Task.id == parent_id))).scalar_one_or_none()
+        if parent is None:
+            break
+        earlier.insert(0, _summary(parent))
+        parent_id = parent.follows_task_id
+    rows = await ctx.session.execute(
+        select(Task).where(Task.follows_task_id == t.id).order_by(Task.created_at).limit(LIST_LIMIT)
+    )
+    return earlier, [_summary(r) for r in rows.scalars()]
 
 
 async def _get(ctx: OrgContext, task_id: uuid.UUID) -> Task:
@@ -142,8 +166,11 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
             select(TaskEvent).where(TaskEvent.task_id == t.id).order_by(TaskEvent.id.desc()).limit(EVENT_LIMIT)
         )
     ).scalars()
+    earlier, follow_ups = await _thread(ctx, t)
     return TaskOut(
         **_summary(t).model_dump(),
+        earlier=earlier,
+        follow_ups=follow_ups,
         request=t.request,
         result=t.result,
         error=t.error,
@@ -190,6 +217,10 @@ async def list_agents(ctx: OrgContext = READ) -> list[AgentOut]:
 @router.post("/tasks", response_model=TaskOut, status_code=status.HTTP_202_ACCEPTED)
 async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
     await ratelimit.check(ratelimit.AI_TASK_CREATE, str(ctx.actor.user.id))
+    if body.follows_task_id is not None:
+        earlier = await _get(ctx, body.follows_task_id)  # only your own requests are visible (RLS)
+        if earlier.status != "completed":
+            raise Conflict("Only a finished request can be followed up. Wait for its answer first.")
     task = Task(
         id=uuid.uuid4(),
         org_id=ctx.org_id,
@@ -197,6 +228,7 @@ async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
         title=_title(body.request),
         request=body.request,
         status="queued",
+        follows_task_id=body.follows_task_id,
     )
     ctx.session.add(task)
     await ctx.session.flush()

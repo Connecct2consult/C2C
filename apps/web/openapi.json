@@ -5910,6 +5910,18 @@
       "TaskIn": {
         "additionalProperties": false,
         "properties": {
+          "follows_task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows Task Id"
+          },
           "request": {
             "maxLength": 4000,
             "minLength": 5,
@@ -5942,6 +5954,14 @@
           "credits": {
             "title": "Credits",
             "type": "number"
+          },
+          "earlier": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TaskSummaryOut"
+            },
+            "title": "Earlier",
+            "type": "array"
           },
           "error": {
             "anyOf": [
@@ -5983,6 +6003,26 @@
               }
             ],
             "title": "Finished At"
+          },
+          "follow_ups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TaskSummaryOut"
+            },
+            "title": "Follow Ups",
+            "type": "array"
+          },
+          "follows_task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows Task Id"
           },
           "id": {
             "format": "uuid",
@@ -6088,6 +6128,18 @@
               }
             ],
             "title": "Finished At"
+          },
+          "follows_task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows Task Id"
           },
           "id": {
             "format": "uuid",

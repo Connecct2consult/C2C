@@ -21,6 +21,7 @@ import {
   statusTone,
 } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
+import { AskForm } from "../ask-form";
 import { AnswerForm } from "./answer-form";
 import { LiveTimeline } from "./live";
 import { RetryButton } from "./retry-button";
@@ -118,6 +119,23 @@ async function TaskView({ params }: Pick<Props, "params">) {
           <Link href={base} className="text-sm text-text-muted hover:underline xl:hidden">
             {t("allRequests")}
           </Link>
+          {task.earlier.length ? (
+            <nav aria-labelledby="earlier-title" className="rounded-2xl glass-card p-4">
+              <h2 id="earlier-title" className="text-sm font-medium text-text-muted">
+                {t("earlierTitle")}
+              </h2>
+              <ol className="mt-2 flex flex-col gap-1 text-sm">
+                {task.earlier.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`${base}/${e.id}`} className="break-words hover:underline">
+                      {e.title}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null}
+
           <section aria-labelledby="request-title" className="rounded-2xl glass-card p-6">
             <h2 id="request-title" className="text-sm font-medium text-text-muted">
               {t("yourRequest")}
@@ -166,6 +184,33 @@ async function TaskView({ params }: Pick<Props, "params">) {
               </div>
             </details>
           ))}
+
+          {task.follow_ups.length ? (
+            <nav aria-labelledby="follow-ups-title" className="rounded-2xl glass-card p-4">
+              <h2 id="follow-ups-title" className="text-sm font-medium text-text-muted">
+                {t("followUpsTitle")}
+              </h2>
+              <ol className="mt-2 flex flex-col gap-1 text-sm">
+                {task.follow_ups.map((f) => (
+                  <li key={f.id}>
+                    <Link href={`${base}/${f.id}`} className="break-words hover:underline">
+                      {f.title}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null}
+
+          {task.status === "completed" && perms.has("tasks.create") ? (
+            <section aria-labelledby="follow-up-title" className="rounded-2xl glass-card p-6">
+              <h2 id="follow-up-title" className="text-lg font-medium text-navy">
+                {t("followUpTitle")}
+              </h2>
+              <p className="mt-1 mb-4 text-sm text-text-muted">{t("followUpIntro")}</p>
+              <AskForm orgId={orgId} follows={task.id} />
+            </section>
+          ) : null}
 
           <LiveTimeline
             key={`${task.status}-${task.attempts}`}

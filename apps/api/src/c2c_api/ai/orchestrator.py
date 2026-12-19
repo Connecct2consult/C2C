@@ -92,6 +92,40 @@ class Note:
     content: str
 
 
+# Follow-ups (E6-2): how much of the earlier conversation the AI team is given.
+CONVERSATION_TURNS = 5
+CONVERSATION_REQUEST_CHARS = 1500
+CONVERSATION_ANSWER_CHARS = 3000
+CONVERSATION_CHARS = 9000
+
+
+def _clip(text: str, limit: int) -> str:
+    text = text.strip()
+    return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
+
+
+def with_conversation(request: str, turns: list[tuple[str, str | None]]) -> str:
+    """The request with the earlier turns of its conversation before it (oldest first). Long
+    turns are shortened, and the oldest are left out once the total is too long."""
+    if not turns:
+        return request
+    parts: list[str] = []
+    total = 0
+    for number, (asked, answer) in reversed(list(enumerate(turns, start=1))):
+        part = f"Earlier request {number}:\n{_clip(asked, CONVERSATION_REQUEST_CHARS)}\n\n"
+        part += f"Answer {number}:\n{_clip(answer or '(no answer)', CONVERSATION_ANSWER_CHARS)}"
+        if total + len(part) > CONVERSATION_CHARS and parts:
+            break
+        parts.insert(0, part)
+        total += len(part)
+    return (
+        "This is a follow-up in a conversation. Earlier in the conversation:\n\n"
+        + "\n\n".join(parts)
+        + "\n\nFollow-up request (answer this one, using the earlier answers where they help):\n"
+        + request
+    )
+
+
 def notes_for(agent_key: str, notes: list[Note]) -> str:
     """The notes block for one AI employee's messages ("" when there are none)."""
     lines: list[str] = []
@@ -774,7 +808,20 @@ async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep
             _event(
                 s, who, "context.notes", f"The AI team has {len(notes)} saved notes to keep in mind.", count=len(notes)
             )
-        return task.request, agents, steps, notes
+        turns: list[tuple[str, str | None]] = []
+        parent_id = task.follows_task_id
+        while parent_id and len(turns) < CONVERSATION_TURNS:
+            parent = (await s.execute(select(Task).where(Task.id == parent_id))).scalar_one_or_none()
+            if parent is None:
+                break
+            turns.insert(0, (parent.request, parent.result))
+            parent_id = parent.follows_task_id
+        if turns:
+            _event(
+                s, who, "context.conversation",
+                f"The AI team read the {len(turns)} earlier request(s) in this conversation.", count=len(turns),
+            )  # fmt: skip
+        return with_conversation(task.request, turns), agents, steps, notes
 
 
 async def _finish_task(

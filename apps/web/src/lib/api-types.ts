@@ -3370,6 +3370,8 @@ export interface components {
         };
         /** TaskIn */
         TaskIn: {
+            /** Follows Task Id */
+            follows_task_id?: string | null;
             /** Request */
             request: string;
         };
@@ -3389,6 +3391,11 @@ export interface components {
             created_at: string;
             /** Credits */
             credits: number;
+            /**
+             * Earlier
+             * @default []
+             */
+            earlier: components["schemas"]["TaskSummaryOut"][];
             /** Error */
             error: string | null;
             /** Events */
@@ -3397,6 +3404,13 @@ export interface components {
             failure_kind?: string | null;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Follow Ups
+             * @default []
+             */
+            follow_ups: components["schemas"]["TaskSummaryOut"][];
+            /** Follows Task Id */
+            follows_task_id?: string | null;
             /**
              * Id
              * Format: uuid
@@ -3432,6 +3446,8 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /** Follows Task Id */
+            follows_task_id?: string | null;
             /**
              * Id
              * Format: uuid
