@@ -4,8 +4,18 @@ import { LoadingText } from "@/components/loading";
 import { api } from "@/lib/api";
 import { formatDate, formatNumber } from "@/lib/format";
 import { StaffMfaNotice, requireStaff } from "../staff";
+import { CreditsForm } from "./credits-form";
 
-type OrgEntry = { id: string; name: string; slug: string; created_at: string; deleted_at: string | null; member_count: number };
+type OrgEntry = {
+  id: string;
+  name: string;
+  slug: string;
+  created_at: string;
+  deleted_at: string | null;
+  member_count: number;
+  credits_balance: number;
+  credits_reserved: number;
+};
 
 export async function generateMetadata() {
   return { title: (await getTranslations("staff"))("orgsTitle") };
@@ -23,6 +33,8 @@ async function Directory() {
     );
   }
   const orgs = await api<OrgEntry[]>("/v1/platform/orgs");
+  const canAdjust = me.platform_permissions.includes("platform.config.manage");
+  const credit = (n: number) => formatNumber(Math.round(n * 1000) / 1000);
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -36,7 +48,7 @@ async function Directory() {
           <table className="w-full text-sm">
             <thead className="bg-surface-muted text-text-muted">
               <tr>
-                {["colName", "colSlug", "colMembers", "colCreated", "colStatus"].map((k) => (
+                {["colName", "colSlug", "colMembers", "colCredits", "colCreated", "colStatus"].map((k) => (
                   <th key={k} scope="col" className="px-4 py-2 text-start font-medium">
                     {t(k)}
                   </th>
@@ -49,6 +61,15 @@ async function Directory() {
                   <td className="px-4 py-2">{o.name}</td>
                   <td className="px-4 py-2 font-mono text-text-muted">{o.slug}</td>
                   <td className="px-4 py-2">{formatNumber(o.member_count)}</td>
+                  <td className="px-4 py-2 align-top">
+                    <span className={o.credits_balance <= 0 ? "text-danger" : ""}>{credit(o.credits_balance)}</span>
+                    {o.credits_reserved > 0 ? (
+                      <span className="block text-xs text-text-muted">
+                        {t("creditsReservedShort", { n: credit(o.credits_reserved) })}
+                      </span>
+                    ) : null}
+                    {canAdjust && !o.deleted_at ? <CreditsForm orgId={o.id} idempotencyKey={crypto.randomUUID()} /> : null}
+                  </td>
                   <td className="px-4 py-2">{formatDate(o.created_at)}</td>
                   <td className={`px-4 py-2 ${o.deleted_at ? "text-danger" : "text-success"}`}>
                     {o.deleted_at ? t("deleted", { date: formatDate(o.deleted_at) }) : t("active")}

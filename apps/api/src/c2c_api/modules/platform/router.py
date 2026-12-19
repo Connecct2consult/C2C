@@ -1,17 +1,19 @@
 """Platform (C2C staff) endpoints. Staff get no tenant rows through RLS; they see organisation
 metadata only, via the c2c.platform_org_directory() function, and every access is audited."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from decimal import Decimal
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Header, Query
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from c2c_api.core import audit
 from c2c_api.core.deps import Actor, get_actor, require_mfa
-from c2c_api.core.errors import Forbidden
+from c2c_api.core.errors import AppError, Forbidden, NotFound
 from c2c_api.modules.sales.router import PipelineSummary, pipeline_summary
 
 router = APIRouter(prefix="/v1/platform", tags=["platform"])
@@ -24,6 +26,8 @@ class OrgDirectoryEntry(BaseModel):
     created_at: datetime
     deleted_at: datetime | None
     member_count: int
+    credits_balance: float = 0
+    credits_reserved: float = 0
 
 
 @router.get("/orgs", response_model=list[OrgDirectoryEntry])
@@ -31,13 +35,88 @@ async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryE
     require_mfa(actor)  # every C2C staff tool needs two-factor sign-in (D-27)
     try:
         rows = (await actor.session.execute(text("SELECT * FROM c2c.platform_org_directory()"))).mappings().all()
+        wallets = {
+            w["org_id"]: w
+            for w in (await actor.session.execute(text("SELECT * FROM c2c.platform_credit_wallets()"))).mappings()
+        }
     except DBAPIError as exc:
         if "platform_permission_denied" in str(exc.orig):
             raise Forbidden("Missing permission: platform.orgs.read") from exc
         raise
     await audit.record(actor, "platform.orgs.listed", metadata={"count": len(rows)})
     await actor.session.commit()
-    return [OrgDirectoryEntry(**{**r, "id": str(r["id"])}) for r in rows]
+    out = []
+    for r in rows:
+        w = wallets.get(r["id"])
+        out.append(
+            OrgDirectoryEntry(
+                **{**r, "id": str(r["id"])},
+                credits_balance=float(w["balance"]) if w else 0,
+                credits_reserved=float(w["reserved"]) if w else 0,
+            )
+        )
+    return out
+
+
+# ---------- AI credits (E2-7) ----------
+class CreditAdjustIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # Positive adds credits, negative removes them.
+    amount: Annotated[Decimal, Field(ge=-100000, le=100000, decimal_places=3)]
+    reason: Annotated[str, Field(min_length=3, max_length=300)]
+
+
+class CreditAdjustOut(BaseModel):
+    applied: bool  # false = this exact request was already recorded (same Idempotency-Key)
+    balance: float
+    reserved: float
+
+
+@router.post("/orgs/{org_id}/credits", response_model=CreditAdjustOut)
+async def adjust_credits(
+    org_id: uuid.UUID,
+    body: CreditAdjustIn,
+    actor: Actor = Depends(get_actor),
+    idempotency_key: Annotated[str | None, Header(min_length=8, max_length=100)] = None,
+) -> CreditAdjustOut:
+    """Adds or removes an organisation's AI credits, with a reason (staff with
+    platform.config.manage). Send the same Idempotency-Key again and nothing is added twice."""
+    require_mfa(actor)
+    if body.amount == 0:
+        raise AppError("The amount cannot be zero", code="validation_error")
+    key = f"adjust:{idempotency_key or uuid.uuid4()}"
+    try:
+        row = (
+            (
+                await actor.session.execute(
+                    text("SELECT * FROM c2c.credit_adjust(:org, :amount, :reason, :key)"),
+                    {"org": org_id, "amount": body.amount, "reason": body.reason.strip(), "key": key},
+                )
+            )
+            .mappings()
+            .one()
+        )
+    except DBAPIError as exc:
+        message = str(exc.orig)
+        if "platform_permission_denied" in message:
+            raise Forbidden("Missing permission: platform.config.manage") from exc
+        if "credit_org_not_found" in message:
+            raise NotFound("Organisation not found") from exc
+        if "credit_invalid_amount" in message:
+            raise AppError("Give a non-zero amount and a reason", code="validation_error") from exc
+        raise
+    if row["applied"]:
+        await audit.record(
+            actor,
+            "platform.credits.adjusted",
+            target_type="organization",
+            target_id=org_id,
+            metadata={"amount": str(body.amount), "reason": body.reason.strip()[:300]},
+        )
+    await actor.session.commit()
+    return CreditAdjustOut(
+        applied=row["applied"], balance=float(row["new_balance"]), reserved=float(row["new_reserved"])
+    )
 
 
 class AuditEntry(BaseModel):

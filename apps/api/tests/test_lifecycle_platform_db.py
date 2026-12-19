@@ -140,8 +140,18 @@ async def test_cli_grant_gives_metadata_directory_but_no_tenant_data(client, dat
     r = await client.get("/v1/platform/orgs", headers=staff.mfa_headers)
     assert r.status_code == 200, r.text
     entry = next(e for e in r.json() if e["id"] == org["id"])
-    assert set(entry) == {"id", "name", "slug", "created_at", "deleted_at", "member_count"}
-    assert entry["member_count"] == 1
+    # Metadata and credit numbers only (0013), never the organisation's content.
+    assert set(entry) == {
+        "id",
+        "name",
+        "slug",
+        "created_at",
+        "deleted_at",
+        "member_count",
+        "credits_balance",
+        "credits_reserved",
+    }
+    assert entry["member_count"] == 1 and entry["credits_balance"] == 5
 
     # ...but staff are not members, so the tenant's own endpoints still say 404
     assert (await client.get(f"/v1/orgs/{org['id']}/members", headers=staff.headers)).status_code == 404

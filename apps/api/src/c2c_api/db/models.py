@@ -303,6 +303,7 @@ class Task(Base):
     units: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=Decimal(0))
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
+    credits: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=Decimal(0))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -343,3 +344,31 @@ class TaskEvent(Base):
     type: Mapped[str] = mapped_column(Text)
     message: Mapped[str] = mapped_column(Text)
     data: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
+
+
+class CreditWallet(Base):
+    """An organisation's AI credits (0013). Changed only through the credit functions."""
+
+    __tablename__ = "credit_wallets"
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"), primary_key=True)
+    balance: Mapped[Decimal] = mapped_column(Numeric(14, 3))
+    reserved: Mapped[Decimal] = mapped_column(Numeric(14, 3))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CreditTransaction(Base):
+    """One row of the append-only credit ledger (0013)."""
+
+    __tablename__ = "credit_transactions"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"))
+    kind: Mapped[str] = mapped_column(Text)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 3))
+    balance_after: Mapped[Decimal] = mapped_column(Numeric(14, 3))
+    reserved_after: Mapped[Decimal] = mapped_column(Numeric(14, 3))
+    task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("c2c.tasks.id"))
+    idempotency_key: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    details: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("c2c.users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

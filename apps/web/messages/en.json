@@ -208,6 +208,16 @@
     "colMembers": "Members",
     "colCreated": "Created",
     "colStatus": "Status",
+    "colCredits": "AI credits",
+    "creditsReservedShort": "{n} set aside",
+    "creditsAdjust": "Add or remove credits",
+    "creditsAmount": "Amount (use a minus sign to remove)",
+    "creditsReason": "Reason (kept in the history)",
+    "creditsSave": "Save",
+    "creditsSaving": "Saving…",
+    "creditsSaved": "Saved. New balance: {balance}.",
+    "creditsAlready": "This change was already saved. Balance: {balance}.",
+    "creditsInvalid": "Give an amount other than 0 and a reason of at least 3 characters.",
     "active": "Active",
     "deleted": "Deleted {date}",
     "orgsNote": "Every time this list is opened, it is recorded in the staff activity log.",
@@ -3267,6 +3277,12 @@
     },
     "stepUsage": "{model} · {tokens} tokens · {units} usage units",
     "toolCalls": "{n, plural, one {# tool use} other {# tool uses}}",
-    "totalUsage": "In total: {tokens} tokens, {units} usage units (out of the free daily 10,000)."
+    "totalUsage": "In total: {tokens} tokens, {units} usage units (out of the free daily 10,000).",
+    "creditsUsed": "AI credits charged: {credits}.",
+    "creditsTitle": "AI credits",
+    "creditsAvailable": "{n} available",
+    "creditsReserved": "{n} set aside for requests that are still running.",
+    "creditsHow": "Each request uses credits according to the work it needs. Failed steps are not charged, and trying again never charges twice.",
+    "creditsOut": "Your company has run out of AI credits. Please contact C2C to add more."
   }
 }

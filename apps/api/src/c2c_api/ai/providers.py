@@ -113,6 +113,8 @@ class FakeProvider:
     name: str = "fake"
     allowed_for_client_data: bool = True
     calls: list[dict[str, Any]] = field(default_factory=list)
+    # Usage units reported per answer (tests of credit charging); 0 = costs nothing.
+    units_per_call: float = 0.0
 
     async def complete(
         self,
@@ -137,7 +139,7 @@ class FakeProvider:
             model=model,
             input_tokens=words,
             output_tokens=len(text.split()),
-            units=0.0,
+            units=self.units_per_call,
             latency_ms=0,
             finish_reason="stop",
             simulated=True,

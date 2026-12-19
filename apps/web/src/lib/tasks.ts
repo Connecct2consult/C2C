@@ -9,6 +9,7 @@ export type TaskSummary = ApiSchemas["TaskSummaryOut"];
 export type TaskStep = ApiSchemas["StepOut"];
 export type TaskEvent = ApiSchemas["EventOut"];
 export type Agent = ApiSchemas["AgentOut"];
+export type Credits = ApiSchemas["CreditsOut"];
 
 export const TASK_STATUSES = ["queued", "running", "needs_input", "completed", "failed"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];

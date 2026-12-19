@@ -20,11 +20,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 
-from c2c_api.ai import orchestrator
+from c2c_api.ai import credits, orchestrator
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, NotFound
-from c2c_api.db.models import Agent, Task, TaskEvent, TaskStep
+from c2c_api.db.models import Agent, CreditTransaction, Task, TaskEvent, TaskStep
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
 
@@ -89,6 +89,7 @@ class TaskOut(TaskSummaryOut):
     input_tokens: int
     output_tokens: int
     units: float
+    credits: float
     attempts: int
     started_at: datetime | None
     steps: list[StepOut]
@@ -144,6 +145,7 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
         input_tokens=t.input_tokens,
         output_tokens=t.output_tokens,
         units=float(t.units),
+        credits=float(t.credits),
         attempts=t.attempts,
         started_at=t.started_at,
         steps=[
@@ -190,6 +192,8 @@ async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
     )
     ctx.session.add(task)
     await ctx.session.flush()
+    # Set credits aside before anything runs; refused (402) when the company has too few left.
+    await credits.reserve(ctx.session, task.id, 0)
     await ctx.session.refresh(task)
     await audit.record(ctx.actor, "task.create", org_id=ctx.org_id, target_type="task", target_id=task.id)
     out = await _out(ctx, task)
@@ -219,6 +223,7 @@ async def retry_task(task_id: uuid.UUID, ctx: OrgContext = CREATE) -> TaskOut:
     interrupted = task.status == "running" and datetime.now(UTC) - task.updated_at > orchestrator.STALE_AFTER
     if task.status != "failed" and not interrupted:
         raise Conflict("Only a failed or interrupted task can be tried again")
+    await credits.reserve(ctx.session, task.id, task.attempts)
     task.status, task.error, task.updated_at = "queued", None, datetime.now(UTC)
     for step in (await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == task.id))).scalars():
         if step.status in ("failed", "running"):
@@ -232,6 +237,55 @@ async def retry_task(task_id: uuid.UUID, ctx: OrgContext = CREATE) -> TaskOut:
     await ctx.session.commit()
     orchestrator.schedule(task.id, ctx.org_id, ctx.actor.user.id)
     return out
+
+
+class CreditTransactionOut(BaseModel):
+    id: int
+    at: datetime
+    kind: str
+    amount: float
+    balance_after: float
+    task_id: uuid.UUID | None
+    reason: str | None
+
+
+class CreditsOut(BaseModel):
+    balance: float
+    reserved: float
+    available: float
+    # The ledger, newest first; empty unless the person may see billing (billing.read).
+    transactions: list[CreditTransactionOut]
+
+
+@router.get("/credits", response_model=CreditsOut)
+async def get_credits(ctx: OrgContext = READ) -> CreditsOut:
+    """The company's AI credits: what it has, what running requests have set aside, and (for
+    people who may see billing) the history of every change."""
+    w = await credits.wallet(ctx.session, ctx.org_id)
+    balance, reserved = (w.balance, w.reserved) if w is not None else (0, 0)
+    history: list[CreditTransactionOut] = []
+    if "billing.read" in ctx.permissions:
+        rows = await ctx.session.execute(
+            select(CreditTransaction)
+            .where(CreditTransaction.org_id == ctx.org_id)
+            .order_by(CreditTransaction.id.desc())
+            .limit(LIST_LIMIT)
+        )
+        history = [
+            CreditTransactionOut(
+                id=r.id,
+                at=r.created_at,
+                kind=r.kind,
+                amount=float(r.amount),
+                balance_after=float(r.balance_after),
+                task_id=r.task_id,
+                reason=r.reason,
+            )
+            for r in rows.scalars()
+        ]
+    return CreditsOut(
+        balance=float(balance), reserved=float(reserved), available=float(balance - reserved), transactions=history
+    )
 
 
 def _sse(event: str, data: dict[str, Any], event_id: int | None = None) -> str:

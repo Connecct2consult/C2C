@@ -5,9 +5,9 @@ import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
-import { type Agent, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
+import { type Agent, type Credits, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 import { AskForm } from "./ask-form";
 
@@ -28,10 +28,12 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
 
   let tasks: TaskSummary[];
   let agents: Agent[];
+  let credits: Credits;
   try {
-    [tasks, agents] = await Promise.all([
+    [tasks, agents, credits] = await Promise.all([
       api<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
       api<Agent[]>(`/v1/orgs/${orgId}/agents`),
+      api<Credits>(`/v1/orgs/${orgId}/credits`),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
@@ -40,6 +42,8 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
   const t = await getTranslations("command");
   const base = `/app/orgs/${orgId}/command`;
   const canCreate = perms.has("tasks.create");
+  const credit = (n: number) => formatNumber(Math.round(n * 10) / 10);
+  const outOfCredits = credits.available <= 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,6 +60,11 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
                 {t("askTitle")}
               </h2>
               <p className="mt-1 mb-4 text-sm text-text-muted">{t("askIntro")}</p>
+              {outOfCredits ? (
+                <p role="note" className="mb-4 rounded-md border border-danger/40 p-3 text-sm text-danger">
+                  {t("creditsOut")}
+                </p>
+              ) : null}
               <AskForm orgId={orgId} />
             </section>
           ) : (
@@ -90,6 +99,18 @@ async function CommandCenter({ params }: Pick<Props, "params">) {
         </div>
 
         <aside aria-labelledby="team-title" className="flex flex-col gap-3">
+          <section aria-labelledby="credits-title" className="rounded-lg border border-border bg-surface p-4">
+            <h2 id="credits-title" className="text-sm font-medium text-text-muted">
+              {t("creditsTitle")}
+            </h2>
+            <p className={`mt-1 text-2xl font-semibold ${outOfCredits ? "text-danger" : ""}`}>
+              {t("creditsAvailable", { n: credit(credits.available) })}
+            </p>
+            {credits.reserved > 0 ? (
+              <p className="mt-1 text-xs text-text-muted">{t("creditsReserved", { n: credit(credits.reserved) })}</p>
+            ) : null}
+            <p className="mt-2 text-xs text-text-muted">{t("creditsHow")}</p>
+          </section>
           <h2 id="team-title" className="text-lg font-semibold">
             {t("teamTitle")}
           </h2>

@@ -366,6 +366,27 @@ export interface paths {
         patch: operations["update_client_v1_orgs__org_id__clients__client_id__patch"];
         trace?: never;
     };
+    "/v1/orgs/{org_id}/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Credits
+         * @description The company's AI credits: what it has, what running requests have set aside, and (for
+         *     people who may see billing) the history of every change.
+         */
+        get: operations["get_credits_v1_orgs__org_id__credits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{org_id}/deliverables": {
         parameters: {
             query?: never;
@@ -802,6 +823,27 @@ export interface paths {
         get: operations["org_directory_v1_platform_orgs_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/orgs/{org_id}/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjust Credits
+         * @description Adds or removes an organisation's AI credits, with a reason (staff with
+         *     platform.config.manage). Send the same Idempotency-Key again and nothing is added twice.
+         */
+        post: operations["adjust_credits_v1_platform_orgs__org_id__credits_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1247,6 +1289,53 @@ export interface components {
             rate: number | null;
             /** Won */
             won: number;
+        };
+        /** CreditAdjustIn */
+        CreditAdjustIn: {
+            /** Amount */
+            amount: number | string;
+            /** Reason */
+            reason: string;
+        };
+        /** CreditAdjustOut */
+        CreditAdjustOut: {
+            /** Applied */
+            applied: boolean;
+            /** Balance */
+            balance: number;
+            /** Reserved */
+            reserved: number;
+        };
+        /** CreditTransactionOut */
+        CreditTransactionOut: {
+            /** Amount */
+            amount: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Balance After */
+            balance_after: number;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Reason */
+            reason: string | null;
+            /** Task Id */
+            task_id: string | null;
+        };
+        /** CreditsOut */
+        CreditsOut: {
+            /** Available */
+            available: number;
+            /** Balance */
+            balance: number;
+            /** Reserved */
+            reserved: number;
+            /** Transactions */
+            transactions: components["schemas"]["CreditTransactionOut"][];
         };
         /**
          * CustomerStats
@@ -1938,6 +2027,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Credits Balance
+             * @default 0
+             */
+            credits_balance: number;
+            /**
+             * Credits Reserved
+             * @default 0
+             */
+            credits_reserved: number;
             /** Deleted At */
             deleted_at: string | null;
             /** Id */
@@ -2576,6 +2675,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Credits */
+            credits: number;
             /** Error */
             error: string | null;
             /** Events */
@@ -3453,6 +3554,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_credits_v1_orgs__org_id__credits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditsOut"];
                 };
             };
             /** @description Validation Error */
@@ -4669,6 +4801,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgDirectoryEntry"][];
+                };
+            };
+        };
+    };
+    adjust_credits_v1_platform_orgs__org_id__credits_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditAdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditAdjustOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

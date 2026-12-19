@@ -29,6 +29,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from c2c_api.ai import credits
 from c2c_api.ai.gateway import AIDailyLimitReached, Gateway, Tier, get_gateway
 from c2c_api.ai.providers import Completion, Message, ProviderError
 from c2c_api.ai.tools import TOOLS, ToolContext, ToolInputError, has_permission
@@ -434,11 +435,19 @@ async def _finish_task(who: Who, status: str, *, result: str | None = None, erro
             )
             if step is not None:
                 step.status, step.error = "failed", error[:500]
-            _event(s, who, "task.failed", error)
+        # Credits: charge the finished steps' work once, free what was set aside (E2-7).
+        steps = (await s.execute(select(TaskStep).where(TaskStep.task_id == who.task_id))).scalars().all()
+        rates = credits.Rates.current()
+        total = credits.task_price(steps, rates)
+        await credits.settle(s, who.task_id, task.attempts, total, {"rates": rates.as_dict(), "status": status})
+        task.credits = total
+        used = {"credits": str(total)}
+        if error:
+            _event(s, who, "task.failed", error, **used)
         elif status == "needs_input":
-            _event(s, who, "task.needs_input", "The Executive AI needs more information from you.")
+            _event(s, who, "task.needs_input", "The Executive AI needs more information from you.", **used)
         else:
-            _event(s, who, "task.completed", "Your answer is ready.")
+            _event(s, who, "task.completed", "Your answer is ready.", **used)
 
 
 async def _run(gw: Gateway, who: Who) -> None:

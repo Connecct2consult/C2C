@@ -151,7 +151,8 @@ async function TaskView({ params }: Pick<Props, "params">) {
                 {t("totalUsage", {
                   tokens: formatNumber(task.input_tokens + task.output_tokens),
                   units: formatNumber(Math.round(task.units * 10) / 10),
-                })}
+                })}{" "}
+                {t("creditsUsed", { credits: formatNumber(task.credits) })}
               </p>
             </section>
           ) : null}

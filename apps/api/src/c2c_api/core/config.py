@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     # 00:00 UTC). 0 = no cap of our own.
     ai_daily_unit_limit: float = 9000
     ai_timeout_seconds: float = 60
+    # AI credits (backlog E2-7; spec Part 12). What a request costs: provider units (Cloudflare
+    # neurons, which already reflect the model and tokens) per credit, plus a charge per tool used.
+    # Placeholder rates until the founder sets prices. A request needs ai_task_min_credits
+    # available to start and sets aside up to ai_task_reserve_credits while it runs.
+    ai_units_per_credit: float = 100
+    ai_credits_per_tool_call: float = 0.1
+    ai_task_reserve_credits: float = 3
+    ai_task_min_credits: float = 0.5
 
     @property
     def supabase_issuer(self) -> str:
