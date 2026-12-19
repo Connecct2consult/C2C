@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
+import { TopicSwitcher } from "@/components/site/demos";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
 import { ButtonLink, Section, Tag } from "@/components/site/ui";
@@ -15,12 +16,14 @@ const TOPIC_ICONS: IconName[] = ["calculator", "chart", "cpu", "globe"];
 
 /** Placeholder until articles exist (EXECUTION_PLAN M3: placeholder CMS approach). No invented posts. */
 export default async function InsightsPage() {
+  const demos = await getTranslations("site.demos");
   const t = await getTranslations("site.insights");
   const c = await getTranslations("site.common");
   const topics = t.raw("topics") as { title: string; body: string }[];
   return (
     <>
       <PageHero
+        aside={<TopicSwitcher t={demos.raw("topics") as never} topics={t.raw("topics") as never} />}
         breadcrumb={<Breadcrumbs page="insights" />} eyebrow={t("eyebrow")} title={t("title")} lead={t("lead")} />
       <Section>
         <div className="reveal mb-14 flex flex-col items-start gap-5 rounded-3xl border border-dashed border-border-strong bg-surface p-8 sm:flex-row sm:items-center sm:justify-between sm:p-10">

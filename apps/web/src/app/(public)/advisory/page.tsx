@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { JsonLd, faqData, serviceData } from "@/components/site/json-ld";
 import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
+import { ForecastPlayground } from "@/components/site/demos";
 import { CtaBand, Faq, PageHero, Steps } from "@/components/site/blocks";
 import type { IconName } from "@/components/site/icons";
 import { ArrowLink, ButtonLink, Card, CheckList, IconBadge, Section, SectionHeader } from "@/components/site/ui";
-import { ForecastVisual } from "@/components/site/visuals";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.advisory");
@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const AREA_ICONS: Record<string, IconName> = { finance: "calculator", cfo: "chart", startup: "rocket", strategy: "compass" };
 
 export default async function AdvisoryPage() {
+  const demos = await getTranslations("site.demos");
   const t = await getTranslations("site.advisory");
   const c = await getTranslations("site.common");
   const areas = t.raw("areas") as { key: string; anchor: string; title: string; body: string; items: string[] }[];
@@ -37,7 +38,7 @@ export default async function AdvisoryPage() {
             </ButtonLink>
           </>
         }
-        aside={<ForecastVisual />}
+        aside={<ForecastPlayground t={{ ...(demos.raw("forecast") as Record<string, string>), example: demos("example") } as never} />}
       />
 
       <Section>
@@ -55,7 +56,7 @@ export default async function AdvisoryPage() {
               <CheckList items={a.items} className="mt-7 mb-8 sm:grid-cols-2 sm:gap-x-6" />
               <ArrowLink href={`/pricing#${a.anchor}`} className="mt-auto">
                 {t("pricesCta")}
-                <span className="sr-only"> — {a.title}</span>
+                <span className="sr-only">, {a.title}</span>
               </ArrowLink>
             </Card>
           ))}

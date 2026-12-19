@@ -64,7 +64,7 @@
     "navStaffHome": "Staff home",
     "navStaffOrgs": "Client organizations",
     "navStaffAudit": "Staff activity",
-    "notFoundTitle": "This page could not be found.",
+    "notFoundTitle": "This page could not be found",
     "notFoundBody": "It may have been moved or deleted, or it is not open to your account.",
     "notFoundBack": "Back to your overview",
     "navHome": "Home",
@@ -360,7 +360,7 @@
     },
     "cta": {
       "eyebrow": "Free 30-minute business assessment",
-      "title": "Everything your business needs to operate.",
+      "title": "Everything your business needs to operate",
       "body": "Start with a free 30-minute business assessment. We’ll map the right combination of services, systems and support around your current stage.",
       "primary": "Book your free assessment",
       "secondary": "Send an enquiry",
@@ -406,12 +406,203 @@
       "routeStepBank": "Banking",
       "routeStepPay": "Payments"
     },
+    "demos": {
+      "handoff": {
+        "title": "Hand off a task",
+        "label": "What do you need done?",
+        "placeholder": "Type something you need done",
+        "send": "Hand it off",
+        "try": "Or try one of these",
+        "suggestions": [
+          "Chase our unpaid invoices",
+          "Plan next quarter's budget",
+          "Write a launch email for our customers",
+          "Summarise this week's sales calls"
+        ],
+        "plan": "Executive AI splits it into tasks",
+        "unsure": "Executive AI asks you one question to get it right",
+        "review": "An advisor checks the work",
+        "approve": "You approve before anything goes out",
+        "again": "Try another task",
+        "note": "Example only. Nothing you type leaves this page",
+        "tasks": {
+          "finance": "Works through the books and payments",
+          "fpa": "Builds the numbers and the forecast",
+          "analyst": "Pulls the data and finds what matters",
+          "marketing": "Drafts the campaign and the content",
+          "sales": "Prepares the leads, proposals and follow-ups",
+          "operations": "Sets up the process and tracks it",
+          "communication": "Writes the emails and the summary"
+        }
+      },
+      "example": "Example",
+      "ai": {
+        "title": "Watch the AI team work",
+        "pick": "Pick a request",
+        "planning": "Executive AI is planning the work",
+        "queued": "Queued",
+        "working": "Working",
+        "done": "Done",
+        "review": "Your advisor checks the result",
+        "waiting": "Waiting for your approval",
+        "approve": "Approve",
+        "changes": "Request changes",
+        "approved": "Approved. In the real workspace, this is where the work is sent",
+        "again": "Run another request",
+        "requests": [
+          {
+            "label": "Prepare my monthly management report",
+            "tasks": [
+              {
+                "agent": "Finance AI",
+                "task": "Reconcile bank and card feeds"
+              },
+              {
+                "agent": "FP&A AI",
+                "task": "Explain the variances against budget"
+              },
+              {
+                "agent": "Business Analyst AI",
+                "task": "Pull the key metrics and trends"
+              },
+              {
+                "agent": "Communication AI",
+                "task": "Draft the summary for the board"
+              }
+            ]
+          },
+          {
+            "label": "Plan a launch campaign for next month",
+            "tasks": [
+              {
+                "agent": "Marketing AI",
+                "task": "Draft the campaign plan and channels"
+              },
+              {
+                "agent": "Sales AI",
+                "task": "Build the follow-up sequence"
+              },
+              {
+                "agent": "FP&A AI",
+                "task": "Set the budget and expected return"
+              },
+              {
+                "agent": "Communication AI",
+                "task": "Write the announcement"
+              }
+            ]
+          },
+          {
+            "label": "Chase overdue invoices",
+            "tasks": [
+              {
+                "agent": "Finance AI",
+                "task": "List invoices past their due date"
+              },
+              {
+                "agent": "Operations AI",
+                "task": "Check each customer's payment history"
+              },
+              {
+                "agent": "Communication AI",
+                "task": "Draft polite reminder emails"
+              },
+              {
+                "agent": "Executive AI",
+                "task": "Flag accounts that need a call"
+              }
+            ]
+          }
+        ]
+      },
+      "pricing": {
+        "title": "Build your back office",
+        "lead": "Tick what you need. Starting prices, in US dollars",
+        "total": "From {amount} a month",
+        "none": "Pick a service to see a monthly starting price",
+        "selected": "selected",
+        "compare": "Compare with bundled plans",
+        "note": "Final scope and price are agreed with you before any work starts"
+      },
+      "clocks": {
+        "title": "The time now where our clients are",
+        "day": "Working hours",
+        "night": "After hours",
+        "places": [
+          {
+            "city": "New York",
+            "region": "USA",
+            "zone": "America/New_York"
+          },
+          {
+            "city": "Toronto",
+            "region": "Canada",
+            "zone": "America/Toronto"
+          },
+          {
+            "city": "London",
+            "region": "UK",
+            "zone": "Europe/London"
+          },
+          {
+            "city": "Dubai",
+            "region": "UAE",
+            "zone": "Asia/Dubai"
+          },
+          {
+            "city": "Karachi",
+            "region": "Pakistan",
+            "zone": "Asia/Karachi"
+          }
+        ]
+      },
+      "forecast": {
+        "title": "Try a cash forecast",
+        "growth": "Monthly sales growth",
+        "costs": "Monthly cost growth",
+        "cash": "Cash at month end",
+        "runwayEnds": "Cash runs out in month {month}",
+        "positive": "Cash keeps growing for 12 months",
+        "flat": "Cash lasts the full 12 months",
+        "note": "Made-up numbers: $120,000 in the bank, $40,000 in sales and $45,000 in costs a month",
+        "month": "Month"
+      },
+      "launch": {
+        "title": "Your US launch, step by step",
+        "steps": [
+          "Choose the state and type of company",
+          "Form the company",
+          "Get your EIN, the US tax ID",
+          "Prepare for a business bank account",
+          "Set up Stripe and payments",
+          "Start bookkeeping from day one"
+        ],
+        "note": "Approvals from banks and payment providers are their decision. We prepare you for them"
+      },
+      "industry": {
+        "short": {"startups": "Startups", "sme": "Small business", "services": "Services firms", "ecommerce": "E-commerce", "crossborder": "Founders abroad", "investors": "Investors"},
+        "title": "Pick your industry",
+        "needs": "What matters most",
+        "cta": "Talk to us about your business"
+      },
+      "topics": {
+        "title": "Pick a topic",
+        "soon": "First articles on this are being written",
+        "ask": "Ask our team about this now"
+      },
+      "reply": {
+        "title": "When you will hear back",
+        "yourTime": "Your time now",
+        "expect": "Send it now and expect a reply by",
+        "today": "later today",
+        "tomorrow": "tomorrow",
+        "note": "We usually reply within one business day"
+      }
+    },
     "home": {
       "metaTitle": "Outsourced finance, operations and AI back office",
       "metaDescription": "Bookkeeping, fractional CFO, US company formation, operations teams and AI employees from one accountable partner. Book your free 30-minute business assessment.",
-      "heroEyebrow": "Finance · Operations · Growth · Technology · AI",
-      "heroTitle": "Your global business back office.",
-      "heroTitleAccent": "Reimagined.",
+      "heroTitle": "The back office for companies growing across borders",
       "heroLead": "Finance, operations, growth, technology and AI from one accountable partner. Launch, run and scale across borders without building a back office first.",
       "heroPrimary": "Book your free assessment",
       "heroSecondary": "See services and prices",
@@ -421,10 +612,10 @@
         "Licensed partners for regulated work"
       ],
       "pillarsEyebrow": "What Connect2Consult is now",
-      "pillarsTitle": "More than accounting. More than outsourcing.",
+      "pillarsTitle": "One partner for the work behind your business",
       "pillarsLead": "Connect2Consult combines expert-led business services, global execution capacity and an AI-powered operating layer into one coordinated back office.",
       "howEyebrow": "How it works",
-      "howTitle": "AI does the heavy lifting. People stay in charge.",
+      "howTitle": "AI prepares the work, an advisor checks it, and you approve it",
       "howLead": "Every piece of work follows the same simple path, so you always know what is happening and nothing important happens without you.",
       "howSteps": [
         {
@@ -445,11 +636,11 @@
         }
       ],
       "workforceEyebrow": "C2C AI",
-      "workforceTitle": "AI-assisted. Expert-reviewed. Human-accountable.",
+      "workforceTitle": "Every AI task is checked by a person before it reaches you",
       "workforceLead": "AI is a delivery layer across the firm, not a gimmick. We deploy automation where it improves speed, consistency and visibility, with human accountability for material business decisions.",
       "workforceCta": "Meet your AI workforce",
       "principlesEyebrow": "Why Connect2Consult",
-      "principlesTitle": "One accountable partner, from launch to scale.",
+      "principlesTitle": "One accountable partner, from launch to scale",
       "principles": [
         {
           "title": "Global by design",
@@ -477,12 +668,14 @@
         }
       ],
       "industriesEyebrow": "Who we work with",
-      "industriesTitle": "Built for growing companies with ambitious plans.",
+      "industriesTitle": "Built for growing companies with ambitious plans",
       "industriesCta": "See industries",
       "pricingEyebrow": "Flagship plans",
-      "pricingTitle": "Choose your operating depth, from $299 a month.",
+      "pricingTitle": "Choose your operating depth, from $299 a month",
       "pricingLead": "Standalone services remain available. Bundled plans deliver the strongest value and the simplest buying experience.",
       "pricingCta": "All services and prices",
+      "heroLayers": ["Your business", "AI team", "Advisor review"],
+      "heroTeamLabel": "Your AI team",
       "heroRegions": "USA · UAE · UK · Canada · Pakistan · Global delivery",
       "pillars": [
         {
@@ -593,7 +786,7 @@
       "primary": "Book a free consultation",
       "secondary": "See how we work",
       "areasEyebrow": "Areas of expertise",
-      "areasTitle": "Four practices, one complete view of your business.",
+      "areasTitle": "Four practices, one complete view of your business",
       "areas": [
         {
           "key": "finance",
@@ -614,7 +807,7 @@
           "key": "cfo",
           "anchor": "finance-leadership",
           "title": "Finance leadership",
-          "body": "From reporting to strategic finance.",
+          "body": "From reporting to strategic finance",
           "items": [
             "Budgets and cash flow forecasts",
             "Financial models and scenario analysis",
@@ -629,7 +822,7 @@
           "key": "startup",
           "anchor": "startup",
           "title": "Startup, fundraising and acceleration",
-          "body": "From idea to investor-ready operating company.",
+          "body": "From idea to investor-ready operating company",
           "items": [
             "Startup Launch, Investor Ready and Fundraise Pro packages",
             "Pitch decks and financial models",
@@ -656,7 +849,7 @@
         }
       ],
       "processEyebrow": "How we work",
-      "processTitle": "A clear engagement, from first call to ongoing support.",
+      "processTitle": "A clear engagement, from first call to ongoing support",
       "process": [
         {
           "title": "Discovery call",
@@ -676,7 +869,7 @@
         }
       ],
       "aiEyebrow": "Advisory, accelerated",
-      "aiTitle": "Our advisors work alongside the C2C AI workforce.",
+      "aiTitle": "Our advisors work alongside the C2C AI workforce",
       "aiBody": "Routine preparation — reconciliations, first drafts, data gathering — is handled by AI employees, so your advisor’s time goes into judgement, review and advice.",
       "aiCta": "Discover C2C AI",
       "faq": [
@@ -704,7 +897,7 @@
       "primary": "Book a demo",
       "secondary": "View pricing",
       "featuresEyebrow": "The command center",
-      "featuresTitle": "Everything your AI workforce does, in one place.",
+      "featuresTitle": "Everything your AI workforce does, in one place",
       "features": [
         {
           "key": "tasks",
@@ -738,7 +931,7 @@
         }
       ],
       "levelsEyebrow": "Human approval, by design",
-      "levelsTitle": "Three levels of control, set by you.",
+      "levelsTitle": "Three levels of control, set by you",
       "levelsLead": "Every action an AI employee can take belongs to one of three levels. The rules are enforced by the platform, not left to the AI.",
       "levels": [
         {
@@ -773,10 +966,10 @@
         }
       ],
       "workforceEyebrow": "The AI employees",
-      "workforceTitle": "Meet the team.",
+      "workforceTitle": "Meet the team",
       "workforceLead": "The first five AI employees launch together. Sales, Operations and Communication AI follow in later releases.",
       "securityEyebrow": "Security",
-      "securityTitle": "Serious about your data.",
+      "securityTitle": "Serious about your data",
       "security": [
         {
           "title": "Separated by design",
@@ -796,7 +989,7 @@
         }
       ],
       "servicesEyebrow": "C2C AI services",
-      "servicesTitle": "Turn recurring work into an orchestrated, AI-assisted operating system.",
+      "servicesTitle": "Turn recurring work into an orchestrated, AI-assisted operating system",
       "servicesLead": "AI is a delivery layer across the firm, not a gimmick. We deploy automation where it improves speed, consistency and visibility, with human accountability for material business decisions.",
       "services": [
         "AI automation audit",
@@ -824,18 +1017,18 @@
       "metaTitle": "US company formation, banking and operations support",
       "metaDescription": "US market entry from $399 plus fees, banking and payments readiness, operations and BPO teams, growth marketing and technology. Book a free consultation.",
       "eyebrow": "C2C Business Solutions",
-      "title": "Launch, operate and grow across borders, without the busywork.",
+      "title": "Launch, operate and grow across borders, without the busywork",
       "lead": "Practical execution for the parts of a business that keep it running: your US footprint, banking and payments, the operating team, the growth engine and the systems behind it.",
       "primary": "Book a free consultation",
       "secondary": "Our services",
       "servicesEyebrow": "Services",
-      "servicesTitle": "Everything it takes to get operational, and stay that way.",
+      "servicesTitle": "Everything it takes to get operational, and stay that way",
       "services": [
         {
           "key": "launch",
           "anchor": "us-entry",
           "title": "US market entry",
-          "body": "Build an American operating footprint from anywhere.",
+          "body": "Build an American operating footprint from anywhere",
           "items": [
             "Entity formation support and EIN assistance",
             "Operating agreement template",
@@ -859,7 +1052,7 @@
           "key": "banking",
           "anchor": "banking",
           "title": "Banking, payments and commerce",
-          "body": "Get financially operational, without overpromising approvals.",
+          "body": "Get financially operational, without overpromising approvals",
           "items": [
             "Banking readiness and application support",
             "Stripe setup and payments optimisation",
@@ -871,7 +1064,7 @@
           "key": "operations",
           "anchor": "operations",
           "title": "Operations and BPO",
-          "body": "Flexible people, processes and operating capacity.",
+          "body": "Flexible people, processes and operating capacity",
           "items": [
             "Virtual, executive and operations assistants",
             "Customer support and finance analysts",
@@ -883,7 +1076,7 @@
           "key": "growth",
           "anchor": "growth",
           "title": "Sales and growth marketing",
-          "body": "Build repeatable demand, then support the engine.",
+          "body": "Build repeatable demand, then support the engine",
           "items": [
             "Sales strategy, CRM and pipeline setup",
             "Outreach campaigns and SDR-as-a-service",
@@ -895,7 +1088,7 @@
           "key": "technology",
           "anchor": "technology",
           "title": "Technology and digital",
-          "body": "The systems behind a modern operating company.",
+          "body": "The systems behind a modern operating company",
           "items": [
             "Landing pages, websites and e-commerce",
             "Client portals, SaaS MVPs and mobile apps",
@@ -905,7 +1098,7 @@
         }
       ],
       "journeyEyebrow": "Your journey",
-      "journeyTitle": "One coordinated path, step by step.",
+      "journeyTitle": "One coordinated path, step by step",
       "journey": [
         {
           "title": "Assess",
@@ -932,7 +1125,7 @@
       "metaTitle": "Industries: startups, SMEs, e-commerce and investors",
       "metaDescription": "Finance, operations and AI support shaped for startups, SMEs, professional services, e-commerce, cross-border businesses and investors. Talk to Connect2Consult.",
       "eyebrow": "Industries",
-      "title": "Deep finance expertise, applied to the way your industry works.",
+      "title": "Deep finance expertise, applied to the way your industry works",
       "lead": "Every sector has its own rhythms, metrics and pressure points. We bring the same rigour to each, adapted to what matters in yours.",
       "items": [
         {
@@ -1072,7 +1265,7 @@
         }
       },
       "creditsEyebrow": "AI credits",
-      "creditsTitle": "Pay for the work your AI employees actually do.",
+      "creditsTitle": "Pay for the work your AI employees actually do",
       "creditsBody": "Each plan includes a monthly allocation of AI credits. A simple summary costs fewer credits than a full financial model, because credits reflect the real effort involved — not a flat fee per question. You can see every credit used, task by task.",
       "creditsPoints": [
         "New accounts receive free introductory credits to try the platform",
@@ -1103,7 +1296,7 @@
       ],
       "jumpLabel": "Jump to a service area",
       "flagshipEyebrow": "Flagship plans",
-      "flagshipTitle": "Choose the operating depth you need.",
+      "flagshipTitle": "Choose the operating depth you need",
       "flagshipLead": "Standalone services remain available. Bundled plans deliver the strongest value and the simplest buying experience.",
       "flagshipCta": "Get a proposal",
       "flagship": [
@@ -1194,7 +1387,7 @@
           "number": "01",
           "nav": "Finance and tax",
           "eyebrow": "Finance, accounting and tax",
-          "title": "Clarity, compliance and decision support.",
+          "title": "Clarity, compliance and decision support",
           "lead": "Accessible at entry level, sophisticated enough to grow into fractional finance leadership.",
           "lists": [
             {
@@ -1268,7 +1461,7 @@
           "number": "",
           "nav": "CFO plans",
           "eyebrow": "Finance leadership",
-          "title": "From reporting to strategic finance.",
+          "title": "From reporting to strategic finance",
           "packages": [
             {
               "name": "CFO Essential",
@@ -1349,7 +1542,7 @@
           "number": "02",
           "nav": "US market entry",
           "eyebrow": "Global business and US market entry",
-          "title": "Build an American operating footprint from anywhere.",
+          "title": "Build an American operating footprint from anywhere",
           "packages": [
             {
               "name": "US Launch",
@@ -1412,7 +1605,7 @@
           "number": "03",
           "nav": "Banking and payments",
           "eyebrow": "Banking, payments and commerce",
-          "title": "Get financially operational, without overpromising approvals.",
+          "title": "Get financially operational, without overpromising approvals",
           "lists": [
             {
               "items": [
@@ -1473,7 +1666,7 @@
           "number": "04",
           "nav": "Startup and fundraising",
           "eyebrow": "Startup, fundraising and acceleration",
-          "title": "From idea to investor-ready operating company.",
+          "title": "From idea to investor-ready operating company",
           "packages": [
             {
               "name": "Startup Launch",
@@ -1628,7 +1821,7 @@
           "number": "06",
           "nav": "Operations and BPO",
           "eyebrow": "Operations and BPO",
-          "title": "Flexible people, processes and operating capacity.",
+          "title": "Flexible people, processes and operating capacity",
           "lists": [
             {
               "title": "Dedicated team members",
@@ -1711,7 +1904,7 @@
           "number": "07",
           "nav": "Sales and marketing",
           "eyebrow": "Sales and growth marketing",
-          "title": "Build repeatable demand, then support the engine.",
+          "title": "Build repeatable demand, then support the engine",
           "lists": [
             {
               "title": "Sales",
@@ -1802,7 +1995,7 @@
           "number": "08",
           "nav": "Technology",
           "eyebrow": "Technology and digital",
-          "title": "The systems behind a modern operating company.",
+          "title": "The systems behind a modern operating company",
           "lead": "Technology engagements can be delivered standalone or bundled into an operating transformation, growth programme or C2C AI implementation.",
           "lists": [
             {
@@ -1872,7 +2065,7 @@
           "number": "09",
           "nav": "C2C AI",
           "eyebrow": "C2C AI",
-          "title": "Turn recurring work into an orchestrated, AI-assisted operating system.",
+          "title": "Turn recurring work into an orchestrated, AI-assisted operating system",
           "lead": "AI is a delivery layer across the firm, not a gimmick. Automation goes where it improves speed, consistency and visibility, with human accountability for material business decisions.",
           "lists": [
             {
@@ -1912,11 +2105,11 @@
       ],
       "osNav": "AI Back Office OS",
       "osEyebrow": "C2C AI Back Office OS",
-      "osTitle": "One workspace for people, workflows and AI employees.",
+      "osTitle": "One workspace for people, workflows and AI employees",
       "osNote": "Reasonable usage allowances apply. Material third-party API or model consumption may be billed separately.",
       "departmentsNav": "Human + AI departments",
       "departmentsEyebrow": "Human + AI departments",
-      "departmentsTitle": "Buy an outcome, not another disconnected tool.",
+      "departmentsTitle": "Buy an outcome, not another disconnected tool",
       "departments": [
         {
           "name": "Finance department",
@@ -1978,7 +2171,7 @@
       "offerCta": "Book your free assessment",
       "partnersNav": "Partner programme",
       "partnersEyebrow": "Partner programme",
-      "partnersTitle": "Make C2C worth recommending.",
+      "partnersTitle": "Make C2C worth recommending",
       "partnersLead": "For introducers, consultants, agencies, accountants and channel partners.",
       "partnersHead": {
         "partner": "Partner",
@@ -2020,9 +2213,9 @@
       "metaTitle": "Insights on finance, FP&A and AI in operations",
       "metaDescription": "Practical guides on finance, FP&A, AI in operations and building international businesses. Have a question now? Ask the Connect2Consult team.",
       "eyebrow": "Insights",
-      "title": "Ideas for running a sharper business.",
+      "title": "Ideas for running a sharper business",
       "lead": "Practical thinking on finance, planning, AI in operations and building across borders.",
-      "emptyTitle": "Our first articles are being written.",
+      "emptyTitle": "Our first articles are being written",
       "emptyBody": "We are preparing practical guides on the topics below. In the meantime, our team is happy to answer your questions directly.",
       "emptyCta": "Ask our team",
       "topicsTitle": "Topics we will cover",
@@ -2052,10 +2245,10 @@
       "title": "We are building the back office of the future — with people at its heart.",
       "lead": "Connect2Consult combines expert-led business services, global execution capacity and an AI-powered operating layer into one coordinated back office, so modern businesses can launch, operate and scale across borders.",
       "missionEyebrow": "Our mission",
-      "missionTitle": "Help every business run like a well-run business.",
+      "missionTitle": "Help every business run like a well-run business",
       "missionBody": "Great finance and operations used to require a large team. We combine human professional expertise, specialised AI employees, intelligent automation and a network of licensed partners so that growing companies get the same quality of support as large ones.",
       "visionEyebrow": "Our vision",
-      "visionTitle": "A global, AI-powered back-office operating system for businesses.",
+      "visionTitle": "A global, AI-powered back-office operating system for businesses",
       "ingredientsTitle": "What we bring together",
       "ingredients": [
         "Human professional expertise",
@@ -2067,7 +2260,7 @@
         "Professional partner networks"
       ],
       "valuesEyebrow": "What we value",
-      "valuesTitle": "The principles behind our work.",
+      "valuesTitle": "The principles behind our work",
       "values": [
         {
           "title": "Integrity first",
@@ -2087,7 +2280,7 @@
         }
       ],
       "teamEyebrow": "Our team",
-      "teamTitle": "The people behind C2C.",
+      "teamTitle": "The people behind C2C",
       "teamBody": "Profiles of our founder, advisors and partner network will appear here.",
       "teamPlaceholder": "Team member profile to be confirmed",
       "primary": "Book a free consultation",
@@ -2097,7 +2290,7 @@
       "metaTitle": "Contact us",
       "metaDescription": "Questions about advisory, C2C AI, business solutions or partnerships? Send a message and the right person replies, usually within one business day.",
       "eyebrow": "Contact",
-      "title": "Let’s talk.",
+      "title": "Let’s talk",
       "lead": "Tell us a little about what you need and the right person on our team will get back to you, usually within one business day.",
       "formTitle": "Send us a message",
       "detailsTitle": "Other ways to reach us",
@@ -2113,7 +2306,7 @@
       "metaTitle": "Book a free consultation",
       "metaDescription": "Book a free consultation with Connect2Consult. Talk through finance, operations, US expansion or AI with an expert, with no obligation.",
       "eyebrow": "Book a consultation",
-      "title": "A free conversation about your business, at a time that suits you.",
+      "title": "A free conversation about your business, at a time that suits you",
       "lead": "Share a few details and your preferred times. We will confirm your consultation by email.",
       "formTitle": "Request your consultation",
       "nextTitle": "What happens next",
@@ -2347,14 +2540,14 @@
     "notFound": {
       "metaTitle": "Page not found",
       "code": "404",
-      "title": "This page could not be found.",
+      "title": "This page could not be found",
       "body": "The link may be broken, or the page may have moved.",
       "home": "Go to the homepage",
       "contact": "Contact us"
     },
     "authPanel": {
       "eyebrow": "C2C platform",
-      "title": "Your AI workforce and advisors, in one secure place.",
+      "title": "Your AI workforce and advisors, in one secure place",
       "points": [
         "Assign tasks to specialised AI employees",
         "Approve important actions before they happen",

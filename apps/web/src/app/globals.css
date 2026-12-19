@@ -1,3 +1,6 @@
+/* Hallmark · v2.0.0 · built: the project · redesign: polish · genre: modern-minimal · brand kept (navy #142B50, coral #D26061, Geist) */
+/* critique: the brochure brand and the Command Center card carry the page; generated tells removed (tracked mono labels, hover lifts, colour blobs, looping motion, scroll reveals) */
+/* waive 48: the .dark block is the declared dark theme block of the same tokens */
 @import "tailwindcss";
 
 /* Dark mode is class-based so the user's toggle wins over the OS setting (spec Part 4.1). */
@@ -111,6 +114,10 @@ body {
 
 html {
   scroll-padding-top: 5.5rem; /* anchors land below the sticky header */
+  scrollbar-color: var(--c2c-border-strong) var(--c2c-bg);
+}
+html, body {
+  overflow-x: clip;
 }
 
 ::selection {
@@ -121,15 +128,15 @@ html {
 /* ── Website type ramp ─────────────────────────────────────────────────────── */
 @utility display-xl {
   font-family: var(--font-display);
-  font-weight: 650;
-  font-size: clamp(2.6rem, 1.5rem + 4.4vw, 4.9rem);
+  font-weight: 600;
+  font-size: clamp(2.4rem, 1.4rem + 3.2vw, 4.1rem);
   line-height: 1.02;
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
 @utility display-lg {
   font-family: var(--font-display);
-  font-weight: 650;
+  font-weight: 600;
   font-size: clamp(2.1rem, 1.4rem + 2.8vw, 3.5rem);
   line-height: 1.06;
   letter-spacing: -0.035em;
@@ -137,7 +144,7 @@ html {
 }
 @utility display-md {
   font-family: var(--font-display);
-  font-weight: 650;
+  font-weight: 600;
   font-size: clamp(1.75rem, 1.3rem + 1.7vw, 2.6rem);
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -145,15 +152,17 @@ html {
 }
 /* Prices and short headings set with font-display get the same weight and tracking. */
 .font-display {
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.03em;
 }
+/* Section label: the body face, a step smaller, sentence case, untracked (premium pass 2026-12-19:
+   tracked mono capitals read as generated). */
 @utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Flowing brand waves (see components/site/waves.tsx): drawn in slowly, then drift gently. */
@@ -161,7 +170,7 @@ html {
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(-2.5%); }
 }
-.wave-drift { animation: c2c-wave-drift 18s ease-in-out infinite; }
+.wave-drift { animation: none; } /* static: no looping background motion */
 
 /* Fine dotted grid used behind heroes. */
 @utility bg-grid {
@@ -191,8 +200,8 @@ html {
   animation: c2c-rise 0.8s var(--ease-out-soft) both;
   animation-delay: var(--d, 0ms);
 }
-.float-slow { animation: c2c-float 7s ease-in-out infinite; }
-.pulse-dot { animation: c2c-pulse-dot 2s ease-in-out infinite; }
+/* Nothing loops: the old float and pulse classes are kept as no-ops so markup stays valid. */
+.float-slow, .pulse-dot { animation: none; }
 .draw {
   stroke-dasharray: var(--len, 600);
   stroke-dashoffset: var(--len, 600);
@@ -201,13 +210,7 @@ html {
 
 /* Scroll reveal with CSS scroll-driven animations: no JavaScript. Browsers without support simply
    show the content (progressive enhancement). */
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: c2c-rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 38%;
-  }
-}
+/* One entrance on load (.rise, above the fold); sections below no longer animate in on scroll. */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -224,6 +227,7 @@ html {
 /* Legal and long-form prose. */
 .prose-c2c h2 {
   font-family: var(--font-display);
+  text-wrap: balance;
   font-size: 1.75rem;
   line-height: 1.2;
   color: var(--c2c-navy);
@@ -234,3 +238,10 @@ html {
 .prose-c2c p, .prose-c2c li { color: var(--c2c-text-muted); line-height: 1.75; }
 .prose-c2c p + p { margin-top: 1rem; }
 .prose-c2c ul { list-style: disc; padding-inline-start: 1.25rem; margin-top: 0.75rem; display: grid; gap: 0.4rem; }
+
+/* Hero backdrop: a faint dot grid, fading out toward the edges. */
+.hero-grid {
+  background-image: radial-gradient(circle at center, var(--c2c-border-strong) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 70% at 70% 45%, #000 0%, transparent 75%);
+}

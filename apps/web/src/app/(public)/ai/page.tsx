@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { JsonLd, serviceData } from "@/components/site/json-ld";
 import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
+import { AiTeamDemo } from "@/components/site/demos";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
 import { ArrowLink, ButtonLink, CheckList, IconBadge, Section, SectionHeader, Tag } from "@/components/site/ui";
-import { CommandCenterVisual } from "@/components/site/visuals";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.ai");
@@ -27,6 +27,7 @@ const LEVEL_STYLES = [
 ];
 
 export default async function AiPage() {
+  const demos = await getTranslations("site.demos");
   const t = await getTranslations("site.ai");
   const site = await getTranslations("site");
   const features = t.raw("features") as { key: string; title: string; body: string }[];
@@ -53,7 +54,7 @@ export default async function AiPage() {
             </ButtonLink>
           </>
         }
-        aside={<div className="pb-6 lg:ps-8"><CommandCenterVisual /></div>}
+        aside={<AiTeamDemo t={{ ...(demos.raw("ai") as Record<string, string>), example: demos("example") } as never} requests={demos.raw("ai.requests") as never} />}
       />
 
       <Section>
@@ -104,7 +105,7 @@ export default async function AiPage() {
                 <span className={`inline-grid size-10 place-items-center rounded-xl ${LEVEL_STYLES[i].badge}`}>
                   <Icon name={LEVEL_STYLES[i].icon} />
                 </span>
-                <span className="font-mono text-xs tracking-widest text-text-muted">0{i + 1}</span>
+                <span className="font-mono text-xs text-text-muted">0{i + 1}</span>
               </div>
               <div className="flex flex-col gap-2">
                 <h3 className="font-display text-[1.65rem] leading-tight text-navy">{lvl.name}</h3>
@@ -122,7 +123,7 @@ export default async function AiPage() {
           {employees.map((e) => {
             const first = e.stage === employees[0].stage;
             return (
-              <li key={e.key} className="reveal group flex flex-col gap-4 rounded-3xl border border-border bg-bg p-6 transition-all duration-300 hover:-translate-y-1 hover:border-border-strong hover:shadow-lift">
+              <li key={e.key} className="reveal group flex flex-col gap-4 rounded-3xl border border-border bg-bg p-6 transition-colors duration-200 hover:border-border-strong">
                 <div className="flex items-center justify-between">
                   <span className={`inline-grid size-10 place-items-center rounded-xl ${first ? "bg-accent-soft text-accent" : "bg-surface-muted text-text-muted"}`}>
                     <Icon name={EMPLOYEE_ICONS[e.key] ?? "spark"} />

@@ -22,22 +22,12 @@ export async function CommandCenterVisual() {
   ];
   return (
     <figure className="relative" aria-label={`${t("commandCenter")}. ${t("taskTitle")}.`}>
-      <div aria-hidden className="pointer-events-none absolute -inset-8 rounded-[3rem] bg-gradient-to-br from-accent/10 via-transparent to-transparent blur-2xl" />
       <div aria-hidden className="relative overflow-hidden rounded-3xl border border-border bg-surface shadow-lift">
         {/* window bar */}
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <span className="flex gap-1.5">
-              <span className="size-2.5 rounded-full bg-border-strong" />
-              <span className="size-2.5 rounded-full bg-border-strong" />
-              <span className="size-2.5 rounded-full bg-border-strong" />
-            </span>
             <span className="text-[0.8rem] font-medium text-navy">{t("commandCenter")}</span>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 font-mono text-[0.65rem] tracking-wider text-accent uppercase">
-            <span className="pulse-dot size-1.5 rounded-full bg-accent" />
-            {t("live")}
-          </span>
         </div>
         <div className="grid grid-cols-[3.75rem_1fr]">
           {/* agent rail */}
@@ -45,7 +35,7 @@ export async function CommandCenterVisual() {
             {AGENTS.map((a) => (
               <span
                 key={a.code}
-                className={`relative inline-grid size-9 place-items-center rounded-xl border font-mono text-[0.65rem] tracking-wide ${
+                className={`relative inline-grid size-9 place-items-center rounded-xl border font-mono text-[0.65rem] ${
                   a.busy ? "border-accent/30 bg-accent-soft text-accent" : "border-border bg-surface text-text-muted"
                 }`}
               >
@@ -57,7 +47,7 @@ export async function CommandCenterVisual() {
           {/* task */}
           <div className="flex flex-col gap-5 p-5 sm:p-6">
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-[0.65rem] tracking-widest text-text-muted uppercase">{t("task")}</span>
+              <span className="text-xs text-text-muted">{t("task")}</span>
               <span className="text-[1.05rem] font-medium text-navy">{t("taskTitle")}</span>
               <span className="text-xs text-text-muted">{t("assigned")}</span>
             </div>
@@ -79,7 +69,7 @@ export async function CommandCenterVisual() {
                       <span className={`text-sm ${s.done ? "text-text" : "font-medium text-navy"}`}>{s.title}</span>
                       <span className="text-xs text-text-muted">{s.by}</span>
                     </span>
-                    <span className="mt-0.5 font-mono text-[0.65rem] tracking-wider text-text-muted uppercase">
+                    <span className="mt-0.5 text-xs text-text-muted">
                       {s.done ? t("done") : t("pending")}
                     </span>
                   </span>
@@ -106,7 +96,7 @@ export async function CommandCenterVisual() {
           <span className="rounded-full border border-border py-1.5 text-center text-xs text-text-muted">{t("changes")}</span>
         </div>
       </div>
-      <figcaption className="mt-14 ps-[16rem] text-end font-mono text-[0.65rem] leading-relaxed tracking-wider text-text-muted uppercase sm:ps-[15rem]">
+      <figcaption className="mt-14 ps-[16rem] text-end text-xs leading-relaxed text-text-muted sm:ps-[15rem]">
         {(await getTranslations("site.common"))("illustration")}
       </figcaption>
     </figure>
@@ -152,7 +142,7 @@ export async function ForecastVisual() {
           ))}
         </div>
       </div>
-      <figcaption className="mt-3 text-end font-mono text-[0.65rem] tracking-wider text-text-muted uppercase">
+      <figcaption className="mt-3 text-end text-xs text-text-muted">
         {(await getTranslations("site.common"))("illustration")}
       </figcaption>
     </figure>
@@ -169,7 +159,6 @@ export async function RouteVisual() {
   return (
     <figure aria-label={`${t("routeFrom")} — ${t("routeTo")}`}>
       <div aria-hidden className="relative overflow-hidden rounded-3xl border border-border bg-surface p-7 shadow-lift">
-        <div className="bg-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
         <svg viewBox="0 0 400 170" className="relative h-auto w-full overflow-visible">
           <path className="draw" style={{ "--len": 420 } as React.CSSProperties} d="M50 120 C 120 10, 280 10, 350 120" fill="none" stroke="var(--c2c-accent)" strokeWidth="2" strokeDasharray="0" />
           <path d="M50 120 C 120 10, 280 10, 350 120" fill="none" stroke="var(--c2c-accent)" strokeOpacity="0.2" strokeWidth="8" strokeLinecap="round" />

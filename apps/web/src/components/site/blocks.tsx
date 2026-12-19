@@ -22,8 +22,8 @@ export function PageHero({
 }) {
   return (
     <section className="relative overflow-hidden border-b border-border">
-      <Waves className="opacity-90" />
-      <Container className="relative py-20 sm:py-28">
+      <span aria-hidden className="hero-grid absolute inset-0" />
+      <Container className="relative py-16 sm:py-20">
         <div className={`grid items-center gap-14 ${aside ? "lg:grid-cols-[1.15fr_1fr]" : ""}`}>
           <div className="flex max-w-3xl flex-col gap-6">
             {breadcrumb}
@@ -110,7 +110,7 @@ export function Steps({ steps, columns = 4 }: { steps: { title: string; body: st
     <ol className={`grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2 ${columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
       {steps.map((step, i) => (
         <li key={step.title} className="reveal flex flex-col gap-3 bg-surface p-7">
-          <span className="font-mono text-xs tracking-widest text-accent">{String(i + 1).padStart(2, "0")}</span>
+          <span className="font-mono text-xs text-accent">{String(i + 1).padStart(2, "0")}</span>
           <h3 className="text-lg font-medium text-navy">{step.title}</h3>
           <p className="leading-relaxed text-text-muted">{step.body}</p>
         </li>

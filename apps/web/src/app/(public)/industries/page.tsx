@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
+import { IndustryPicker } from "@/components/site/demos";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
 import { ArrowLink, ButtonLink, Section } from "@/components/site/ui";
@@ -17,10 +18,14 @@ const ICONS: Record<string, IconName> = {
 
 export default async function IndustriesPage() {
   const t = await getTranslations("site.industries");
+  const demos = await getTranslations("site.demos");
+  const shorts = demos.raw("industry.short") as Record<string, string>;
+  const industryItems = (t.raw("items") as { key: string; title: string; body: string; needs: string[] }[]).map((it) => ({ ...it, short: shorts[it.key] ?? it.title, icon: ICONS[it.key] ?? "spark" }));
   const items = t.raw("items") as { key: string; title: string; body: string; needs: string[] }[];
   return (
     <>
       <PageHero
+        aside={<IndustryPicker t={demos.raw("industry") as never} items={industryItems} />}
         breadcrumb={<Breadcrumbs page="industries" />}
         eyebrow={t("eyebrow")}
         title={t("title")}
@@ -42,7 +47,7 @@ export default async function IndustriesPage() {
             <li
               key={it.key}
               id={it.key}
-              className="reveal group relative flex scroll-mt-28 flex-col gap-6 overflow-hidden rounded-3xl border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1 hover:border-border-strong hover:shadow-lift sm:p-10"
+              className="reveal group relative flex scroll-mt-28 flex-col gap-6 overflow-hidden rounded-3xl border border-border bg-surface p-8 transition-colors duration-200 hover:border-border-strong sm:p-10"
             >
               <span aria-hidden className="absolute top-6 right-8 font-display text-7xl text-border transition-colors duration-300 group-hover:text-accent/15">
                 {String(i + 1).padStart(2, "0")}

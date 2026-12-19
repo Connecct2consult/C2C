@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
+import { WorldClocks } from "@/components/site/demos";
 import { CtaBand, PageHero } from "@/components/site/blocks";
 import { Icon } from "@/components/site/icons";
 import { ButtonLink, Eyebrow, Section, SectionHeader, Tag } from "@/components/site/ui";
@@ -12,12 +13,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
+  const demos = await getTranslations("site.demos");
   const t = await getTranslations("site.about");
   const c = await getTranslations("site.common");
   const values = t.raw("values") as { title: string; body: string }[];
   return (
     <>
       <PageHero
+        aside={<WorldClocks t={demos.raw("clocks") as never} places={demos.raw("clocks.places") as never} />}
         breadcrumb={<Breadcrumbs page="about" />}
         eyebrow={t("eyebrow")}
         title={t("title")}
@@ -55,7 +58,6 @@ export default async function AboutPage() {
       </Section>
 
       <section className="relative overflow-hidden bg-ink py-24 text-on-ink sm:py-32">
-        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
         <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-6 px-5 text-center">
           <p className="eyebrow text-on-ink-muted">{t("visionEyebrow")}</p>
           <p className="reveal display-lg text-on-ink">{t("visionTitle")}</p>
@@ -67,7 +69,7 @@ export default async function AboutPage() {
         <div className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
           {values.map((v, i) => (
             <div key={v.title} className="reveal flex flex-col gap-3 border-t border-border-strong pt-6">
-              <span className="font-mono text-xs tracking-widest text-accent">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-mono text-xs text-accent">{String(i + 1).padStart(2, "0")}</span>
               <h3 className="text-xl font-medium text-navy">{v.title}</h3>
               <p className="leading-relaxed text-text-muted">{v.body}</p>
             </div>

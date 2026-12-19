@@ -20,7 +20,6 @@ export default async function BookConsultationPage() {
   const next = t.raw(cal ? "nextCal" : "next") as { title: string; body: string }[];
   return (
     <section className="relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute -top-40 left-[-10%] size-[40rem] rounded-full bg-accent/[0.07] blur-3xl" />
       <Container className="relative grid gap-14 py-16 sm:py-24 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
         <div className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
           <Breadcrumbs page="book" />

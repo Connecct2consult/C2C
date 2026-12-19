@@ -38,7 +38,7 @@ export function PackageCard({
       }`}
     >
       <div className="flex min-h-7 items-center justify-between gap-3">
-        <h3 className="text-[0.8rem] font-semibold tracking-[0.16em] text-navy uppercase">{pkg.name}</h3>
+        <h3 className="text-sm font-semibold text-navy">{pkg.name}</h3>
         {pkg.popular ? <Tag tone="accent">{popularLabel}</Tag> : null}
       </div>
       <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">

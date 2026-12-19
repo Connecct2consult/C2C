@@ -7,7 +7,7 @@ import { Icon, type IconName } from "@/components/site/icons";
 import { JsonLd, organizationData, websiteData } from "@/components/site/json-ld";
 import { OfferBanner, type Package } from "@/components/site/pricing";
 import { ArrowLink, ButtonLink, Container, Eyebrow, IconBadge, Section, SectionHeader, Tag } from "@/components/site/ui";
-import { CommandCenterVisual } from "@/components/site/visuals";
+import { HandOff, TeamStrip, type TeamMember } from "@/components/site/demos";
 import { Waves } from "@/components/site/waves";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +35,8 @@ export default async function HomePage() {
   const pillars = t.raw("pillars") as { key: string; title: string; items: string; href: string }[];
   const journey = t.raw("journey") as string[];
   const flagship = site.raw("pricing.flagship") as Package[];
+  const demos = await getTranslations("site.demos");
+  const team: TeamMember[] = employees.map((e) => ({ key: e.key, name: e.name, icon: EMPLOYEE_ICONS[e.key] ?? "spark" }));
   const principleIcons: IconName[] = ["globe", "layers", "shield", "workflow", "cpu", "scale"];
 
   return (
@@ -42,17 +44,12 @@ export default async function HomePage() {
       <JsonLd data={[organizationData(t("metaDescription")), websiteData()]} />
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="relative overflow-hidden">
-        <Waves />
-        <Container className="relative grid items-center gap-16 pt-16 pb-28 sm:pt-24 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-36">
+        <span aria-hidden className="hero-grid absolute inset-0" />
+        <Container className="relative grid items-center gap-10 pt-16 pb-12 sm:pt-20 lg:grid-cols-[1fr_1fr] lg:gap-8 lg:pt-24 lg:pb-16">
           <div className="flex flex-col gap-7">
-            <Eyebrow className="rise">{t("heroEyebrow")}</Eyebrow>
-            <h1 className="display-xl rise text-navy" style={{ "--d": "80ms" } as React.CSSProperties}>
-              {t("heroTitle")} <span className="text-accent">{t("heroTitleAccent")}</span>
-            </h1>
-            <p className="rise max-w-xl text-lg leading-relaxed text-text-muted sm:text-xl" style={{ "--d": "160ms" } as React.CSSProperties}>
-              {t("heroLead")}
-            </p>
-            <div className="rise flex flex-wrap gap-3" style={{ "--d": "240ms" } as React.CSSProperties}>
+            <h1 className="display-xl text-navy">{t("heroTitle")}</h1>
+            <p className="max-w-xl text-lg leading-relaxed text-text-muted sm:text-xl">{t("heroLead")}</p>
+            <div className="flex flex-wrap gap-3">
               <ButtonLink href="/book-consultation" size="lg" arrow>
                 {t("heroPrimary")}
               </ButtonLink>
@@ -60,22 +57,17 @@ export default async function HomePage() {
                 {t("heroSecondary")}
               </ButtonLink>
             </div>
-            <ul className="rise mt-4 grid gap-3 border-t border-border pt-7 sm:grid-cols-3 sm:gap-5" style={{ "--d": "320ms" } as React.CSSProperties}>
-              {(t.raw("heroPoints") as string[]).map((p, i) => (
-                <li key={p} className="flex items-start gap-2.5 text-sm leading-snug text-text-muted">
-                  <Icon name={(["shield", "scale", "lock"] as const)[i]} className="mt-0.5 size-4 text-accent" />
-                  {p}
-                </li>
-              ))}
-            </ul>
-            <p className="rise font-mono text-[0.72rem] tracking-[0.14em] text-text-muted uppercase" style={{ "--d": "380ms" } as React.CSSProperties}>
-              {t("heroRegions")}
-            </p>
+            <p className="text-sm text-text-muted">{t("heroRegions")}</p>
           </div>
-          <div className="rise lg:ps-6" style={{ "--d": "260ms" } as React.CSSProperties}>
-            <CommandCenterVisual />
-          </div>
+          <HandOff t={{ ...(demos.raw("handoff") as object), example: demos("example") } as never} team={team} />
         </Container>
+        {/* the AI team, where other sites put a logo strip */}
+        <div className="relative border-t border-border">
+          <Container className="flex flex-col gap-4 py-7">
+            <p className="text-sm text-text-muted">{t("heroTeamLabel")}</p>
+            <TeamStrip team={team} />
+          </Container>
+        </div>
       </section>
 
       {/* ── Six service pillars + client journey ───────────────── */}
@@ -86,7 +78,7 @@ export default async function HomePage() {
             <li key={p.key} className="reveal">
               <Link
                 href={p.href}
-                className="group flex h-full flex-col gap-5 rounded-3xl border border-border bg-bg p-7 transition-all duration-300 hover:-translate-y-1 hover:border-border-strong hover:shadow-lift"
+                className="group flex h-full flex-col gap-5 rounded-3xl border border-border bg-bg p-7 transition-colors duration-200 hover:border-border-strong"
               >
                 <div className="flex items-center justify-between">
                   <IconBadge name={PILLAR_ICONS[p.key] ?? "spark"} />
@@ -101,13 +93,13 @@ export default async function HomePage() {
         <div className="reveal mt-14 flex flex-col gap-6">
           <p className="max-w-2xl text-lg leading-relaxed text-text-muted">{t("journeyLead")}</p>
           <ol className="relative grid grid-cols-2 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
-            <span aria-hidden className="absolute top-[1.1rem] right-[8%] left-[8%] hidden h-px bg-gradient-to-r from-border-strong via-coral/60 to-border-strong lg:block" />
+            <span aria-hidden className="absolute top-[1.1rem] right-[8%] left-[8%] hidden h-px bg-border-strong lg:block" />
             {journey.map((step, i) => (
               <li key={step} className="relative flex flex-col items-center gap-3 text-center">
                 <span className="relative z-10 inline-grid size-9 place-items-center rounded-full border border-border bg-surface font-mono text-xs text-accent shadow-soft">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <span className="text-sm font-semibold tracking-[0.16em] text-navy uppercase">{step}</span>
+                <span className="text-sm font-semibold text-navy">{step}</span>
               </li>
             ))}
           </ol>
@@ -123,7 +115,7 @@ export default async function HomePage() {
             <p className="text-lg leading-relaxed text-text-muted">{t("howLead")}</p>
           </div>
           <ol className="relative flex flex-col">
-            <span aria-hidden className="absolute top-3 bottom-3 left-[1.375rem] w-px bg-gradient-to-b from-accent/50 via-border to-border" />
+            <span aria-hidden className="absolute top-3 bottom-3 left-[1.375rem] w-px bg-border" />
             {(t.raw("howSteps") as { title: string; body: string }[]).map((s, i) => (
               <li key={s.title} className="reveal relative flex gap-6 pb-12 last:pb-0">
                 <span className="relative z-10 inline-grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface font-mono text-sm text-accent shadow-soft">
@@ -163,7 +155,7 @@ export default async function HomePage() {
                   <span className="inline-grid size-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-on-ink-accent transition-colors group-hover:border-on-ink-accent/40">
                     <Icon name={EMPLOYEE_ICONS[e.key] ?? "spark"} />
                   </span>
-                  <span className="font-mono text-[0.65rem] tracking-wider text-on-ink-muted uppercase">{e.stage}</span>
+                  <span className="text-xs text-on-ink-muted">{e.stage}</span>
                 </div>
                 <h3 className="text-lg font-medium text-on-ink">{e.name}</h3>
                 <p className="text-sm leading-relaxed text-on-ink-muted">{e.role}</p>
@@ -199,14 +191,14 @@ export default async function HomePage() {
             <li key={ind.key} className="reveal">
               <Link
                 href={`/industries#${ind.key}`}
-                className="group flex h-full items-start gap-4 rounded-3xl border border-border bg-bg p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-soft"
+                className="group flex h-full items-start gap-4 rounded-3xl border border-border bg-bg p-6 transition-colors duration-200 hover:border-border-strong hover:shadow-soft"
               >
                 <Icon name={INDUSTRY_ICONS[ind.key] ?? "building"} className="mt-0.5 size-5 text-accent" />
                 <span className="flex flex-1 flex-col gap-1.5">
                   <span className="font-medium text-navy">{ind.title}</span>
                   <span className="text-sm leading-relaxed text-text-muted">{ind.body}</span>
                 </span>
-                <Icon name="arrowUpRight" className="size-4 text-text-muted opacity-0 transition-all duration-300 group-hover:opacity-100" />
+                <Icon name="arrowUpRight" className="size-4 text-text-muted opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
               </Link>
             </li>
           ))}
@@ -226,12 +218,12 @@ export default async function HomePage() {
             <Link
               key={plan.key ?? plan.name}
               href="/pricing#flagship"
-              className={`reveal group flex flex-col gap-4 rounded-3xl border bg-surface p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-lift ${
+              className={`reveal group flex flex-col gap-4 rounded-3xl border bg-surface p-7 transition-colors duration-200 ${
                 plan.popular ? "border-coral/45 ring-1 ring-coral/20" : "border-border"
               }`}
             >
               <div className="flex min-h-7 items-center justify-between gap-3">
-                <span className="text-[0.8rem] font-semibold tracking-[0.16em] text-navy uppercase">{plan.name}</span>
+                <span className="text-sm font-semibold text-navy">{plan.name}</span>
                 {plan.popular ? <Tag tone="accent">{site("pricing.popular")}</Tag> : null}
               </div>
               <p className="flex items-baseline gap-1.5">

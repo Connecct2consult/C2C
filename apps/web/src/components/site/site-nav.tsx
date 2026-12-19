@@ -116,6 +116,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
     <header
       ref={headerRef}
       className={`sticky top-0 z-40 border-b backdrop-blur-xl backdrop-saturate-150 transition-[border-color,box-shadow] duration-300 ${
+
         scrolled || mobileOpen ? "border-border bg-[var(--c2c-glass)] shadow-soft" : "border-transparent bg-[var(--c2c-glass)]"
       }`}
     >
@@ -150,7 +151,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
             </button>
             <div
               id={servicesId}
-              className={`absolute top-full left-1/2 w-[26rem] -translate-x-1/2 pt-3 transition-all duration-200 ease-out ${
+              className={`absolute top-full left-1/2 w-[26rem] -translate-x-1/2 pt-3 transition-[opacity,transform] duration-200 ease-out ${
                 servicesOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"
               }`}
             >
@@ -194,9 +195,11 @@ export function SiteNav({ l }: { l: NavLabels }) {
           <ThemeIconButton label={l.toggleTheme} />
           <div className="hidden items-center gap-1.5 sm:flex">
             {showLogIn ? (
-              <Link href="/login" className={buttonClass("ghost")}>
-                {l.logIn}
-              </Link>
+              <span className="hidden xl:contents">
+                <Link href="/login" className={buttonClass("ghost")}>
+                  {l.logIn}
+                </Link>
+              </span>
             ) : null}
             <Link href="/book-consultation" className={buttonClass("primary")}>
               {l.bookShort}

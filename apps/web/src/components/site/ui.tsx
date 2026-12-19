@@ -75,16 +75,16 @@ export function SectionHeader({
 
 type Variant = "primary" | "secondary" | "ghost" | "light" | "outlineLight";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-navy text-bg shadow-soft hover:shadow-lift hover:-translate-y-px",
+  primary: "bg-navy text-bg shadow-soft hover:bg-navy/90",
   secondary: "border border-border-strong bg-surface text-navy hover:border-navy/40 hover:bg-surface-muted",
   ghost: "text-navy hover:bg-surface-muted",
-  light: "bg-white text-[#142b50] hover:-translate-y-px hover:shadow-lift",
+  light: "bg-white text-[#142b50] hover:bg-white/90",
   outlineLight: "border border-white/25 text-on-ink hover:border-white/50 hover:bg-white/5",
 };
 
 export function buttonClass(variant: Variant = "primary", size: "md" | "lg" = "md") {
   const sizing = size === "lg" ? "h-12 px-6 text-[0.95rem]" : "h-10 px-4.5 text-sm";
-  return `group inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-all duration-200 ease-out focus-visible:outline-offset-4 ${sizing} ${VARIANTS[variant]}`;
+  return `group inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,border-color,color,opacity,transform] duration-200 ease-out active:scale-[0.98] focus-visible:outline-offset-4 ${sizing} ${VARIANTS[variant]}`;
 }
 
 export function ButtonLink({
@@ -149,7 +149,7 @@ export function Card({
     <div
       className={`relative flex flex-col rounded-3xl border border-border bg-surface p-7 ${
         interactive
-          ? "transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border-strong hover:shadow-lift"
+          ? "transition-colors duration-200 ease-out hover:border-border-strong"
           : ""
       } ${className}`}
     >
@@ -185,7 +185,7 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
     draft: "border-dashed border-amber-600/50 bg-amber-50 text-amber-800 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-300",
   }[tone];
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono whitespace-nowrap text-[0.7rem] tracking-wide uppercase ${t}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono whitespace-nowrap text-xs ${t}`}>
       {children}
     </span>
   );

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { JsonLd, faqData } from "@/components/site/json-ld";
 import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
+import { PricingBuilder, type BuilderItem } from "@/components/site/demos";
 import { CtaBand, Faq, PageHero } from "@/components/site/blocks";
 import { OfferBanner, PackageCard, PriceList, type Package, type PriceArea } from "@/components/site/pricing";
 import { ArrowLink, ButtonLink, CheckList, Container, Section, SectionHeader } from "@/components/site/ui";
@@ -20,6 +21,14 @@ type Partner = { name: string; first: string; recurring: string; model: string }
 
 export default async function PricingPage() {
   const t = await getTranslations("site.pricing");
+  const demos = await getTranslations("site.demos");
+  const builderItems: BuilderItem[] = [];
+  for (const area of t.raw("areas") as { key: string; nav: string; lists: { title?: string; items: { name: string; price: string }[] }[] }[]) {
+    const found = area.lists.flatMap((l) => l.items.map((it) => ({ ...it, list: l.title }))).find((it) => /^(From )?\$[\d,]+\/mo$/.test(it.price));
+    if (found && builderItems.length < 7) {
+      builderItems.push({ id: area.key, area: area.nav, name: found.list && found.name.length < 14 ? `${found.list}: ${found.name}` : found.name, price: found.price, amount: Number(found.price.replace(/[^\d]/g, "")) });
+    }
+  }
   const c = await getTranslations("site.common");
   const flagship = t.raw("flagship") as Package[];
   const areas = t.raw("areas") as PriceArea[];
@@ -37,6 +46,7 @@ export default async function PricingPage() {
     <>
       <JsonLd data={faqData(t.raw("faq") as { q: string; a: string }[])} />
       <PageHero
+        aside={<PricingBuilder t={demos.raw("pricing") as never} items={builderItems} />}
         breadcrumb={<Breadcrumbs page="pricing" />}
         eyebrow={t("eyebrow")}
         title={t("title")}
@@ -175,7 +185,7 @@ export default async function PricingPage() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {departments.map((d) => (
             <li key={d.name} className="reveal flex flex-col gap-3 rounded-3xl border border-border bg-bg p-7">
-              <h3 className="text-[0.8rem] font-semibold tracking-[0.16em] text-navy uppercase">{d.name}</h3>
+              <h3 className="text-sm font-semibold text-navy">{d.name}</h3>
               <p className="font-display text-3xl text-accent">{d.price}</p>
               <p className="leading-relaxed text-text-muted">{d.body}</p>
             </li>
@@ -189,7 +199,7 @@ export default async function PricingPage() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {commercial.map((m) => (
             <li key={m.name} className="reveal flex flex-col gap-2 rounded-3xl border border-border bg-surface p-7">
-              <h3 className="text-[0.8rem] font-semibold tracking-[0.16em] text-text-muted uppercase">{m.name}</h3>
+              <h3 className="text-sm font-semibold text-text-muted">{m.name}</h3>
               <p className="font-display text-2xl text-navy">{m.value}</p>
               <p className="text-[0.95rem] leading-relaxed text-text-muted">{m.body}</p>
             </li>
@@ -210,7 +220,7 @@ export default async function PricingPage() {
             <thead>
               <tr className="border-b border-border">
                 {(["partner", "first", "recurring", "model"] as const).map((k) => (
-                  <th key={k} scope="col" className="px-6 py-4 text-start font-mono text-[0.7rem] font-normal tracking-wider text-text-muted uppercase">
+                  <th key={k} scope="col" className="px-6 py-4 text-start text-xs font-normal text-text-muted">
                     {t(`partnersHead.${k}`)}
                   </th>
                 ))}

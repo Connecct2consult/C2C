@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { JsonLd, serviceData } from "@/components/site/json-ld";
 import { pageMetadata } from "@/lib/site/seo";
 import { getTranslations } from "next-intl/server";
+import { LaunchTracker } from "@/components/site/demos";
 import { CtaBand, PageHero, Steps } from "@/components/site/blocks";
 import { Icon, type IconName } from "@/components/site/icons";
 import { ArrowLink, ButtonLink, Card, CheckList, IconBadge, Section, SectionHeader } from "@/components/site/ui";
-import { RouteVisual } from "@/components/site/visuals";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.solutions");
@@ -18,6 +18,7 @@ const SERVICE_ICONS: Record<string, IconName> = {
 };
 
 export default async function BusinessSolutionsPage() {
+  const demos = await getTranslations("site.demos");
   const t = await getTranslations("site.solutions");
   const services = t.raw("services") as { key: string; anchor: string; title: string; body: string; items: string[] }[];
   return (
@@ -38,7 +39,7 @@ export default async function BusinessSolutionsPage() {
             </ButtonLink>
           </>
         }
-        aside={<RouteVisual />}
+        aside={<LaunchTracker t={demos.raw("launch") as never} />}
       />
 
       <Section id="services">
@@ -52,7 +53,7 @@ export default async function BusinessSolutionsPage() {
               <CheckList items={s.items} className="mt-6 mb-8" />
               <ArrowLink href={`/pricing#${s.anchor}`} className="mt-auto">
                 {t("pricesCta")}
-                <span className="sr-only"> — {s.title}</span>
+                <span className="sr-only">, {s.title}</span>
               </ArrowLink>
             </Card>
           ))}
