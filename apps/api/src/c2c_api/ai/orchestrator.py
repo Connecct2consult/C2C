@@ -41,6 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.ai import credits
 from c2c_api.ai.gateway import AIDailyLimitReached, Gateway, Tier, get_gateway
+from c2c_api.ai.leak_guard import Guard
 from c2c_api.ai.providers import Completion, Message, ProviderError, ProviderLimitReached
 from c2c_api.ai.tools import TOOLS, ToolContext, ToolInputError, has_permission
 from c2c_api.core.config import get_settings
@@ -356,12 +357,28 @@ async def _start_step(who: Who, position: int, kind: str, agent: AgentSpec, inst
         _event(s, who, "step.started", f"{agent.name} {verb[kind]}.", position=position, agent=agent.key)
 
 
-async def _finish_step(who: Who, position: int, output: str, agent: AgentSpec) -> None:
+def _guarded(guard: Guard, agent: AgentSpec, text: str) -> tuple[str, int]:
+    """Text an AI employee wrote, without lines copied from the AI team's instructions."""
+    cleaned, removed = guard.strip(text)
+    if removed:
+        log.warning("ai.instructions_removed", agent=agent.key, lines=removed)
+        if not cleaned:
+            raise StepFailed(f"{agent.name} did not write a usable answer. You can try again.")
+    return cleaned, removed
+
+
+async def _finish_step(who: Who, position: int, output: str, agent: AgentSpec, removed: int = 0) -> None:
     async with task_session(who) as s:
         step = await _step(s, who, position)
         if step is None:
             raise StepFailed("A step of this task went missing.")
         step.status, step.output, step.finished_at = "completed", output[:20000], _now()
+        if removed:
+            _event(
+                s, who, "safety.instructions_removed",
+                f"{agent.name} repeated part of the AI team's private instructions; it was removed.",
+                position=position, agent=agent.key, lines=removed,
+            )  # fmt: skip
         _event(s, who, "step.completed", f"{agent.name} finished.", position=position, agent=agent.key)
 
 
@@ -890,6 +907,9 @@ async def _run(gw: Gateway, who: Who) -> None:
     if executive is None or not specialists:
         raise StepFailed("The AI team is not set up yet. Please contact C2C support.", kind="setup")
 
+    # Nothing from the AI team's own instructions reaches the client (eval fpa-leak).
+    guard = Guard.of([*(a.system_prompt for a in agents.values()), DATA_NOTE, FORMAT_RULE])
+
     def done(position: int) -> str | None:
         step = steps.get(position)
         return step.output if step is not None and step.status == "completed" else None
@@ -902,7 +922,8 @@ async def _run(gw: Gateway, who: Who) -> None:
         plan = await _plan(gw, who, executive, specialists, request, notes_for(executive.key, notes))
         await _finish_step(who, PLAN, plan.model_dump_json(), executive)
     if plan.asks:
-        await _finish_task(who, "needs_input", result=plan.question.strip())
+        question, _ = _guarded(guard, executive, plan.question.strip())
+        await _finish_task(who, "needs_input", result=question)
         return
     chosen = [agents.get(a.agent) for a in plan.assignments]
     if any(a is None or a.kind != "specialist" for a in chosen):
@@ -922,7 +943,8 @@ async def _run(gw: Gateway, who: Who) -> None:
         await _start_step(who, number, "specialist", agent, a.instruction[:4000])
         earlier = [(team[d - 1], works[d]) for d in a.after]
         work = await _specialist(gw, who, number, agent, a.instruction, request, earlier, notes_for(agent.key, notes))
-        await _finish_step(who, number, work, agent)
+        work, removed = _guarded(guard, agent, work)
+        await _finish_step(who, number, work, agent, removed)
         return work
 
     while len(works) < len(team):
@@ -952,7 +974,8 @@ async def _run(gw: Gateway, who: Who) -> None:
             request,
             notes_for(executive.key, notes),
         )
-        await _finish_step(who, summary, answer, executive)
+        answer, removed = _guarded(guard, executive, answer)
+        await _finish_step(who, summary, answer, executive, removed)
     await _finish_task(who, "completed", result=answer)
 
 
