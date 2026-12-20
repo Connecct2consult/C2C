@@ -6,6 +6,9 @@
   Cloudflare's free plan also refuses calls past its own allowance and never charges, so the cap
   is a courtesy that turns "provider error" into a clear message, not the only protection.
 * A provider not cleared for client data (``allowed_for_client_data``) never receives it.
+* Free backups (NVIDIA, Cerebras, Groq; D-09) are tried in order when the main provider's
+  allowance is used up (our cap or its HTTP 429). None is cleared for client data, so they only
+  ever answer for companies holding made-up data (``client_data=False``).
 * Each call is logged with provider, model, purpose, organisation, tokens, units and timing.
   Prompt and answer text are never logged.
 """
@@ -30,6 +33,7 @@ from c2c_api.ai.providers import (
     Message,
     OpenAICompatibleProvider,
     ProviderError,
+    ProviderLimitReached,
 )
 from c2c_api.core.config import Settings, get_settings
 
@@ -38,6 +42,12 @@ log = structlog.get_logger()
 Tier = Literal["large", "small"]
 
 CLOUDFLARE_BASE = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
+# Free backups for testing, in the order they are tried (D-09).
+BACKUP_BASES = {
+    "nvidia": "https://integrate.api.nvidia.com/v1",
+    "cerebras": "https://api.cerebras.ai/v1",
+    "groq": "https://api.groq.com/openai/v1",
+}
 
 
 class AIDailyLimitReached(ProviderError):
@@ -100,6 +110,18 @@ class RedisUsageCounter:
             log.warning("ai.usage_counter_unavailable")
 
 
+@dataclass(frozen=True, slots=True)
+class Backup:
+    """A provider tried when the main one's allowance is used up, with its own model names."""
+
+    provider: LLMProvider
+    model_large: str
+    model_small: str
+
+    def model_for(self, tier: Tier) -> str:
+        return self.model_large if tier == "large" else self.model_small
+
+
 @dataclass
 class Gateway:
     provider: LLMProvider
@@ -107,6 +129,7 @@ class Gateway:
     model_small: str
     daily_unit_limit: float
     counter: UsageCounter
+    backups: list[Backup] = field(default_factory=list)
 
     def model_for(self, tier: Tier) -> str:
         return self.model_large if tier == "large" else self.model_small
@@ -125,27 +148,39 @@ class Gateway:
     ) -> Completion:
         """``client_data``: the messages contain a client organisation's data (the default, to be
         safe). ``purpose``: a short label such as ``executive.plan`` for the usage log."""
-        if client_data and not self.provider.allowed_for_client_data:
+        routes = [Backup(self.provider, self.model_large, self.model_small), *self.backups]
+        routes = [r for r in routes if r.provider.allowed_for_client_data or not client_data]
+        if not routes:
             raise ClientDataNotAllowed(f"{self.provider.name} may not receive client data")
-        if self.daily_unit_limit > 0 and await self.counter.used_today() >= self.daily_unit_limit:
-            raise AIDailyLimitReached("today's AI allowance is used up; it resets at 00:00 UTC")
-
-        model = self.model_for(tier)
-        try:
-            result = await self.provider.complete(
-                messages, model=model, max_tokens=max_tokens, temperature=temperature, json_schema=json_schema
-            )
-        except ProviderError as exc:
-            log.warning(
-                "ai.call_failed",
-                provider=self.provider.name,
-                model=model,
-                purpose=purpose,
-                org_id=str(org_id) if org_id else None,
-                error=type(exc).__name__,
-                status=exc.status,
-            )
-            raise
+        capped = self.daily_unit_limit > 0 and await self.counter.used_today() >= self.daily_unit_limit
+        last: ProviderError | None = None
+        for route in routes:
+            if capped and route.provider is self.provider:
+                continue  # our own daily stop applies to the main provider (its units)
+            model = route.model_for(tier)
+            try:
+                result = await route.provider.complete(
+                    messages, model=model, max_tokens=max_tokens, temperature=temperature, json_schema=json_schema
+                )
+            except ProviderError as exc:
+                log.warning(
+                    "ai.call_failed",
+                    provider=route.provider.name,
+                    model=model,
+                    purpose=purpose,
+                    org_id=str(org_id) if org_id else None,
+                    error=type(exc).__name__,
+                    status=exc.status,
+                )
+                if isinstance(exc, ProviderLimitReached):
+                    last = exc  # this one's allowance is used up: try the next
+                    continue
+                raise
+            break
+        else:
+            if capped or last is None:
+                raise AIDailyLimitReached("today's AI allowance is used up; it resets at 00:00 UTC")
+            raise last
         # The cap counts provider units (Cloudflare neurons); simulated answers cost nothing.
         if result.units > 0:
             await self.counter.add(result.units)
@@ -179,6 +214,30 @@ def build_provider(settings: Settings) -> LLMProvider:
     return FakeProvider()
 
 
+def build_backups(settings: Settings) -> list[Backup]:
+    """The free backups whose keys are set, in order. Never cleared for client data (D-09)."""
+    keys = {
+        "nvidia": (settings.nvidia_api_key, settings.nvidia_model_large, settings.nvidia_model_small),
+        "cerebras": (settings.cerebras_api_key, settings.cerebras_model_large, settings.cerebras_model_small),
+        "groq": (settings.groq_api_key, settings.groq_model_large, settings.groq_model_small),
+    }
+    return [
+        Backup(
+            OpenAICompatibleProvider(
+                name=name,
+                base_url=BACKUP_BASES[name],
+                api_key=key.get_secret_value(),
+                allowed_for_client_data=False,
+                timeout_seconds=settings.ai_timeout_seconds,
+            ),
+            large,
+            small,
+        )
+        for name, (key, large, small) in keys.items()
+        if key is not None and key.get_secret_value()
+    ]
+
+
 @lru_cache
 def get_gateway() -> Gateway:
     settings = get_settings()
@@ -193,4 +252,5 @@ def get_gateway() -> Gateway:
         model_small=settings.ai_model_small,
         daily_unit_limit=settings.ai_daily_unit_limit,
         counter=counter,
+        backups=build_backups(settings),
     )

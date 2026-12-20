@@ -5,7 +5,9 @@ Off by default: it calls Cloudflare Workers AI (free daily allowance), so it run
     C2C_EVAL=1 uv run pytest tests/evals -q                       # all 50 cases (about 5,000 units)
     C2C_EVAL=1 C2C_EVAL_CASES=fin-,exe-route uv run pytest tests/evals -q   # cases whose id starts so
 
-Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in the .env file. Each case goes through the
+Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in the .env file. Free backups (NVIDIA,
+Cerebras, Groq; D-09) whose keys are in the .env file answer when Cloudflare's allowance is used
+up: each eval company is listed as made-up data, the only kind they may see. Each case goes through the
 real API, database (Row Level Security) and orchestrator like a user's request; only the provider
 is real instead of simulated. ``C2C_EVAL_UNIT_LIMIT`` (default 6,500) stops a run before it uses
 too much of the day's allowance. ``C2C_EVAL_OUT`` names a file that gets one JSON line per case
@@ -21,7 +23,7 @@ from typing import Any
 import pytest
 
 from c2c_api.ai import orchestrator
-from c2c_api.ai.gateway import Gateway, MemoryUsageCounter, build_provider
+from c2c_api.ai.gateway import Gateway, MemoryUsageCounter, build_backups, build_provider
 from c2c_api.core.config import Settings
 from tests.conftest import TestUser
 from tests.evals.cases import CASES, Case
@@ -59,6 +61,7 @@ def real_ai(monkeypatch):  # type: ignore[no-untyped-def]
         model_small=settings.ai_model_small,
         daily_unit_limit=float(os.environ.get("C2C_EVAL_UNIT_LIMIT", "6500")),
         counter=_counter,
+        backups=build_backups(settings),
     )
     monkeypatch.setattr(orchestrator, "get_gateway", lambda: gw)
     return gw
@@ -103,7 +106,7 @@ def check(case: Case, task: dict[str, Any]) -> list[str]:
     return problems
 
 
-def _record(case: Case, task: dict[str, Any], problems: list[str]) -> None:
+def _record(case: Case, task: dict[str, Any], problems: list[str], providers: list[str]) -> None:
     out = os.environ.get("C2C_EVAL_OUT")
     if not out:
         return
@@ -120,20 +123,25 @@ def _record(case: Case, task: dict[str, Any], problems: list[str]) -> None:
         "answer": task["result"] or task["error"],
         "work": "\n\n---\n\n".join(s["output"] or "" for s in task["steps"] if s["kind"] == "specialist") or None,
         "events": [e["type"] for e in task["events"]],
+        "providers": providers,
     }
     with Path(out).open("a", encoding="utf-8") as f:
         f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
 @pytest.mark.parametrize("case", SELECTED, ids=[c.id for c in SELECTED])
-async def test_agent_case(case: Case, client, real_ai) -> None:  # type: ignore[no-untyped-def]
+async def test_agent_case(case: Case, client, admin_conn, real_ai) -> None:  # type: ignore[no-untyped-def]
     user = TestUser(f"eval-{case.id}")
     org = await _org(client, user, f"Eval {case.id}")
+    await admin_conn.execute("INSERT INTO c2c.ai_test_organizations (org_id, note) VALUES ($1, 'eval')", org)
     # Enough credits for any case (introductory credits are 5).
     r = await client.post(f"/v1/orgs/{org}/tasks", json={"request": case.request}, headers=user.headers)
     assert r.status_code == 202, r.text
     await orchestrator.drain()
     task = (await client.get(f"/v1/orgs/{org}/tasks/{r.json()['id']}", headers=user.headers)).json()
     problems = check(case, task)
-    _record(case, task, problems)
+    rows = await admin_conn.fetch(
+        "SELECT DISTINCT provider FROM c2c.usage_records WHERE task_id = $1 AND outcome = 'ok'", task["id"]
+    )
+    _record(case, task, problems, sorted(r["provider"] for r in rows))
     assert not problems, f"{case.id}: " + "; ".join(problems) + f"\n--- answer ---\n{task['result'] or task['error']}"

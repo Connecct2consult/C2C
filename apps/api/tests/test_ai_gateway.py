@@ -172,3 +172,82 @@ def test_build_provider_from_settings() -> None:
     )
     assert isinstance(provider, OpenAICompatibleProvider)
     assert provider.allowed_for_client_data is True
+
+
+# ---------- free backups for testing (D-09) ----------
+def limited(name: str = "cloudflare") -> OpenAICompatibleProvider:
+    return OpenAICompatibleProvider(
+        name=name,
+        base_url="https://api.limited.test/v1",
+        api_key="test-key",
+        allowed_for_client_data=name == "cloudflare",
+        transport=httpx.MockTransport(lambda request: httpx.Response(429)),
+    )
+
+
+def with_backups(primary, *backups, limit: float = 0, used: float = 0) -> Gateway:  # type: ignore[no-untyped-def]
+    from c2c_api.ai.gateway import Backup, _today
+
+    counter = MemoryUsageCounter()
+    if used:
+        counter.totals[_today()] = used
+    return Gateway(
+        provider=primary,
+        model_large="cf-big",
+        model_small="cf-small",
+        daily_unit_limit=limit,
+        counter=counter,
+        backups=[Backup(b, f"{b.name}-big", f"{b.name}-small") for b in backups],
+    )
+
+
+def backup(name: str) -> FakeProvider:
+    return FakeProvider(name=name, allowed_for_client_data=False, responder=lambda m, s: f"answer from {name}")
+
+
+async def test_backups_answer_in_order_when_the_allowance_is_used_up() -> None:
+    nvidia, groq = backup("nvidia"), backup("groq")
+    gw = with_backups(limited(), limited("cerebras"), nvidia, groq)
+    result = await gw.complete(MSGS, purpose="test", tier="large", client_data=False)
+    assert (result.provider, result.text, result.model) == ("nvidia", "answer from nvidia", "nvidia-big")
+    assert groq.calls == []
+
+
+async def test_backups_never_see_client_data() -> None:
+    nvidia = backup("nvidia")
+    with pytest.raises(ProviderLimitReached):
+        await with_backups(limited(), nvidia).complete(MSGS, purpose="test")  # client_data defaults to True
+    with pytest.raises(AIDailyLimitReached):
+        await with_backups(FakeProvider(), nvidia, limit=10, used=50).complete(MSGS, purpose="test")
+    assert nvidia.calls == []
+    with pytest.raises(ClientDataNotAllowed):
+        await with_backups(backup("nvidia")).complete(MSGS, purpose="test")
+
+
+async def test_our_daily_stop_skips_only_the_main_provider() -> None:
+    main, nvidia = FakeProvider(), backup("nvidia")
+    gw = with_backups(main, nvidia, limit=10, used=50)
+    assert (await gw.complete(MSGS, purpose="test", client_data=False)).provider == "nvidia"
+    assert main.calls == []
+    with pytest.raises(AIDailyLimitReached):
+        await with_backups(main, limited("groq"), limit=10, used=50).complete(MSGS, purpose="t", client_data=False)
+
+
+async def test_other_failures_do_not_fall_back() -> None:
+    broken = cloudflare_like(lambda request: httpx.Response(500))
+    nvidia = backup("nvidia")
+    with pytest.raises(ProviderUnavailable):
+        await with_backups(broken, nvidia).complete(MSGS, purpose="test", client_data=False)
+    assert nvidia.calls == []
+
+
+def test_backups_built_only_from_keys_and_never_for_client_data() -> None:
+    from c2c_api.ai.gateway import build_backups
+
+    assert build_backups(Settings(nvidia_api_key=None, cerebras_api_key=None, groq_api_key=None)) == []
+    built = build_backups(Settings(nvidia_api_key="n", cerebras_api_key=None, groq_api_key="g"))
+    assert [(b.provider.name, b.provider.allowed_for_client_data) for b in built] == [
+        ("nvidia", False),
+        ("groq", False),
+    ]
+    assert (built[0].model_large, built[1].model_small) == ("openai/gpt-oss-120b", "openai/gpt-oss-20b")

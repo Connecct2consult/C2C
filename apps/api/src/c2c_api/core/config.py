@@ -51,6 +51,19 @@ class Settings(BaseSettings):
     # Our own stop before the provider's free allowance (Cloudflare: 10,000 neurons a day, reset
     # 00:00 UTC). 0 = no cap of our own.
     ai_daily_unit_limit: float = 9000
+    # Free backups for testing (D-09), tried in this order when Cloudflare's allowance is used up.
+    # Each is used only when its key is set, and only for companies listed in
+    # c2c.ai_test_organizations (made-up data): their terms allow testing only or let them keep
+    # prompts, so the gateway never sends them a real client's data.
+    nvidia_api_key: SecretStr | None = None
+    nvidia_model_large: str = "openai/gpt-oss-120b"
+    nvidia_model_small: str = "openai/gpt-oss-20b"
+    cerebras_api_key: SecretStr | None = None
+    cerebras_model_large: str = "gpt-oss-120b"
+    cerebras_model_small: str = "gpt-oss-120b"
+    groq_api_key: SecretStr | None = None
+    groq_model_large: str = "openai/gpt-oss-120b"
+    groq_model_small: str = "openai/gpt-oss-20b"
     ai_timeout_seconds: float = 60
     # AI credits (backlog E2-7; spec Part 12). What a request costs: provider units (Cloudflare
     # neurons, which already reflect the model and tokens) per credit, plus a charge per tool used.

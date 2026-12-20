@@ -36,7 +36,7 @@ from typing import Any, Literal
 
 import structlog
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.ai import credits
@@ -181,6 +181,9 @@ class Who:
     task_id: uuid.UUID
     org_id: uuid.UUID
     user_id: uuid.UUID
+    # The company holds made-up data only (c2c.ai_test_organizations): free trial AI backups
+    # may answer for it. False for every real client (D-09).
+    test_data: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -525,7 +528,7 @@ async def _call[T](
                 purpose=purpose,
                 tier=agent.tier,
                 org_id=who.org_id,
-                client_data=True,
+                client_data=not who.test_data,
                 max_tokens=agent.max_output_tokens,
                 json_schema=json_schema,
             )
@@ -979,6 +982,18 @@ async def _run(gw: Gateway, who: Who) -> None:
     await _finish_task(who, "completed", result=answer)
 
 
+ALLOWANCE_USED_UP = "Today's free AI allowance is used up. Please try again tomorrow."
+
+
+async def _is_test_org(who: Who) -> bool:
+    """Is the company listed as holding made-up data only (0026)? Real clients never are."""
+    async with task_session(who) as s:
+        found = await s.execute(
+            text("SELECT 1 FROM c2c.ai_test_organizations WHERE org_id = :org"), {"org": who.org_id}
+        )
+        return found.first() is not None
+
+
 async def run_task(
     task_id: uuid.UUID, org_id: uuid.UUID, user_id: uuid.UUID, *, gateway: Gateway | None = None
 ) -> None:
@@ -986,14 +1001,11 @@ async def run_task(
     who = Who(task_id=task_id, org_id=org_id, user_id=user_id)
     _budget.set(Budget(started=time.monotonic()))
     try:
+        who = Who(task_id=task_id, org_id=org_id, user_id=user_id, test_data=await _is_test_org(who))
         await _run(gateway or get_gateway(), who)
-    except AIDailyLimitReached:
-        await _finish_task(
-            who,
-            "failed",
-            error="Today's free AI allowance is used up. It resets at 00:00 UTC; please try again then.",
-            kind="allowance",
-        )
+    except (AIDailyLimitReached, ProviderLimitReached):
+        # Every provider this company may use said its allowance is used up (after retries).
+        await _finish_task(who, "failed", error=ALLOWANCE_USED_UP, kind="allowance")
     except StepFailed as exc:
         await _finish_task(who, "failed", error=str(exc), kind=exc.kind)
     except ProviderError as exc:
