@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
@@ -19,7 +19,7 @@ export async function generateMetadata() {
 async function Reports({ params, searchParams }: Props) {
   const { orgId } = await params;
   if (!isUuid(orgId)) notFound();
-  const me = await api<Me>("/v1/me");
+  const me = await apiRead<Me>("/v1/me");
   const membership = me.memberships.find((m) => m.org_id === orgId);
   if (!membership) notFound();
   const perms = uiPermissions(membership.role);
@@ -30,7 +30,7 @@ async function Reports({ params, searchParams }: Props) {
   const page = Math.max(1, Math.min(1000, Number.parseInt(raw ?? "", 10) || 1));
   let data: ReportPage;
   try {
-    data = await api<ReportPage>(
+    data = await apiRead<ReportPage>(
       `/v1/orgs/${orgId}/reports?limit=${REPORTS_PAGE_SIZE}&offset=${(page - 1) * REPORTS_PAGE_SIZE}`,
     );
   } catch (e) {

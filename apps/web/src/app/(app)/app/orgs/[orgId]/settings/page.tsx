@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import Link from "next/link";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, apiRead } from "@/lib/api";
 import type { Me } from "@/lib/types";
 import { uiPermissions } from "@/lib/navigation";
 import { DeleteForm } from "./delete-form";
@@ -19,7 +19,7 @@ async function Settings({ params }: { params: PageProps<"/app/orgs/[orgId]/setti
   const { orgId } = await params;
   let org: Org;
   try {
-    org = await api<Org>(`/v1/orgs/${orgId}`);
+    org = await apiRead<Org>(`/v1/orgs/${orgId}`);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
     throw e;
@@ -27,7 +27,7 @@ async function Settings({ params }: { params: PageProps<"/app/orgs/[orgId]/setti
   const perms = uiPermissions(org.role);
   if (!perms.has("org.update")) notFound(); // hide the page; the API refuses changes anyway
   const t = await getTranslations("settings");
-  const me = perms.has("org.delete") ? await api<Me>("/v1/me") : null;
+  const me = perms.has("org.delete") ? await apiRead<Me>("/v1/me") : null;
 
   return (
     <div className="flex flex-col gap-8">

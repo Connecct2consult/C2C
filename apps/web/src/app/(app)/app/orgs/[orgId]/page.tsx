@@ -7,7 +7,7 @@ import { agentIcon } from "@/components/app/agent-bot";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { LoadingText } from "@/components/loading";
 import { Icon, type IconName } from "@/components/site/icons";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { DASHBOARD_CARDS, type BusinessDashboard, cardCount, dueHref, dueState } from "@/lib/dashboard";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
@@ -43,11 +43,11 @@ const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "
 
 async function loadTeam(orgId: string) {
   const [agents, tasks] = await Promise.all([
-    api<Agent[]>(`/v1/orgs/${orgId}/agents`),
-    api<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
+    apiRead<Agent[]>(`/v1/orgs/${orgId}/agents`),
+    apiRead<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
   ]);
   const details = await Promise.all(
-    tasks.slice(0, ROSTER_TASKS).map((x) => api<Task>(`/v1/orgs/${orgId}/tasks/${x.id}`)),
+    tasks.slice(0, ROSTER_TASKS).map((x) => apiRead<Task>(`/v1/orgs/${orgId}/tasks/${x.id}`)),
   );
   return { agents, tasks, details };
 }
@@ -55,7 +55,7 @@ async function loadTeam(orgId: string) {
 async function Dashboard({ params }: Pick<Props, "params">) {
   const { orgId } = await params;
   if (!isUuid(orgId)) notFound();
-  const me = await api<Me>("/v1/me");
+  const me = await apiRead<Me>("/v1/me");
   const membership = me.memberships.find((m) => m.org_id === orgId);
   if (!membership) notFound();
   const perms = uiPermissions(membership.role);
@@ -65,8 +65,8 @@ async function Dashboard({ params }: Pick<Props, "params">) {
   let team: { agents: Agent[]; tasks: TaskSummary[]; details: Task[] } | null = null;
   try {
     [data, members, team] = await Promise.all([
-      perms.has("business.read") ? api<BusinessDashboard>(`/v1/orgs/${orgId}/business/dashboard`) : null,
-      perms.has("members.read") ? api<{ status: string }[]>(`/v1/orgs/${orgId}/members`) : null,
+      perms.has("business.read") ? apiRead<BusinessDashboard>(`/v1/orgs/${orgId}/business/dashboard`) : null,
+      perms.has("members.read") ? apiRead<{ status: string }[]>(`/v1/orgs/${orgId}/members`) : null,
       perms.has("tasks.read") ? loadTeam(orgId) : null,
     ]);
   } catch (e) {

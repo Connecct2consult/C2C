@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, apiRead } from "@/lib/api";
 import { uiPermissions } from "@/lib/navigation";
 import { LoadingText } from "@/components/loading";
 import { type Me, type Member, ORG_ROLES } from "@/lib/types";
@@ -16,12 +16,12 @@ async function Members({ params }: { params: PageProps<"/app/orgs/[orgId]/member
   const { orgId } = await params;
   let members: Member[];
   try {
-    members = await api<Member[]>(`/v1/orgs/${orgId}/members`);
+    members = await apiRead<Member[]>(`/v1/orgs/${orgId}/members`);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) notFound();
     throw e;
   }
-  const me = await api<Me>("/v1/me");
+  const me = await apiRead<Me>("/v1/me");
   const t = await getTranslations("members");
   const c = await getTranslations("common");
   const roles = await getTranslations("roles");

@@ -9,7 +9,6 @@ import { Wordmark } from "@/components/wordmark";
 import { api } from "@/lib/api";
 import { type NavLabel, orgNav, platformNav, uiPermissions, visibleNav } from "@/lib/navigation";
 import type { Me } from "@/lib/types";
-import { signOut } from "../../(auth)/actions";
 
 /** Every menu and breadcrumb label, translated once here. A Record, so TypeScript fails the build
  *  when a label is added to NavLabel but not here (the breadcrumb would show an empty step). */
@@ -84,7 +83,7 @@ async function Sidebar() {
         <Link href="/app/security" className="rounded-md px-2 py-1.5 text-text-muted hover:bg-surface-muted hover:text-text">
           {t("navSecurity")}
         </Link>
-        <form action={signOut}>
+        <form action="/auth/signout" method="post">
           <button
             type="submit"
             className="w-full rounded-md px-2 py-1.5 text-start text-text-muted hover:bg-surface-muted hover:text-text"

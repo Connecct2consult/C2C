@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDateTime } from "@/lib/format";
 import type { ApiSchemas } from "@/lib/types";
@@ -21,7 +21,7 @@ async function Support({ params }: Pick<Props, "params">) {
   if (!isUuid(orgId)) notFound();
   let data: Overview;
   try {
-    data = await api<Overview>(`/v1/orgs/${orgId}/support`);
+    data = await apiRead<Overview>(`/v1/orgs/${orgId}/support`);
   } catch (e) {
     // Not a member (404) or not an owner/admin (403): the page does not exist for them.
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();

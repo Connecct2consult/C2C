@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { AgentBot } from "@/components/app/agent-bot";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
@@ -24,7 +24,7 @@ async function CommandCenter({ params, searchParams }: Props) {
   const ask = (await searchParams).ask;
   const prefill = typeof ask === "string" ? ask.slice(0, 4000) : "";
   if (!isUuid(orgId)) notFound();
-  const me = await api<Me>("/v1/me");
+  const me = await apiRead<Me>("/v1/me");
   const membership = me.memberships.find((m) => m.org_id === orgId);
   if (!membership) notFound();
   const perms = uiPermissions(membership.role);
@@ -36,10 +36,10 @@ async function CommandCenter({ params, searchParams }: Props) {
   let waiting: Approval[];
   try {
     [tasks, agents, credits, waiting] = await Promise.all([
-      api<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
-      api<Agent[]>(`/v1/orgs/${orgId}/agents`),
-      api<Credits>(`/v1/orgs/${orgId}/credits`),
-      api<Approval[]>(`/v1/orgs/${orgId}/approvals?status=pending&limit=200`),
+      apiRead<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
+      apiRead<Agent[]>(`/v1/orgs/${orgId}/agents`),
+      apiRead<Credits>(`/v1/orgs/${orgId}/credits`),
+      apiRead<Approval[]>(`/v1/orgs/${orgId}/approvals?status=pending&limit=200`),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();

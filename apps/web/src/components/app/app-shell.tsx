@@ -1,10 +1,57 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/site/icons";
 import { activeHref, appBreadcrumbs, type NavLabel } from "@/lib/navigation";
+
+/** One tab every WARM_STEP_MS (the free server is small), and again at most once a minute.
+ *  A loaded tab stays usable for three minutes (readPrivate in lib/api.ts). */
+const WARM_START_MS = 800;
+const WARM_STEP_MS = 600;
+const WARM_AGAIN_MS = 60_000;
+
+/** When this browser tab last preloaded which company. Kept across page refreshes, so pressing refresh
+ *  again and again cannot use up the person's requests per minute. */
+const warmedKey = "c2c-preloaded";
+function recentlyWarmed(org: string): boolean {
+  try {
+    const [last, at] = (sessionStorage.getItem(warmedKey) ?? "").split("|");
+    return last === org && Date.now() - Number(at) < WARM_AGAIN_MS;
+  } catch {
+    return true; // storage blocked: only load tabs the pointer reaches
+  }
+}
+
+const isCompanyTab = (href: string) => href.startsWith("/app/orgs/");
+
+/** Loads the other tabs of the company being viewed ahead of the click, one by one once the page has
+ *  settled. Returns a function that loads one tab at once, for when the pointer reaches it. */
+function useTabPreload(current: string | undefined, groups: ShellNavGroup[]) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const org = /^\/app\/orgs\/[^/]+/.exec(pathname)?.[0] ?? "";
+  // A string, so a re-render with the same menu does not restart the queue.
+  const tabs = groups.flatMap((g) => g.items.map((i) => i.href)).filter((h) => org && h.startsWith(org)).join(" ");
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), [org]); // carries on while tabs change
+  useEffect(() => {
+    if (!tabs || recentlyWarmed(org)) return;
+    sessionStorage.setItem(warmedKey, `${org}|${Date.now()}`);
+    const queue = tabs.split(" ");
+    const next = () => {
+      const href = document.visibilityState === "visible" ? queue.shift() : undefined;
+      if (href && href !== window.location.pathname) router.prefetch(href, { kind: "full" });
+      if (queue.length) timer.current = window.setTimeout(next, WARM_STEP_MS);
+    };
+    timer.current = window.setTimeout(next, WARM_START_MS);
+  }, [org, pathname, tabs, router]);
+  return (href: string) => {
+    // Staff pages are left out: opening a customer's data there is recorded, and a preload is no visit.
+    if (isCompanyTab(href) && href !== current) router.prefetch(href, { kind: "full" });
+  };
+}
 
 export type ShellNavGroup = { title: string; label: string; items: { href: string; icon: IconName; text: string }[] };
 
@@ -95,6 +142,7 @@ export function NavGroups({ groups }: { groups: ShellNavGroup[] }) {
     pathname,
     groups.flatMap((g) => g.items.map((i) => i.href)),
   );
+  const preload = useTabPreload(current, groups);
   return (
     <>
       {groups.map((g) => (
@@ -107,6 +155,8 @@ export function NavGroups({ groups }: { groups: ShellNavGroup[] }) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    onPointerEnter={() => preload(item.href)}
+                    onFocus={() => preload(item.href)}
                     aria-current={active ? "page" : undefined}
                     className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors ${
                       active ? "bg-accent-soft font-medium text-navy" : "text-text hover:bg-surface-muted"

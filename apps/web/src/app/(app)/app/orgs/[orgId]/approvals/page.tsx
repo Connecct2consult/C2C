@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, apiRead } from "@/lib/api";
 import {
   APPROVAL_FILTERS,
   type Approval,
@@ -28,7 +28,7 @@ async function Approvals({ params, searchParams }: Props) {
   const raw = (await searchParams).status;
   const filter = isApprovalFilter(raw) ? raw : "pending";
   if (!isUuid(orgId)) notFound();
-  const me = await api<Me>("/v1/me");
+  const me = await apiRead<Me>("/v1/me");
   const membership = me.memberships.find((m) => m.org_id === orgId);
   if (!membership) notFound();
   const perms = uiPermissions(membership.role);
@@ -38,8 +38,8 @@ async function Approvals({ params, searchParams }: Props) {
   let policies: ApprovalPolicy[];
   try {
     [items, policies] = await Promise.all([
-      api<Approval[]>(`/v1/orgs/${orgId}/approvals?status=${filter}&limit=100`),
-      api<ApprovalPolicy[]>(`/v1/orgs/${orgId}/approvals/policies`),
+      apiRead<Approval[]>(`/v1/orgs/${orgId}/approvals?status=${filter}&limit=100`),
+      apiRead<ApprovalPolicy[]>(`/v1/orgs/${orgId}/approvals/policies`),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
