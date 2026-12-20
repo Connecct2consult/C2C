@@ -1,8 +1,9 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { mfaStepPath } from "@/lib/mfa";
 import { isPreviewMode, previewPasswordOk } from "@/lib/preview";
 import { isProtectedPath } from "@/lib/routes";
 import { refreshSession } from "@/lib/supabase/proxy";
+import { wakeApi } from "@/lib/wake-api";
 
 /** Shown when the password box was cancelled, or can't appear (inside a frame or a dashboard preview). */
 const PREVIEW_LOCKED_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -16,7 +17,10 @@ type any name, and the password you were given.</p>
 <p style="line-height:1.6;margin:0;color:#4a5568">If no box appears, reload the page.</p>
 </main></body></html>`;
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  // In the background: no page waits for this.
+  const waking = isPreviewMode() ? null : wakeApi();
+  if (waking) event.waitUntil(waking);
   // Shared review preview: the browser asks for the preview password before any page.
   if (!previewPasswordOk(request.headers.get("authorization"))) {
     return new NextResponse(PREVIEW_LOCKED_PAGE, {

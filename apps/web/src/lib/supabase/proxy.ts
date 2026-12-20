@@ -18,8 +18,10 @@ export async function refreshSession(request: NextRequest) {
       },
     },
   });
-  // getUser() validates the token with Supabase Auth (getSession() alone would trust the cookie).
-  const { data } = await supabase.auth.getUser();
-  const signedIn = data.user !== null;
+  // getClaims() checks the token's signature here with Supabase's public key (getSession() alone would
+  // trust the cookie) and refreshes it when it has expired. Unlike getUser() it needs no call to
+  // Supabase on every click. The API checks the same signature again on every request.
+  const { data } = await supabase.auth.getClaims();
+  const signedIn = Boolean(data?.claims);
   return { response, signedIn, needsMfa: signedIn && (await needsMfaStep(supabase)) };
 }

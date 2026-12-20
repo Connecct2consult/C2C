@@ -18,6 +18,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
 RUN useradd --system --uid 10001 --no-create-home c2c
 WORKDIR /app
 COPY --from=build --chown=c2c:c2c /app /app
+# Python's own library and our code ship uncompiled; compiling them here instead of at every start
+# cuts the free server's wake-up from about 23 to 15 seconds (measured 2026-12-20).
+RUN python -m compileall -q /usr/local/lib/python3.12 /app/src
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER c2c
 EXPOSE 10000
