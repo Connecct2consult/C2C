@@ -37,6 +37,7 @@ export type NavLabels = {
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
+/** `prefetch`: these pages are the same for everyone, so load them whole ahead of the click. */
 export function SiteNav({ l }: { l: NavLabels }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -162,6 +163,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
                     <li key={s.href}>
                       <Link
                         href={s.href}
+                        prefetch
                         aria-current={isActive(pathname, s.href) ? "page" : undefined}
                         className="group flex items-start gap-3.5 rounded-xl p-3 transition-colors hover:bg-surface-muted"
                       >
@@ -183,6 +185,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
             <Link
               key={link.href}
               href={link.href}
+              prefetch
               aria-current={isActive(pathname, link.href) ? "page" : undefined}
               className={linkClass(isActive(pathname, link.href))}
             >
@@ -201,7 +204,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
                 </Link>
               </span>
             ) : null}
-            <Link href="/book-consultation" className={buttonClass("primary")}>
+            <Link href="/book-consultation" prefetch className={buttonClass("primary")}>
               {l.bookShort}
             </Link>
           </div>
@@ -237,6 +240,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
                 <li key={s.href}>
                   <Link
                     href={s.href}
+                    prefetch
                     aria-current={isActive(pathname, s.href) ? "page" : undefined}
                     className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4"
                   >
@@ -257,6 +261,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
               <li key={link.href} className="border-b border-border">
                 <Link
                   href={link.href}
+                  prefetch
                   aria-current={isActive(pathname, link.href) ? "page" : undefined}
                   className="flex items-center justify-between py-4 font-display text-2xl text-navy"
                 >
@@ -267,7 +272,7 @@ export function SiteNav({ l }: { l: NavLabels }) {
             ))}
           </ul>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Link href="/book-consultation" className={buttonClass("primary", "lg")}>
+            <Link href="/book-consultation" prefetch className={buttonClass("primary", "lg")}>
               {l.book}
             </Link>
             {showLogIn ? (

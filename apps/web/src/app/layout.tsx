@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { FirstVisitMotion } from "@/components/first-visit-motion";
 import { textDirection } from "@/i18n/config";
 import { siteUrl } from "@/lib/site/config";
 import { isIndexable, isStaticSite } from "@/lib/site/static-site";
@@ -48,6 +50,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
+        <Suspense fallback={null}>
+          <FirstVisitMotion />
+        </Suspense>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

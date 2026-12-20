@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
     // ("Could not find the module ... instant-validation/boundary.js in the React Client Manifest").
     // Validate only segments that opt in with `export const instant`. Revisit after a Next upgrade.
     instantInsights: { validationLevel: "manual-warning" },
+    // A dashboard tab visited in the last 30 seconds opens at once instead of loading again. Saving,
+    // approving, logging in or out clears this memory, so a person never sees their own change missing.
+    staleTimes: { dynamic: 30 },
   },
   // Dev-only badge: keep it away from the sidebar's account controls (bottom-left).
   devIndicators: { position: "bottom-right" },

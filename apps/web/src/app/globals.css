@@ -272,6 +272,8 @@ html, body {
   animation: c2c-rise 0.8s var(--ease-out-soft) both;
   animation-delay: var(--d, 0ms);
 }
+/* Only when the site opens: after a menu click the next page shows at once (first-visit-motion.tsx). */
+[data-moved] .rise, [data-moved] .draw { animation: none; stroke-dashoffset: 0; }
 /* Nothing loops: the old float and pulse classes are kept as no-ops so markup stays valid. */
 .float-slow, .pulse-dot { animation: none; }
 .draw {
