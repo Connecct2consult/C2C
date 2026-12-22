@@ -41,6 +41,19 @@
 
 Totals on 2026-12-14: **77 API tests (3 need Redis), 55 web unit tests, 9 browser tests, all passing.** Playwright now waits up to 15 s per check: under parallel load on the dev server, sign-up sometimes took longer than the default 5 s. The public website was also checked by hand in the browser: every page at phone (375 px), tablet (768 px) and desktop width, light and dark mode, the menus, and both forms end to end into the database. Also smoke-tested: the built web app serves security headers, redirects signed-out users to `/login?next=…`, and renders `lang`/`dir` from the locale.
 
+## Part 18 critical tests (E10-1, checked 2026-12-22)
+
+| # | Scenario (spec Part 18) | Where it is tested | State |
+|---|---|---|---|
+| 1 | Customer A cannot access Customer B's data | `test_tenancy_db.py` (API 404 and raw SQL under RLS); `test_security_critical_db.py` sweeps every company endpoint the API has (16 on 2026-12-22, found from the app's own OpenAPI, so new modules are included) and read/change/delete of single records | Pass |
+| 2 | An unauthorised employee cannot access restricted financial information | `test_unit.py::test_platform_admin_cannot_see_company_financials` (staff side). The AI refuses a tool when the person who asked lacks its permission (`orchestrator.py`, event `tool.denied`), but every built-in role that can start an AI task can also read business data, so it can't be triggered yet | **Partly.** Company financial records (`finance.records.*`) have no screens or endpoints yet; write the employee test with that feature |
+| 3 | An AI employee cannot execute a prohibited action | `test_tasks_db.py` (Finance AI asks for `payments.send`, which is not on its list: `tool.blocked`, nothing happens); `test_approvals_db.py` (payments, transfers, tax, legal and payroll are "restricted": nobody can approve them, 409) | Pass |
+| 4 | An approval request cannot be bypassed | `test_approvals_db.py`: nothing changes before approval; no-rights 403; own request refused unless the company allows it; deciding twice 409; stale record not overwritten; the database refuses direct inserts and updates | Pass |
+| 5 | Failed AI requests do not create duplicate charges | `test_credits_db.py::test_retry_after_failure_never_charges_twice`; `test_limits_db.py` | Pass |
+| 6 | Stripe webhooks cannot be replayed | — | **Pending with billing (Phase 8).** The Cal.com webhook's signature check is tested in `test_cal_webhook.py` |
+| 7 | Revoked credentials cannot keep being used | `test_tenancy_db.py` (revoked and expired invitations; a member who leaves loses access); `test_security_critical_db.py` (removed by the owner: every endpoint 404 with the same sign-in); `test_support_db.py` (ended support access 404 at once; staff role revoked) | **Partly.** A signed-out person's sign-in token is still accepted by the API until it expires (Supabase default 1 hour), because the API checks the token's signature, not whether the session still exists |
+| 8 | Deleted documents are no longer retrievable through AI search | — | **Pending with files and knowledge (Phase 7, E7)** |
+
 ## Not yet tested (honest gaps)
 - (Done 2026-12-12: all 45 API tests also pass on Supabase's PostgreSQL 17 with `TEST_DATABASE_URL`.)
 - mypy (blocked locally by Smart App Control; runs in CI).

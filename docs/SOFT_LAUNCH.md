@@ -18,7 +18,7 @@ Nothing that costs money, creates an account or touches real client data happens
 | A1 | **Legal review of the privacy and terms pages** (E3-4) | 🟡 With the founder's legal team | Founder (engineer applies the edits) | The legal team signs off on both pages. The privacy page's AI section names **Cloudflare, Inc.** (Workers AI) as the AI provider and says prompts are not used for training (D-09). The approved wording is live on the website |
 | A2 | **Legal company name, address and contact details** on the website | ⬜ Waiting for details | Founder gives them, engineer adds them | The legal entity name, registered address, contact email and phone appear in the footer, Contact page, privacy page and terms page, and match each other |
 | A3 | **Backups with a tested restore** (E13-1; Supabase free plan has no backups, D-28) | 🟡 Built and drilled locally 2026-12-22 (35 tables, 990 rows, all matched). Waiting for the founder's key and 2 GitHub secrets. See [runbooks/BACKUP_AND_RESTORE.md](runbooks/BACKUP_AND_RESTORE.md) | Engineer built it; founder makes the key and adds the secrets | A scheduled job takes a daily backup of the database, kept privately and encrypted, never in the public repo. A restore into a scratch database has been done once, row counts checked, and the steps written in a runbook with the time it took |
-| A4 | **The 8 Part 18 critical security tests** (E10-1) | 🟡 2 of 8 fully covered, 4 partly; see section C | Engineer | Each of the 8 scenarios has a named automated test that runs in CI and passes. Scenarios for features that don't exist yet (Stripe, documents) are marked "pending with the feature", not passed |
+| A4 | **The 8 Part 18 critical security tests** (E10-1) | 🟡 4 of 8 pass, 2 partly, 2 wait for their feature; one gap found (section C) | Engineer | Each of the 8 scenarios has a named automated test that runs in CI and passes. Scenarios for features that don't exist yet (Stripe, documents) are marked "pending with the feature", not passed |
 | A5 | **Real-client AI rules checked** (D-09) | 🟡 Built and tested; needs a last check | Engineer | Pilot companies are **not** in `c2c.ai_test_organizations`, so their AI requests go only to Cloudflare and never to the NVIDIA, Groq or other test backups. Checked on the test link with one made-up company of each kind |
 | A6 | **Real-client AI capacity on Cloudflare's free plan only** (founder decided: no paid plan) | ⬜ Needs a plain-language note to pilot clients | Founder decides wording, engineer measures | We know roughly how many AI requests a day the free 10,000-neuron allowance gives (about 200 short replies from a 70B model, shared by all clients). Pilot clients are told the daily limit, and the "allowance used up, try again tomorrow" message is shown, not an error |
 | A7 | **Free-hosting limits understood and handled** | 🟡 Wake-up is faster already | Engineer (founder accepts the limits) | Render sleeps after 15 minutes: first visit after a quiet spell is slow but works, and the app shows a "waking up" state. Supabase pauses after 7 days without use: a free scheduled ping keeps it awake, and the runbook says how to un-pause. Pilot clients are told about the slow first load |
@@ -41,16 +41,18 @@ Nothing that costs money, creates an account or touches real client data happens
 
 ## C. The 8 Part 18 critical security tests (E10-1)
 
-| # | Scenario (spec Part 18) | Today | Next step |
+Checked 2026-12-22. Full map of which test covers what: [TESTING.md, "Part 18 critical tests"](TESTING.md).
+
+| # | Scenario (spec Part 18) | State | What is left |
 |---|---|---|---|
-| 1 | Customer A cannot access Customer B's data | ✅ `test_tenancy_db.py`: API returns 404 and database rules block raw SQL | Add the newer modules (tasks, reports, business records, AI runs) to one cross-tenant sweep test |
-| 2 | An unauthorised employee cannot access restricted financial information | 🟡 `test_unit.py` checks staff can't see company financials | Add a database test: a viewer or employee without the finance permission is refused |
-| 3 | An AI employee cannot execute a prohibited action | 🟡 Gateway refuses client data to providers not cleared for it | Add a test that an AI employee's tool call outside its allowed list is refused and logged |
-| 4 | An approval request cannot be bypassed | 🟡 `test_approvals_db.py` covers the flow | Add explicit tests: running the action without approval, approving your own request, re-using an approval |
-| 5 | Failed AI requests do not create duplicate charges | ✅ `test_credits_db.py`: retry after failure never charges twice | Keep |
-| 6 | Stripe webhooks cannot be replayed to create duplicate events | ⬜ Pending with billing (Phase 8) | The same idea is tested for the Cal.com webhook signature; write the Stripe test when billing is built |
-| 7 | Revoked credentials cannot keep being used | 🟡 Revoked invitations refused; bad tokens refused | Add: a removed member's still-valid sign-in token is refused; a revoked support grant stops working |
-| 8 | Deleted documents can no longer be found through AI search | ⬜ Pending with files and knowledge (Phase 7) | Write the test with E7 (file upload is starting now) |
+| 1 | Customer A cannot access Customer B's data | ✅ Pass, incl. a new sweep of all 16 company endpoints | Nothing |
+| 2 | An unauthorised employee cannot access restricted financial information | 🟡 Staff side passes | Company financial records don't exist yet; test with that feature |
+| 3 | An AI employee cannot execute a prohibited action | ✅ Pass | Nothing |
+| 4 | An approval request cannot be bypassed | ✅ Pass | Nothing |
+| 5 | Failed AI requests do not create duplicate charges | ✅ Pass | Nothing |
+| 6 | Stripe webhooks cannot be replayed | ⬜ Pending with billing (Phase 8) | Write with Stripe |
+| 7 | Revoked credentials cannot keep being used | 🟡 Removed members, ended support access, revoked invitations and staff roles all pass | **Gap found:** after signing out, a person's sign-in token still works on the API for up to 1 hour. Fix proposed (check the session still exists), engineer, before the pilot |
+| 8 | Deleted documents are no longer retrievable through AI search | ⬜ Pending with files and knowledge (Phase 7) | Write with E7 |
 
 ## D. Not needed for the pilot
 
