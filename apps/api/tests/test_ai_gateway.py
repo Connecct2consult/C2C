@@ -250,4 +250,5 @@ def test_backups_built_only_from_keys_and_never_for_client_data() -> None:
         ("nvidia", False),
         ("groq", False),
     ]
-    assert (built[0].model_large, built[1].model_small) == ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+    assert built[0].model_large == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert built[1].model_small == "openai/gpt-oss-20b"

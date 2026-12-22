@@ -56,8 +56,10 @@ class Settings(BaseSettings):
     # c2c.ai_test_organizations (made-up data): their terms allow testing only or let them keep
     # prompts, so the gateway never sends them a real client's data.
     nvidia_api_key: SecretStr | None = None
-    nvidia_model_large: str = "openai/gpt-oss-120b"
-    nvidia_model_small: str = "openai/gpt-oss-20b"
+    # NVIDIA retired gpt-oss (HTTP 410, Dec 2026). Tested live on 22 Dec 2026; one model for both
+    # tiers until a smaller one has been tested.
+    nvidia_model_large: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    nvidia_model_small: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     cerebras_api_key: SecretStr | None = None
     cerebras_model_large: str = "gpt-oss-120b"
     cerebras_model_small: str = "gpt-oss-120b"
