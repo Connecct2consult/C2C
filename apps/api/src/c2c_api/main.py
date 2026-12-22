@@ -1,5 +1,7 @@
 """FastAPI application factory."""
 
+from typing import TYPE_CHECKING
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -26,28 +28,31 @@ from c2c_api.modules.tenancy.router import router as tenancy_router
 from c2c_api.modules.website.router import platform_router as website_platform_router
 from c2c_api.modules.website.router import public_router as website_public_router
 
+if TYPE_CHECKING:
+    from sentry_sdk._types import DataCollectionUserOptions
+
 
 def _init_sentry(dsn: str, environment: str, traces_sample_rate: float) -> None:
     """Error reports to Sentry. Client data must not leave in reports: no user identity, cookies,
     request bodies, query values, SQL values, AI prompts or replies, or stack frame variables."""
     import sentry_sdk
 
-    off: dict = {"mode": "off"}
+    data_collection: DataCollectionUserOptions = {
+        "user_info": False,
+        "cookies": {"mode": "off"},
+        "http_bodies": [],
+        "url_query_params": {"mode": "off"},
+        "database_query_data": False,
+        "gen_ai": {"inputs": False, "outputs": False},
+        "mcp": {"inputs": False, "outputs": False},
+        "stack_frame_variables": False,
+    }
     sentry_sdk.init(
         dsn=dsn,
         environment=environment,
         traces_sample_rate=traces_sample_rate,
         max_request_body_size="never",
-        data_collection={
-            "user_info": False,
-            "cookies": off,
-            "http_bodies": [],
-            "url_query_params": off,
-            "database_query_data": False,
-            "gen_ai": {"inputs": False, "outputs": False},
-            "mcp": {"inputs": False, "outputs": False},
-            "stack_frame_variables": False,
-        },
+        data_collection=data_collection,
     )
 
 
