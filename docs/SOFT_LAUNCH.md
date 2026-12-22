@@ -1,0 +1,67 @@
+# Soft launch checklist (pilot with a few real clients)
+
+| | |
+|---|---|
+| **Started** | 2026-12-22 |
+| **Goal** | Let a small number of real clients use C2C safely, before the full launch (EXECUTION_PLAN M10 and M13) |
+| **Sources** | PROJECT_STATUS, MASTER_BACKLOG (E3, E10, E13-1), DECISION_LOG (D-09, D-13, D-17, D-28), EXECUTION_PLAN (M10), CLOUD_PLATFORM_PLAN, and the governing spec (Parts 18 and 23) |
+
+**Owners.** *Founder* decides, pays, signs and creates accounts. *Engineer* builds, tests and writes things down.
+Nothing that costs money, creates an account or touches real client data happens without the founder's yes.
+
+**Status key.** ✅ done · 🟡 in progress · ⬜ not started · ⛔ blocked on a founder decision
+
+## A. Must be done before the first real client signs in
+
+| # | Item | Status | Owner | Done means |
+|---|---|---|---|---|
+| A1 | **Legal review of the privacy and terms pages** (E3-4) | 🟡 With the founder's legal team | Founder (engineer applies the edits) | The legal team signs off on both pages. The privacy page's AI section names **Cloudflare, Inc.** (Workers AI) as the AI provider and says prompts are not used for training (D-09). The approved wording is live on the website |
+| A2 | **Legal company name, address and contact details** on the website | ⬜ Waiting for details | Founder gives them, engineer adds them | The legal entity name, registered address, contact email and phone appear in the footer, Contact page, privacy page and terms page, and match each other |
+| A3 | **Backups with a tested restore** (E13-1; Supabase free plan has no backups, D-28) | ⬜ | Engineer (founder approves where backups are stored) | A scheduled job takes a daily backup of the database, kept privately and encrypted, never in the public repo. A restore into a scratch database has been done once, row counts checked, and the steps written in a runbook with the time it took |
+| A4 | **The 8 Part 18 critical security tests** (E10-1) | 🟡 2 of 8 fully covered, 4 partly; see section C | Engineer | Each of the 8 scenarios has a named automated test that runs in CI and passes. Scenarios for features that don't exist yet (Stripe, documents) are marked "pending with the feature", not passed |
+| A5 | **Real-client AI rules checked** (D-09) | 🟡 Built and tested; needs a last check | Engineer | Pilot companies are **not** in `c2c.ai_test_organizations`, so their AI requests go only to Cloudflare and never to the NVIDIA, Groq or other test backups. Checked on the test link with one made-up company of each kind |
+| A6 | **Real-client AI capacity on Cloudflare's free plan only** (founder decided: no paid plan) | ⬜ Needs a plain-language note to pilot clients | Founder decides wording, engineer measures | We know roughly how many AI requests a day the free 10,000-neuron allowance gives (about 200 short replies from a 70B model, shared by all clients). Pilot clients are told the daily limit, and the "allowance used up, try again tomorrow" message is shown, not an error |
+| A7 | **Free-hosting limits understood and handled** | 🟡 Wake-up is faster already | Engineer (founder accepts the limits) | Render sleeps after 15 minutes: first visit after a quiet spell is slow but works, and the app shows a "waking up" state. Supabase pauses after 7 days without use: a free scheduled ping keeps it awake, and the runbook says how to un-pause. Pilot clients are told about the slow first load |
+| A8 | **Error alerts and uptime** | 🟡 Sentry is connected | Engineer (founder creates an UptimeRobot account if wanted) | Sentry sends the founder an email for new errors in the web app and the API, tested with one deliberate error. An uptime check (UptimeRobot free, or Sentry's own) pings the web and API and alerts within about 5 minutes |
+| A9 | **Billing by hand until Phase 8** | ⬜ | Founder | The founder invoices pilot clients outside the app (or pilots are free). The pricing page and app don't promise online payment. Credits are added by staff in the app |
+| A10 | **Real-data rule changed on purpose** (D-17 says made-up data only) | ⛔ Needs the founder's yes | Founder | A new decision in DECISION_LOG says which clients, which data, which environment, and that the test link's made-up data stays separate from real data |
+| A11 | **Where the pilot runs** (D-13: deploy needs approval) | ⛔ Needs the founder's yes | Founder decides, engineer sets up | Either a separate "pilot" Supabase project and Render services (free plans, no test data mixed in), or a written choice to reuse the test ones after a clean-out. Secrets set in the hosting dashboards, never in git |
+
+## B. Should be done for the pilot (can follow in the first weeks)
+
+| # | Item | Status | Owner | Done means |
+|---|---|---|---|---|
+| B1 | **Email service** for enquiry and notification emails (E3-3, D-33; Resend proposed, not chosen) | ⛔ Founder to choose | Founder picks and creates the account, engineer wires it | Staff get an email for each website enquiry; invitations and key notifications arrive by email. Sending address is on our own domain (needs B2). Until then, staff check the Enquiries screen daily |
+| B2 | **A domain** (about US$10–15 a year via Cloudflare Registrar) | ⛔ Founder to buy | Founder buys, engineer connects | Website and app answer on the domain with HTTPS; the GitHub Pages and Render addresses forward to it; email sending records (SPF, DKIM) are set |
+| B3 | **Search indexing switched on** (`SITE_INDEXABLE`) | ⬜ Keep off until A1, A2 and B2 are done | Founder says go, engineer flips it | `SITE_INDEXABLE=true` in the Pages workflow, robots.txt allows crawling, sitemap uses the real domain, and the site is submitted to Google Search Console |
+| B4 | **Part 23 checklist evidence** (E10-2) | ⬜ | Engineer | PROJECT_STATUS section 4 lists all 20 Part 23 items with a link to the test or screen that proves each one, or "pending" with the reason (AI employees, Knowledge Hub, Stripe billing) |
+| B5 | **PROJECT_STATUS brought up to date** | ⬜ Last updated 2026-12-17 | Engineer | Phase tracker shows Phases 0–4 and 6 done, Phase 5 in progress, 7 and 8 not started |
+| B6 | **Pilot runbook** (E13-1) | ⬜ | Engineer | One page: how to add a pilot company and its people, add credits, restore a backup, un-pause Supabase, rotate a key, and who to call |
+| B7 | **Remaining Part 24 docs** (E10-3: API, AI agents, integrations, deployment) | ⬜ | Engineer | The four documents exist and match the code |
+
+## C. The 8 Part 18 critical security tests (E10-1)
+
+| # | Scenario (spec Part 18) | Today | Next step |
+|---|---|---|---|
+| 1 | Customer A cannot access Customer B's data | ✅ `test_tenancy_db.py`: API returns 404 and database rules block raw SQL | Add the newer modules (tasks, reports, business records, AI runs) to one cross-tenant sweep test |
+| 2 | An unauthorised employee cannot access restricted financial information | 🟡 `test_unit.py` checks staff can't see company financials | Add a database test: a viewer or employee without the finance permission is refused |
+| 3 | An AI employee cannot execute a prohibited action | 🟡 Gateway refuses client data to providers not cleared for it | Add a test that an AI employee's tool call outside its allowed list is refused and logged |
+| 4 | An approval request cannot be bypassed | 🟡 `test_approvals_db.py` covers the flow | Add explicit tests: running the action without approval, approving your own request, re-using an approval |
+| 5 | Failed AI requests do not create duplicate charges | ✅ `test_credits_db.py`: retry after failure never charges twice | Keep |
+| 6 | Stripe webhooks cannot be replayed to create duplicate events | ⬜ Pending with billing (Phase 8) | The same idea is tested for the Cal.com webhook signature; write the Stripe test when billing is built |
+| 7 | Revoked credentials cannot keep being used | 🟡 Revoked invitations refused; bad tokens refused | Add: a removed member's still-valid sign-in token is refused; a revoked support grant stops working |
+| 8 | Deleted documents can no longer be found through AI search | ⬜ Pending with files and knowledge (Phase 7) | Write the test with E7 (file upload is starting now) |
+
+## D. Not needed for the pilot
+
+- Stripe billing (Phase 8): billing by hand (A9).
+- Paid plans (Supabase Pro, Render paid, Cloudflare Workers paid): founder decided no for now. Revisit if the pilot hits the limits in A6 and A7. Supabase Pro (US$25 a month) adds daily backups and no pausing, so it would replace part of A3 and A7.
+- Integrations (Phase 9) stay labelled "pending".
+
+## Order of work (engineer)
+
+1. A3 backups and restore
+2. A4 / section C security tests
+3. A8 alerts and uptime, A7 keep-awake
+4. A5 AI routing check, A6 capacity numbers
+5. B4, B5, B6, B7 documents
