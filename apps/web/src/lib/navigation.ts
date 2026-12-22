@@ -35,7 +35,11 @@ export type NavItem = {
   href: string;
   icon: IconName;
   requires?: string;
+  /** Company menu only: the small heading this screen sits under (none: the top of the menu). */
+  section?: NavSection;
 };
+
+export type NavSection = "records" | "company";
 
 /** Only screens that actually exist are listed (spec Part 4.3: no decorative navigation).
  *  Later phases add Approvals, Knowledge, Billing, etc. */
@@ -44,15 +48,15 @@ export function orgNav(orgId: string): NavItem[] {
     { label: "navOverview", href: `/app/orgs/${orgId}`, icon: "layers" },
     { label: "navCommand", href: `/app/orgs/${orgId}/command`, icon: "spark", requires: "tasks.read" },
     { label: "navApprovals", href: `/app/orgs/${orgId}/approvals`, icon: "clipboard", requires: "tasks.create" },
-    { label: "navClients", href: `/app/orgs/${orgId}/clients`, icon: "handshake", requires: "business.read" },
-    { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read" },
-    { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
-    { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read" },
-    { label: "navReports", href: `/app/orgs/${orgId}/reports`, icon: "chart", requires: "business.read" },
-    { label: "navCredits", href: `/app/orgs/${orgId}/credits`, icon: "coins", requires: "billing.read" },
-    { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read" },
-    { label: "navSupport", href: `/app/orgs/${orgId}/support`, icon: "handshake", requires: "support.manage" },
-    { label: "navSettings", href: `/app/orgs/${orgId}/settings`, icon: "key", requires: "org.update" },
+    { label: "navClients", href: `/app/orgs/${orgId}/clients`, icon: "handshake", requires: "business.read", section: "records" },
+    { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read", section: "records" },
+    { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read", section: "records" },
+    { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read", section: "records" },
+    { label: "navReports", href: `/app/orgs/${orgId}/reports`, icon: "chart", requires: "business.read", section: "records" },
+    { label: "navCredits", href: `/app/orgs/${orgId}/credits`, icon: "coins", requires: "billing.read", section: "company" },
+    { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read", section: "company" },
+    { label: "navSupport", href: `/app/orgs/${orgId}/support`, icon: "eye", requires: "support.manage", section: "company" },
+    { label: "navSettings", href: `/app/orgs/${orgId}/settings`, icon: "sliders", requires: "org.update", section: "company" },
   ];
 }
 

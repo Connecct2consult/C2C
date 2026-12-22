@@ -53,7 +53,13 @@ function useTabPreload(current: string | undefined, groups: ShellNavGroup[]) {
   };
 }
 
-export type ShellNavGroup = { title: string; label: string; items: { href: string; icon: IconName; text: string }[] };
+export type ShellNavGroup = {
+  title: string;
+  label: string;
+  /** Where "New AI task" goes for this company, when the person may ask the AI team. */
+  newTask?: string;
+  items: { href: string; icon: IconName; text: string; section?: string }[];
+};
 
 /**
  * Signed-in app frame: side menu (always shown from 1024 px; a slide-in panel with a menu button
@@ -103,15 +109,18 @@ export function AppFrame({
         onClick={(e) => {
           if ((e.target as Element).closest("a")) setOpen(false);
         }}
-        className={`fixed inset-y-0 start-0 z-50 flex w-72 flex-col gap-6 overflow-y-auto border-e border-border bg-surface p-4 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 ${
+        // "dark" here gives everything in the menu the dark palette: it is deep navy in both modes.
+        className={`dark fixed inset-y-0 start-0 z-50 flex w-72 flex-col gap-5 overflow-hidden bg-linear-to-b from-ink-raised to-ink p-3 pt-4 text-text shadow-lift ring-1 ring-on-ink/10 transition-transform duration-200 max-lg:rounded-e-3xl lg:sticky lg:top-3 lg:my-3 lg:ms-3 lg:h-[calc(100dvh-1.5rem)] lg:w-64 lg:shrink-0 lg:translate-x-0 lg:rounded-3xl ${
           open ? "translate-x-0" : "max-lg:invisible -translate-x-full"
         }`}
       >
+        <span aria-hidden className="pointer-events-none absolute -top-24 -right-20 -z-10 size-64 rounded-full bg-coral/20 blur-3xl" />
         {sidebar}
       </aside>
       <div className="relative isolate flex min-w-0 flex-1 flex-col">
         <span aria-hidden className="app-backdrop pointer-events-none fixed inset-0 -z-10" />
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-glass px-4 py-2.5 backdrop-blur-xl sm:px-6">
+        {/* From 1024 px the bar runs on behind the floating menu (its width plus its margin), so there is no seam. */}
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-glass px-4 py-2.5 backdrop-blur-xl sm:px-6 lg:-ms-67">
           <button
             type="button"
             className="inline-grid size-10 place-items-center rounded-md text-text hover:bg-surface-muted lg:hidden"
@@ -135,42 +144,88 @@ export function AppFrame({
   );
 }
 
-/** Menu groups with the current page highlighted. */
-export function NavGroups({ groups }: { groups: ShellNavGroup[] }) {
+/** Menu groups with the current page highlighted. The group you are in is open and the others are
+ *  folded; on pages outside every group (home, security) all are open. A click on a title overrides that. */
+export function NavGroups({ groups, newTask }: { groups: ShellNavGroup[]; newTask: string }) {
   const pathname = usePathname();
+  const id = useId();
+  const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const current = activeHref(
     pathname,
     groups.flatMap((g) => g.items.map((i) => i.href)),
   );
   const preload = useTabPreload(current, groups);
+  const here = groups.find((g) => g.items.some((i) => i.href === current));
+  // The company being viewed; elsewhere, the first one where the person may ask.
+  const taskHref = here && isCompanyTab(current ?? "") ? here.newTask : groups.find((g) => g.newTask)?.newTask;
+
   return (
     <>
-      {groups.map((g) => (
-        <nav key={g.title} aria-label={g.label}>
-          <p className="mb-1 truncate px-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{g.title}</p>
-          <ul className="flex flex-col gap-0.5">
-            {g.items.map((item) => {
-              const active = item.href === current;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onPointerEnter={() => preload(item.href)}
-                    onFocus={() => preload(item.href)}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors ${
-                      active ? "bg-accent-soft font-medium text-navy" : "text-text hover:bg-surface-muted"
-                    }`}
-                  >
-                    <Icon name={item.icon} className={`size-4 ${active ? "text-accent" : "text-text-muted"}`} />
-                    {item.text}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      ))}
+      {taskHref ? (
+        <Link
+          href={taskHref}
+          onPointerEnter={() => preload(taskHref)}
+          onFocus={() => preload(taskHref)}
+          className="mt-1 flex shrink-0 items-center justify-center gap-2 rounded-full bg-navy px-4 py-2.5 text-sm font-medium text-bg transition-colors hover:bg-navy/90 active:scale-[0.98]"
+        >
+          <Icon name="plus" className="size-4" />
+          {newTask}
+        </Link>
+      ) : null}
+      {groups.map((g, n) => {
+        const key = g.items[0]?.href ?? g.title; // two companies can share a name
+        const open = chosen[key] ?? (!here || g === here);
+        const listId = `${id}-${n}`;
+        return (
+          <nav key={key} aria-label={g.label}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => setChosen((c) => ({ ...c, [key]: !open }))}
+              className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start text-sm font-medium text-navy transition-colors hover:bg-navy/10"
+            >
+              <span className="truncate" title={g.title}>
+                {g.title}
+              </span>
+              <Icon
+                name="chevronDown"
+                className={`size-4 shrink-0 text-text-muted transition-transform duration-200 ${open ? "" : "-rotate-90"}`}
+              />
+            </button>
+            <ul id={listId} hidden={!open} className="mt-1">
+              {g.items.map((item, i) => {
+                const active = item.href === current;
+                return (
+                  <li key={item.href} className="mt-0.5">
+                    {item.section && item.section !== g.items[i - 1]?.section ? (
+                      <p className="px-2 pt-3 pb-1 text-xs text-text-muted">{item.section}</p>
+                    ) : null}
+                    <Link
+                      href={item.href}
+                      onPointerEnter={() => preload(item.href)}
+                      onFocus={() => preload(item.href)}
+                      aria-current={active ? "page" : undefined}
+                      className={`group flex items-center gap-2.5 rounded-xl px-1.5 py-1 text-sm transition-colors ${
+                        active ? "bg-navy/12 font-medium text-navy" : "text-text hover:bg-navy/6 hover:text-navy"
+                      }`}
+                    >
+                      <span
+                        className={`inline-grid size-7 shrink-0 place-items-center rounded-lg transition-colors ${
+                          active ? "bg-coral text-on-ink" : "text-text-muted group-hover:text-navy"
+                        }`}
+                      >
+                        <Icon name={item.icon} className="size-4" />
+                      </span>
+                      <span className="truncate">{item.text}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        );
+      })}
     </>
   );
 }

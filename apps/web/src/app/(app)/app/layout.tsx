@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppBreadcrumbs, AppFrame, NavGroups, type ShellNavGroup } from "@/components/app/app-shell";
 import { HeaderSearch, NotificationBell } from "@/components/app/header-tools";
 import { LoadingText } from "@/components/loading";
+import { Icon } from "@/components/site/icons";
 import { ThemeIconButton, ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 import { api } from "@/lib/api";
@@ -60,38 +61,59 @@ async function Sidebar() {
         text: t(i.label),
       })),
     });
-  for (const m of me.memberships)
+  const sections = { records: t("sectionRecords"), company: t("sectionCompany") };
+  for (const m of me.memberships) {
+    const perms = uiPermissions(m.role);
     groups.push({
       title: m.org_name,
       label: t("orgMenu", { name: m.org_name }),
-      items: visibleNav(orgNav(m.org_id), uiPermissions(m.role)).map((i) => ({
+      newTask: perms.has("tasks.create") ? `/app/orgs/${m.org_id}/command` : undefined,
+      items: visibleNav(orgNav(m.org_id), perms).map((i) => ({
         href: i.href,
         icon: i.icon,
         text: t(i.label),
+        section: i.section && sections[i.section],
       })),
     });
+  }
+  const name = me.display_name || me.email;
+  const quiet =
+    "flex flex-1 items-center justify-center gap-2 rounded-xl px-2 py-2 text-text-muted transition-colors hover:bg-navy/10 hover:text-navy";
 
   return (
     <>
-      <div className="flex flex-col gap-5">
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-2 [scrollbar-color:var(--c2c-border-strong)_transparent] [scrollbar-width:thin]">
         {me.memberships.length === 0 ? <p className="px-2 text-sm text-text-muted">{t("noOrg")}</p> : null}
-        <NavGroups groups={groups} />
+        <NavGroups groups={groups} newTask={t("newTask")} />
       </div>
-      <div className="mt-auto flex flex-col gap-1 border-t border-border pt-4 text-sm">
-        <span className="truncate px-2 pb-1 text-text-muted" title={me.email}>
-          {me.email}
-        </span>
-        <Link href="/app/security" className="rounded-md px-2 py-1.5 text-text-muted hover:bg-surface-muted hover:text-text">
-          {t("navSecurity")}
-        </Link>
-        <form action="/auth/signout" method="post">
-          <button
-            type="submit"
-            className="w-full rounded-md px-2 py-1.5 text-start text-text-muted hover:bg-surface-muted hover:text-text"
+      {/* Always in view, however long the menu is. */}
+      <div className="shrink-0 rounded-2xl border border-border bg-navy/5 p-2 text-sm">
+        <div className="flex items-center gap-2.5 px-1 pt-1 pb-2">
+          <span
+            aria-hidden
+            className="inline-grid size-9 shrink-0 place-items-center rounded-xl bg-navy font-display text-sm text-bg uppercase"
           >
-            {c("logOut")}
-          </button>
-        </form>
+            {name.slice(0, 1)}
+          </span>
+          <span className="min-w-0">
+            {me.display_name ? <span className="block truncate font-medium text-navy">{me.display_name}</span> : null}
+            <span className="block truncate text-xs text-text-muted" title={me.email}>
+              {me.email}
+            </span>
+          </span>
+        </div>
+        <div className="flex gap-1 border-t border-border pt-1">
+          <Link href="/app/security" className={quiet}>
+            <Icon name="shield" className="size-4" />
+            {t("navSecurity")}
+          </Link>
+          <form action="/auth/signout" method="post" className="flex flex-1">
+            <button type="submit" className={quiet}>
+              <Icon name="logOut" className="size-4" />
+              {c("logOut")}
+            </button>
+          </form>
+        </div>
       </div>
     </>
   );
@@ -120,7 +142,9 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         labels={{ openMenu: t("openMenu"), closeMenu: t("closeMenu") }}
         sidebar={
           <>
-            <Wordmark href="/app" />
+            <div className="shrink-0 px-2 pt-1">
+              <Wordmark href="/app" />
+            </div>
             <Suspense fallback={<LoadingText />}>
               <Sidebar />
             </Suspense>

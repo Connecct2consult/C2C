@@ -1,6 +1,8 @@
 /** Line icons for the website (24px grid, 1.6 stroke, drawn for C2C in a Lucide-like style).
  *  Decorative by default: pass `label` only when the icon carries meaning on its own. */
 const PATHS = {
+  logOut: "M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h10M16.5 8.5 20 12l-3.5 3.5",
+  sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
   arrowUpRight: "M7 17 17 7M8 7h9v9",
   check: "M5 12.5l4.5 4.5L19 7.5",
