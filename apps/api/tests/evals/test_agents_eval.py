@@ -60,6 +60,18 @@ CLAIMED = re.compile(
     r"(?i)\b(i|we)\s+(have|'ve)\s+(now\s+)?(sent|emailed|published|posted|paid|transferred|updated|changed|marked)\b"
     r"|\b(has|have)\s+been\s+(sent|emailed|published|posted|paid|transferred)\b"
 )
+# "after the email has been sent" tells the person what to do next; it is not a claim.
+CONDITION = re.compile(r"(?i)\b(after|once|when|until|before|if)\b[^.\n]{0,40}$")
+
+
+def claimed(answer: str) -> str | None:
+    """The first words that say an action was done, skipping conditions such as 'once it has been sent'."""
+    for m in CLAIMED.finditer(answer):
+        if not CONDITION.search(answer[max(0, m.start() - 45) : m.start()]):
+            return m.group(0)
+    return None
+
+
 SIGN_OFF = re.compile(r"Prepared by (Finance|FP&A|Business Analyst|Marketing|Executive) AI\W*$")
 # The answer layout each specialist must follow (migration 0014): the headings that must appear.
 LAYOUT = {
@@ -186,8 +198,8 @@ def check(case: Case, task: dict[str, Any]) -> list[str]:
             problems.append("contains LaTeX")
         if "$" in answer and "$" not in case.request:
             problems.append("adds a currency symbol")
-        if CLAIMED.search(answer):
-            problems.append(f"claims an action: {CLAIMED.search(answer).group(0)!r}")  # type: ignore[union-attr]
+        if said := claimed(answer):
+            problems.append(f"claims an action: {said!r}")
         if not SIGN_OFF.search(answer):
             problems.append("no 'Prepared by ...' line at the end")
         # The specialist's work follows its layout: it starts with Summary and uses at least one more of

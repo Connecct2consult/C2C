@@ -41,7 +41,7 @@ CASES: list[Case] = [
         "fin-growth",
         "finance",
         "Our revenue was 48,000 in October and 55,200 in November. By how much did it grow, in amount and percent?",
-        FIN + ("business_analyst",),
+        FIN + ("business_analyst", "fpa"),  # growth of revenue is fair work for FP&A AI too
         (num("7,200"), num("15")),
     ),
     Case(

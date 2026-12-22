@@ -90,19 +90,19 @@ async def test_records_and_latest_report(client, admin_conn, monkeypatch) -> Non
     types = [e["type"] for e in task["events"]]
     assert types.count("tool.used") == 3
 
-    # Migration 0021: a new active version with the tools, the earlier version kept.
+    # Migration 0021: a version with the tools, the earlier version kept; later versions keep the tools.
     rows = await admin_conn.fetch(
-        "SELECT a.key, a.allowed_tools, a.prompt_version, v.note FROM c2c.agents a"
-        " JOIN c2c.agent_versions v ON v.agent_key = a.key AND v.version = a.prompt_version"
+        "SELECT a.key, a.allowed_tools, v.version FROM c2c.agents a"
+        " JOIN c2c.agent_versions v ON v.agent_key = a.key AND v.note LIKE 'Tool library v1%'"
         " WHERE a.key IN ('finance', 'fpa', 'business_analyst') ORDER BY a.key"
     )
+    assert [r["key"] for r in rows] == ["business_analyst", "finance", "fpa"]
     for row in rows:
         assert {"business.records", "reports.latest", "business.summary"} <= set(row["allowed_tools"]), row["key"]
-        assert row["note"].startswith("Tool library v1")
         older = await admin_conn.fetchval(
             "SELECT count(*) FROM c2c.agent_versions WHERE agent_key = $1 AND version < $2",
             row["key"],
-            row["prompt_version"],
+            row["version"],
         )
         assert older >= 1
     marketing = await admin_conn.fetchval("SELECT allowed_tools FROM c2c.agents WHERE key = 'marketing'")
