@@ -160,9 +160,12 @@ class OpenAICompatibleProvider:
         allowed_for_client_data: bool,
         timeout_seconds: float = 60.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        extra_body: dict[str, Any] | None = None,
     ) -> None:
         self.name = name
         self.allowed_for_client_data = allowed_for_client_data
+        # Provider-specific request fields, sent with every call (e.g. switching a model's thinking off).
+        self._extra_body = dict(extra_body or {})
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
             headers={"Authorization": f"Bearer {api_key}"},
@@ -187,6 +190,7 @@ class OpenAICompatibleProvider:
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "max_tokens": max_tokens,
             "temperature": temperature,
+            **self._extra_body,
         }
         if json_schema is not None:
             body["response_format"] = {

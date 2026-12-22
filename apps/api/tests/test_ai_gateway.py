@@ -252,3 +252,21 @@ def test_backups_built_only_from_keys_and_never_for_client_data() -> None:
     ]
     assert built[0].model_large == "nvidia/nemotron-3.5-super-vl-120b-a12b"
     assert built[1].model_small == "openai/gpt-oss-20b"
+
+
+async def test_nvidia_backup_asks_for_no_thinking_and_others_send_nothing_extra() -> None:
+    """Nemotron's thinking counted against max_tokens and left empty answers (2026-12-22)."""
+    from c2c_api.ai.gateway import build_backups
+
+    bodies: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return ok_answer("hi")
+
+    built = build_backups(Settings(nvidia_api_key="n", cerebras_api_key=None, groq_api_key="g"))
+    for b in built:
+        b.provider._client._transport = httpx.MockTransport(handler)  # type: ignore[attr-defined]
+        await b.provider.complete(MSGS, model="m", max_tokens=10)
+    assert bodies[0]["chat_template_kwargs"] == {"enable_thinking": False}  # nvidia
+    assert "chat_template_kwargs" not in bodies[1]  # groq

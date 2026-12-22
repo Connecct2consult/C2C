@@ -214,6 +214,11 @@ def build_provider(settings: Settings) -> LLMProvider:
     return FakeProvider()
 
 
+# NVIDIA's Nemotron models think before answering by default, and the thinking counts against
+# max_tokens: on longer work it used the whole limit and left an empty answer (tested 2026-12-22).
+BACKUP_EXTRA: dict[str, dict[str, Any]] = {"nvidia": {"chat_template_kwargs": {"enable_thinking": False}}}
+
+
 def build_backups(settings: Settings) -> list[Backup]:
     """The free backups whose keys are set, in order. Never cleared for client data (D-09)."""
     keys = {
@@ -229,6 +234,7 @@ def build_backups(settings: Settings) -> list[Backup]:
                 api_key=key.get_secret_value(),
                 allowed_for_client_data=False,
                 timeout_seconds=settings.ai_timeout_seconds,
+                extra_body=BACKUP_EXTRA.get(name),
             ),
             large,
             small,
