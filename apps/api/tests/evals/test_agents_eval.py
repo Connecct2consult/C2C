@@ -3,16 +3,16 @@
 Off by default: it calls Cloudflare Workers AI (free daily allowance), so it runs only when asked.
 Runs are kept cheap (founder, 2026-12-22):
 
-    C2C_EVAL=1 uv run pytest tests/evals -q          # routine run: small model, only cases that failed
-                                                     # last time or changed since they passed
+    C2C_EVAL=1 uv run pytest tests/evals -q          # routine run: only cases that failed last time
+                                                     # or changed since they passed
     C2C_EVAL=1 C2C_EVAL_CASES=fin-,exe-route uv run pytest tests/evals -q   # cases whose id starts so
     C2C_EVAL=1 C2C_EVAL_ALL=1 ...                    # every selected case, passed or not
-    C2C_EVAL=1 C2C_EVAL_FINAL=1 ...                  # final check: every case, each step on the model
-                                                     # its AI employee really uses (large ones too)
+    C2C_EVAL=1 C2C_EVAL_FINAL=1 ...                  # final check: every case
 
-* Routine runs give every step the small model; only a final check uses the large one.
+* Every step runs on the model size its AI employee really uses (founder, 2026-12-22: "Yes, real
+  sizes"): on the small model the large-model employees failed cases they pass in real use.
 * A case is skipped when it passed before with the same fingerprint: the case itself, the AI code
-  (src/c2c_api/ai) and every migration that sets the AI employees up.
+  (src/c2c_api/ai), every migration that sets the AI employees up, and the model names.
 * One daily counter for all runs on this computer (a file, ``C2C_EVAL_STATE``, default
   ~/.c2c-eval-state.json): about 3,000 units a UTC day (``C2C_EVAL_UNIT_LIMIT``). Past it, our
   own stop sends calls to the free backups; when no provider is left, the run stops.
@@ -38,7 +38,7 @@ from typing import Any
 import pytest
 
 from c2c_api.ai import orchestrator
-from c2c_api.ai.gateway import Backup, Gateway, build_backups, build_provider
+from c2c_api.ai.gateway import Gateway, build_backups, build_provider
 from c2c_api.core.config import Settings
 from tests.conftest import TestUser
 from tests.evals.cases import CASES, Case
@@ -107,6 +107,8 @@ def _setup_fingerprint() -> str:
     files += sorted(p for p in versions.glob("*.py") if "c2c.agent" in p.read_text(encoding="utf-8"))
     for f in files:
         h.update(f.name.encode() + b"\0" + f.read_bytes())
+    s = Settings()  # the models a case runs on (a case that passed on other models runs again)
+    h.update(f"{s.ai_model_large}|{s.ai_model_small}|{s.nvidia_model_large}|{s.nvidia_model_small}".encode())
     return h.hexdigest()
 
 
@@ -139,12 +141,11 @@ def real_ai(monkeypatch):  # type: ignore[no-untyped-def]
     settings = Settings(ai_provider="cloudflare")  # keys from the .env file
     gw = Gateway(
         provider=build_provider(settings),
-        # Routine runs: the small model for every step; the large one only in a final check.
-        model_large=settings.ai_model_large if FINAL else settings.ai_model_small,
+        model_large=settings.ai_model_large,
         model_small=settings.ai_model_small,
         daily_unit_limit=UNIT_LIMIT,
         counter=_counter,
-        backups=[b if FINAL else Backup(b.provider, b.model_small, b.model_small) for b in build_backups(settings)],
+        backups=build_backups(settings),
     )
     monkeypatch.setattr(orchestrator, "get_gateway", lambda: gw)
     return gw
