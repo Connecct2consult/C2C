@@ -20,6 +20,6 @@
     "test:e2e": "pnpm --filter web test:e2e"
   },
   "devDependencies": {
-    "supabase": "3.6.0"
+    "supabase": "3.7.0"
   }
 }
