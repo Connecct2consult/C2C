@@ -10,7 +10,7 @@ type Metric = ApiSchemas["MetricOut"];
 /** Metric definitions catalogue (backlog E9-4): what each number means, how it is counted and
  *  where it comes from. The text lives in the API next to the code that counts. Staff and admin
  *  numbers are listed only for C2C staff (the API decides). */
-const AREAS = ["company", "reports", "staff", "admin"] as const;
+const AREAS = ["company", "reports", "credits", "staff", "admin"] as const;
 
 export async function generateMetadata() {
   return { title: (await getTranslations("metrics"))("title") };

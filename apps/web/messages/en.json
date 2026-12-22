@@ -94,6 +94,7 @@
     "searchPlaceholder": "Search…",
     "bell": "{count, plural, =0 {Notifications, none unread} one {Notifications, # unread} other {Notifications, # unread}}",
     "navReports": "Reports",
+    "navCredits": "Credits & usage",
     "navMetrics": "How numbers are calculated",
     "howCalculated": "How these numbers are calculated",
     "navCommand": "Command Center"
@@ -3202,6 +3203,39 @@
     "staffTitle": "C2C staff",
     "staffMfa": "Sign in with two-factor to also search sales leads and website enquiries."
   },
+  "credits": {
+    "title": "Credits & usage",
+    "intro": "AI credits pay for the work your AI employees do. A request costs more when it needs more work, so a short summary costs less than a full financial model.",
+    "loading": "Loading credits…",
+    "available": "Available now",
+    "balance": "Balance",
+    "reserved": "Set aside",
+    "reservedHelp": "Held for requests that are still running. What a request does not use comes back when it finishes.",
+    "usageTitle": "Use in the last {days} days",
+    "usageNone": "No AI work yet.",
+    "usageTotals": "{calls, plural, one {# piece of AI work} other {# pieces of AI work}}{failed, plural, =0 {} other {, # did not finish}}. Credits charged: {credits}.",
+    "byAgent": "By AI employee",
+    "byDay": "By day",
+    "colAgent": "AI employee",
+    "colDay": "Day (UTC)",
+    "colCalls": "Pieces of work",
+    "colCredits": "Credits",
+    "historyTitle": "History",
+    "historyIntro": "Every change to your balance, newest first. Entries are never edited or removed.",
+    "historyEmpty": "No changes yet.",
+    "historyTable": "Credit history",
+    "colWhen": "When",
+    "colWhat": "What",
+    "colChange": "Change",
+    "colAfter": "Balance after",
+    "kind": {
+      "grant": "Credits given",
+      "adjust": "Correction by C2C",
+      "commit": "Charged for a request"
+    },
+    "openRequest": "Open request",
+    "howCounted": "How credits are counted"
+  },
   "reports": {
     "title": "Reports",
     "intro": "A report counts your organisation's own records for the dates you choose and keeps the records behind each number. It is saved as it was when it was made and is never recalculated.",
@@ -3297,6 +3331,7 @@
     "areas": {
       "company": "Company overview",
       "reports": "Reports",
+      "credits": "Credits and AI use",
       "staff": "C2C staff overview and sales",
       "admin": "Administration"
     },

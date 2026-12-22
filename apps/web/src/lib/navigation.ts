@@ -10,6 +10,7 @@ export type NavLabel =
   | "navRequests"
   | "navDeliverables"
   | "navReports"
+  | "navCredits"
   | "navCommand"
   | "navApprovals"
   | "navMetrics"
@@ -48,6 +49,7 @@ export function orgNav(orgId: string): NavItem[] {
     { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read" },
     { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read" },
     { label: "navReports", href: `/app/orgs/${orgId}/reports`, icon: "chart", requires: "business.read" },
+    { label: "navCredits", href: `/app/orgs/${orgId}/credits`, icon: "coins", requires: "billing.read" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read" },
     { label: "navSupport", href: `/app/orgs/${orgId}/support`, icon: "handshake", requires: "support.manage" },
     { label: "navSettings", href: `/app/orgs/${orgId}/settings`, icon: "key", requires: "org.update" },
@@ -98,6 +100,7 @@ const ORG_PAGES: Record<string, NavLabel> = {
   requests: "navRequests",
   deliverables: "navDeliverables",
   reports: "navReports",
+  credits: "navCredits",
   command: "navCommand",
   approvals: "navApprovals",
 };
@@ -148,6 +151,7 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "members.remove",
     "org.update",
     "org.delete",
+    "billing.read",
     "support.manage",
     "settings.manage",
     DECIDE,
@@ -160,13 +164,14 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "members.manage_roles",
     "members.remove",
     "org.update",
+    "billing.read",
     "support.manage",
     "settings.manage",
     DECIDE,
     ...BUSINESS_ALL,
     ...TASKS,
   ],
-  finance_manager: ["members.read", "business.read", "business.write", DECIDE, ...TASKS],
+  finance_manager: ["members.read", "billing.read", "business.read", "business.write", DECIDE, ...TASKS],
   department_manager: ["members.read", ...BUSINESS_ALL, DECIDE, ...TASKS],
   standard_employee: ["members.read", "business.read", "business.write", ...TASKS],
   read_only_viewer: ["members.read", "business.read", "tasks.read"],

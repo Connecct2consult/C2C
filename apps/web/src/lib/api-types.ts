@@ -512,7 +512,8 @@ export interface paths {
         /**
          * Get Credits
          * @description The company's AI credits: what it has, what running requests have set aside, and (for
-         *     people who may see billing) the history of every change.
+         *     people who may see billing) the history of every change. ``changes_only``: leave out the
+         *     set-aside entries (reserve, release), which never change the balance.
          */
         get: operations["get_credits_v1_orgs__org_id__credits_get"];
         put?: never;
@@ -4667,7 +4668,9 @@ export interface operations {
     };
     get_credits_v1_orgs__org_id__credits_get: {
         parameters: {
-            query?: never;
+            query?: {
+                changes_only?: boolean;
+            };
             header?: never;
             path: {
                 org_id: string;

@@ -16,7 +16,7 @@ from c2c_api.modules.business.router import DUE_LIMIT, DUE_WINDOW_DAYS, OPEN_DEL
 from c2c_api.modules.reports.router import FINISHED_DELIVERABLE, FINISHED_PROJECT, LIST_LIMIT, MAX_DAYS
 from c2c_api.modules.sales.router import OPEN_STAGES
 
-Area = Literal["company", "reports", "staff", "admin"]
+Area = Literal["company", "reports", "credits", "staff", "admin"]
 
 
 class Metric(BaseModel):
@@ -38,6 +38,7 @@ def _list(values: tuple[str, ...]) -> str:
 UTC_NOTE = "Days are calendar days in UTC."
 COMPANY = "/app/orgs/{organisation}"
 REPORT = "/app/orgs/{organisation}/reports/{report}"
+CREDITS = "/app/orgs/{organisation}/credits"
 STAFF = "/app/platform"
 SALES = "/app/platform/sales"
 ADMIN = "/app/platform/admin"
@@ -402,6 +403,55 @@ CATALOGUE: list[Metric] = [
         source="A live query to the database; a ping to Redis",
         shown_on=ADMIN,
         fields=["SystemHealth.checks"],
+    ),
+    # ---------- credits and AI use (each organisation sees only its own; billing viewers) ----------
+    Metric(
+        id="credits.balance",
+        area="credits",
+        name="Balance, set aside and available",
+        meaning=(
+            "Balance: the AI credits the organisation owns. Set aside: credits held for requests that "
+            "are still running. Available: what a new request can use."
+        ),
+        formula=(
+            "Balance = every credit given or corrected minus every charge for finished work. Set aside = "
+            "credits reserved when a request starts, freed when it ends. Available = balance minus set aside."
+        ),
+        source="c2c.credit_wallets (balance, reserved), kept in step with c2c.credit_transactions",
+        shown_on=CREDITS,
+        fields=["CreditsOut.balance", "CreditsOut.reserved", "CreditsOut.available"],
+    ),
+    Metric(
+        id="credits.use",
+        area="credits",
+        name="AI work and credits charged",
+        meaning=(
+            "Each time an AI employee works on a step of a request, one piece of work is recorded, "
+            "with the credits it cost. A step that did not finish is counted as not finished."
+        ),
+        formula=(
+            "Pieces of work = number of usage records; not finished = records whose outcome is not ok; "
+            "credits = sum of the credits on those records; tokens and units = sums of what the AI "
+            "provider reported. Credits follow the work done (the provider's units and tools used), "
+            "never a flat price per question. Shown in total, per AI employee, per model and per day."
+        ),
+        source="c2c.usage_records (prompt and answer text are never stored there)",
+        period=f"The last 30 days up to now. {UTC_NOTE}",
+        shown_on=CREDITS,
+        fields=[
+            "UsageTotals.calls",
+            "UsageTotals.failed_calls",
+            "UsageTotals.input_tokens",
+            "UsageTotals.output_tokens",
+            "UsageTotals.units",
+            "UsageTotals.credits",
+            "UsageGroup.calls",
+            "UsageGroup.failed_calls",
+            "UsageGroup.input_tokens",
+            "UsageGroup.output_tokens",
+            "UsageGroup.units",
+            "UsageGroup.credits",
+        ],
     ),
 ]
 

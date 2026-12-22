@@ -90,6 +90,12 @@ async def test_intro_credits_reserve_and_charge_once(client, monkeypatch) -> Non
     assert (after["balance"], after["reserved"], after["available"]) == (2.9, 0, 2.9)
     kinds = [(t["kind"], t["amount"]) for t in reversed(after["transactions"])]
     assert kinds == [("grant", 5), ("reserve", 5), ("commit", 2.1), ("release", 5)]  # sets aside up to 10
+    # The customer's history page asks for balance changes only.
+    r = await client.get(f"/v1/orgs/{org}/credits?changes_only=true", headers=owner.headers)
+    assert [(t["kind"], t["amount"], t["balance_after"]) for t in r.json()["transactions"]] == [
+        ("commit", 2.1, 2.9),
+        ("grant", 5, 5),
+    ]
 
     # An employee sees the balance (to know if they can ask) but not the billing history.
     seen = await _credits(client, employee, org)

@@ -33,6 +33,8 @@ READ = Depends(require("tasks.read"))
 BILLING = Depends(require("billing.read"))
 CREATE = Depends(require("tasks.create"))
 LIST_LIMIT = 50
+# Ledger entries that change what the company owns (reserve and release only set credits aside).
+BALANCE_KINDS = ("grant", "adjust", "commit")
 EVENT_LIMIT = 200
 FINISHED = ("completed", "failed", "needs_input")
 # Live progress: how often the stream looks for new events, how often it sends a keep-alive line,
@@ -399,16 +401,20 @@ class CreditsOut(BaseModel):
 
 
 @router.get("/credits", response_model=CreditsOut)
-async def get_credits(ctx: OrgContext = READ) -> CreditsOut:
+async def get_credits(ctx: OrgContext = READ, changes_only: Annotated[bool, Query()] = False) -> CreditsOut:
     """The company's AI credits: what it has, what running requests have set aside, and (for
-    people who may see billing) the history of every change."""
+    people who may see billing) the history of every change. ``changes_only``: leave out the
+    set-aside entries (reserve, release), which never change the balance."""
     w = await credits.wallet(ctx.session, ctx.org_id)
     balance, reserved = (w.balance, w.reserved) if w is not None else (0, 0)
     history: list[CreditTransactionOut] = []
     if "billing.read" in ctx.permissions:
         rows = await ctx.session.execute(
             select(CreditTransaction)
-            .where(CreditTransaction.org_id == ctx.org_id)
+            .where(
+                CreditTransaction.org_id == ctx.org_id,
+                *([CreditTransaction.kind.in_(BALANCE_KINDS)] if changes_only else []),
+            )
             .order_by(CreditTransaction.id.desc())
             .limit(LIST_LIMIT)
         )

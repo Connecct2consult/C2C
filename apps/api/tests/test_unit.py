@@ -111,6 +111,7 @@ def _metric_models() -> dict[str, type]:
     from c2c_api.modules.platform.router import CustomerStats, EnquiryStats
     from c2c_api.modules.reports.router import ReportContent, ReportLists, ReportMetrics
     from c2c_api.modules.sales.router import PipelineSummary
+    from c2c_api.modules.tasks.router import CreditsOut, UsageGroup, UsageTotals
 
     return {
         m.__name__: m
@@ -120,6 +121,9 @@ def _metric_models() -> dict[str, type]:
             CustomerStats,
             EnquiryStats,
             PipelineSummary,
+            CreditsOut,
+            UsageTotals,
+            UsageGroup,
             SystemHealth,
             ReportMetrics,
             ReportLists,
@@ -141,6 +145,8 @@ NOT_METRICS = {
     "ReportContent.generated_on",
     "ReportContent.metrics",
     "ReportContent.lists",
+    "CreditsOut.transactions",
+    "UsageGroup.key",
 }
 
 
@@ -161,7 +167,7 @@ def test_metric_catalogue_entries_are_complete_and_unique() -> None:
     ids = [m.id for m in CATALOGUE]
     assert len(ids) == len(set(ids))
     for m in CATALOGUE:
-        assert m.id.split(".")[0] in {"company", "reports", "staff", "sales", "admin"}
+        assert m.id.split(".")[0] in {"company", "reports", "credits", "staff", "sales", "admin"}
         assert m.name and m.meaning and m.formula and m.source and m.shown_on.startswith("/app")
 
 
