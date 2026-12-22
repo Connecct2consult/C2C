@@ -5,13 +5,17 @@ This file adds:
   1. Customer A cannot reach Customer B's data through ANY company endpoint the API has, found from the
      app's own routes, so modules added later are swept automatically.
   7. A person removed from a company by its owner is locked out at once, with a still-valid sign-in.
+  7. A person who signs out cannot keep using the sign-in token they had (it is valid for an hour).
 """
 
 import re
+import time
+import uuid
 
+import jwt
 import pytest
 
-from tests.conftest import TestUser
+from tests.conftest import TEST_JWT_SECRET, TEST_SUPABASE_URL, TestUser
 from tests.test_business_db import _join, _org
 
 pytestmark = pytest.mark.db
@@ -83,3 +87,59 @@ async def test_member_removed_by_owner_is_locked_out_at_once(client) -> None:  #
     assert (await client.get(f"/v1/orgs/{org}", headers=emp.headers)).status_code == 404
     r = await client.post(f"/v1/orgs/{org}/clients", json={"name": "Sneaky"}, headers=emp.headers)
     assert r.status_code == 404
+
+
+async def _add_session(conn, user: TestUser, *, not_after: str | None = None) -> uuid.UUID:  # type: ignore[no-untyped-def]
+    """Stand-in for Supabase's auth.sessions (test databases have no auth schema)."""
+    await conn.execute(
+        "CREATE SCHEMA IF NOT EXISTS auth; "
+        "CREATE TABLE IF NOT EXISTS auth.sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, not_after timestamptz)"
+    )
+    sid = uuid.uuid4()
+    await conn.execute(
+        "INSERT INTO auth.sessions (id, user_id, not_after) VALUES ($1, $2, $3::text::timestamptz)",
+        sid,
+        user.id,
+        not_after,
+    )
+    return sid
+
+
+def _session_headers(user: TestUser, sid: uuid.UUID) -> dict[str, str]:
+    claims = {
+        "sub": str(user.id),
+        "email": user.email,
+        "aud": "authenticated",
+        "iss": f"{TEST_SUPABASE_URL}/auth/v1",
+        "exp": int(time.time()) + 3600,
+        "aal": "aal1",
+        "session_id": str(sid),
+    }
+    return {"Authorization": f"Bearer {jwt.encode(claims, TEST_JWT_SECRET, algorithm='HS256')}"}
+
+
+async def test_signed_out_token_is_refused_at_once(client, admin_conn) -> None:  # type: ignore[no-untyped-def]
+    u = TestUser("signout")
+    sid = await _add_session(admin_conn, u)
+    headers = _session_headers(u, sid)
+    r = await client.post("/v1/orgs", json={"name": "Signout Ltd"}, headers=headers)
+    assert r.status_code == 201, r.text
+    org_id = r.json()["id"]
+    assert (await client.get(f"/v1/orgs/{org_id}/clients", headers=headers)).status_code == 200
+
+    await admin_conn.execute("DELETE FROM auth.sessions WHERE id = $1", sid)  # what sign-out does
+
+    for path in ("/v1/me", f"/v1/orgs/{org_id}", f"/v1/orgs/{org_id}/clients"):
+        assert (await client.get(path, headers=headers)).status_code == 401, path
+    r = await client.post(f"/v1/orgs/{org_id}/clients", json={"name": "After sign-out"}, headers=headers)
+    assert r.status_code == 401
+
+
+async def test_another_persons_session_or_an_expired_one_does_not_count(client, admin_conn) -> None:  # type: ignore[no-untyped-def]
+    a, b = TestUser("sess-a"), TestUser("sess-b")
+    a_sid = await _add_session(admin_conn, a)
+    assert (await client.get("/v1/me", headers=_session_headers(a, a_sid))).status_code == 200
+    assert (await client.get("/v1/me", headers=_session_headers(b, a_sid))).status_code == 401
+
+    old = await _add_session(admin_conn, b, not_after="2000-01-01T00:00:00Z")
+    assert (await client.get("/v1/me", headers=_session_headers(b, old))).status_code == 401

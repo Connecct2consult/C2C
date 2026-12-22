@@ -1,0 +1,41 @@
+# Keeps the free Supabase project from pausing, and doubles as a daily health check (SOFT_LAUNCH A7).
+#
+# Supabase's free plan pauses a project after 7 days without use. Once a day this calls the API's
+# readiness check, which runs a small query on the database. Render's free service is asleep most
+# of the time, so the first call wakes it (about a minute); the job waits for that.
+#
+# If the API or its database stays down, the job fails and GitHub emails the repository owner.
+#
+# Render is NOT kept awake around the clock on purpose: its free plan has 750 hours a month for the
+# whole workspace, and two services awake all month would need about 1,490.
+#
+# Optional repository variable (Settings -> Secrets and variables -> Actions -> Variables):
+#   KEEPALIVE_API_URL   the API's address; defaults to the test link's API.
+# Note: GitHub switches off scheduled workflows in a repository with no activity for 60 days.
+name: Keep awake
+
+on:
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the API readiness check (wakes Render, touches the database)
+        env:
+          API_URL: ${{ vars.KEEPALIVE_API_URL || 'https://c2c-test-api-pbwl.onrender.com' }}
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8; do
+            code=$(curl -s -o body.json -w '%{http_code}' --max-time 90 "$API_URL/health/ready" || echo 000)
+            echo "Attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then cat body.json; echo; exit 0; fi
+            sleep 20
+          done
+          echo "::error::The API or its database did not answer as ready after about 10 minutes."
+          cat body.json 2>/dev/null || true
+          exit 1

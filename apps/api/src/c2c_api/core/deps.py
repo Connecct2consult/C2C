@@ -9,7 +9,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
-from c2c_api.core.errors import Forbidden, MfaRequired, NotFound
+from c2c_api.core.errors import Forbidden, MfaRequired, NotFound, Unauthorized
 from c2c_api.core.security import AuthenticatedUser, get_current_user
 from c2c_api.db.models import Organization, OrganizationMember, Permission, Role, RolePermission
 
@@ -56,6 +56,15 @@ async def get_actor_before_mfa(
 
     await ratelimit.check(ratelimit.GLOBAL, str(user.id))
     await set_user_context(session, user.id)
+    # A token stays valid until it expires even after sign-out; sign-out deletes the Supabase
+    # session, so refuse tokens whose session is gone. Supabase puts session_id in every user
+    # token; a token without one has nothing to check.
+    if user.session_id is not None:
+        active = await session.execute(
+            text("SELECT c2c.current_session_is_active(CAST(:sid AS uuid))"), {"sid": str(user.session_id)}
+        )
+        if not active.scalar():
+            raise Unauthorized("You have signed out. Please sign in again.")
     return Actor(user=user, session=session, request=request)
 
 

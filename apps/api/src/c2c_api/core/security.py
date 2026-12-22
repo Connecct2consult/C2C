@@ -32,6 +32,15 @@ class AuthenticatedUser:
     def mfa_verified(self) -> bool:
         return self.aal == "aal2"
 
+    @property
+    def session_id(self) -> UUID | None:
+        """The Supabase sign-in session this token belongs to. Signing out deletes that session,
+        so the API checks it still exists (core/deps.py)."""
+        try:
+            return UUID(str(self.claims["session_id"]))
+        except (KeyError, ValueError):
+            return None
+
 
 @lru_cache
 def _jwks_client(url: str) -> jwt.PyJWKClient:
