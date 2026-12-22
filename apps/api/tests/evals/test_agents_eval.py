@@ -1,24 +1,29 @@
 """Evaluation of the AI employees against the real AI provider (Phase 5, backlog E5-7).
 
-Off by default: it calls Cloudflare Workers AI (free daily allowance), so it runs only when asked.
-Runs are kept cheap (founder, 2026-12-22):
+Off by default: it calls a real AI provider, so it runs only when asked.
 
-    C2C_EVAL=1 uv run pytest tests/evals -q          # routine run: only cases that failed last time
-                                                     # or changed since they passed
+    C2C_EVAL=1 uv run pytest tests/evals -q          # routine run on NVIDIA's free trial: only cases
+                                                     # that failed last time or changed since they passed
     C2C_EVAL=1 C2C_EVAL_CASES=fin-,exe-route uv run pytest tests/evals -q   # cases whose id starts so
     C2C_EVAL=1 C2C_EVAL_ALL=1 ...                    # every selected case, passed or not
-    C2C_EVAL=1 C2C_EVAL_FINAL=1 ...                  # final check: every case
+    C2C_EVAL=1 C2C_EVAL_FINAL=1 ...                  # final check on Cloudflare (what real clients
+                                                     # get): every case
+
+* Routine runs use NVIDIA (user, 2026-12-22: "can we like shift from cloud fare to nvidia to test AI
+  emolyees"), so Cloudflare's daily allowance stays for the test link. NVIDIA's model is not the one
+  real clients get, so a change is finished only after a final check on Cloudflare.
 
 * Every step runs on the model size its AI employee really uses (founder, 2026-12-22: "Yes, real
   sizes"): on the small model the large-model employees failed cases they pass in real use.
 * A case is skipped when it passed before with the same fingerprint: the case itself, the AI code
   (src/c2c_api/ai), every migration that sets the AI employees up, and the model names.
-* One daily counter for all runs on this computer (a file, ``C2C_EVAL_STATE``, default
+* Final checks on Cloudflare: one daily counter for all runs on this computer (a file, ``C2C_EVAL_STATE``, default
   ~/.c2c-eval-state.json): about 3,000 units a UTC day (``C2C_EVAL_UNIT_LIMIT``). Past it, our
   own stop sends calls to the free backups; when no provider is left, the run stops.
 * The run stops at the first case that ends with "allowance used up".
 
-Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in the .env file. Free backups (NVIDIA,
+Routine runs need NVIDIA_API_KEY, final checks CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN, in the
+.env file. In a final check, free backups (NVIDIA,
 Cerebras, Groq; D-09) whose keys are in the .env file answer when Cloudflare's allowance is used
 up: each eval company is listed as made-up data, the only kind they may see. Each case goes through the
 real API, database (Row Level Security) and orchestrator like a user's request; only the provider
@@ -139,14 +144,26 @@ _counter = SharedDailyCounter()
 @pytest.fixture
 def real_ai(monkeypatch):  # type: ignore[no-untyped-def]
     settings = Settings(ai_provider="cloudflare")  # keys from the .env file
-    gw = Gateway(
-        provider=build_provider(settings),
-        model_large=settings.ai_model_large,
-        model_small=settings.ai_model_small,
-        daily_unit_limit=UNIT_LIMIT,
-        counter=_counter,
-        backups=build_backups(settings),
-    )
+    if FINAL:
+        gw = Gateway(
+            provider=build_provider(settings),
+            model_large=settings.ai_model_large,
+            model_small=settings.ai_model_small,
+            daily_unit_limit=UNIT_LIMIT,
+            counter=_counter,
+            backups=build_backups(settings),
+        )
+    else:
+        nvidia = next((b for b in build_backups(settings) if b.provider.name == "nvidia"), None)
+        if nvidia is None:
+            pytest.skip("routine runs need NVIDIA_API_KEY in the .env file")
+        gw = Gateway(
+            provider=nvidia.provider,
+            model_large=nvidia.model_large,
+            model_small=nvidia.model_small,
+            daily_unit_limit=0,  # NVIDIA's trial has its own limits; the counter guards Cloudflare
+            counter=_counter,
+        )
     monkeypatch.setattr(orchestrator, "get_gateway", lambda: gw)
     return gw
 
