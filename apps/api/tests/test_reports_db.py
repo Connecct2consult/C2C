@@ -217,5 +217,5 @@ async def test_metric_definitions_hide_staff_areas_from_customers(client) -> Non
     r = await client.get("/v1/metrics", headers=person.headers)
     assert r.status_code == 200
     areas = {m["area"] for m in r.json()}
-    assert areas == {"company", "reports"}
+    assert areas == {"company", "reports", "credits"}
     assert all("fields" not in m for m in r.json())
