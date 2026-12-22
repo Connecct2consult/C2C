@@ -1,0 +1,70 @@
+# Backup and restore runbook
+
+Covers [SOFT_LAUNCH.md](../SOFT_LAUNCH.md) item A3. The Supabase free plan keeps no backups, so we take our own.
+
+## What happens every night
+
+The GitHub workflow [`.github/workflows/backup.yml`](../../.github/workflows/backup.yml) runs at 02:30 UTC (and on demand from the Actions tab, "Database backup", "Run workflow"):
+
+1. Copies the data out of Supabase with [`scripts/backup/dump.sh`](../../scripts/backup/dump.sh): every `c2c` table, the Supabase `auth` tables (sign-ins), the schema for reference, a row count per table and the migration revision.
+2. Builds an empty Postgres 17 from our own migrations at that revision and loads the copy into it with [`scripts/backup/restore.sh`](../../scripts/backup/restore.sh). The job **fails if any table's row count is off by more than 5** (the live database keeps changing while it is copied). So every successful run is also a tested restore.
+3. Encrypts the copy with the founder's backup **public** key and keeps it as a workflow artifact for 30 days. The log shows only totals.
+
+If the job fails, GitHub emails the repository owner. GitHub turns off scheduled jobs in a repository with no activity for 60 days; re-enable it from the Actions tab.
+
+## One-time setup (founder)
+
+1. **Make a backup key pair** on your own computer (Git Bash has `gpg`). Choose a strong passphrase when asked:
+   ```
+   gpg --quick-gen-key "C2C backups" default default never
+   gpg --armor --export "C2C backups" > c2c-backup-public.asc
+   gpg --armor --export-secret-keys "C2C backups" > c2c-backup-PRIVATE.asc
+   ```
+   Keep `c2c-backup-PRIVATE.asc` and its passphrase in your password manager and one offline copy. **Without it no backup can be opened.** Never put it in GitHub, Slack or email.
+2. **Add two repository secrets** in GitHub: Settings, Secrets and variables, Actions, New repository secret:
+   - `BACKUP_GPG_PUBLIC_KEY`: the whole text of `c2c-backup-public.asc`.
+   - `BACKUP_DATABASE_URL`: Supabase dashboard, Connect, **Session pooler**, URI, for the `postgres` user, with the database password filled in. It must be the pooler (port 5432 on `...pooler.supabase.com`), because GitHub's machines can't reach Supabase's direct address.
+3. Run the workflow once by hand and check it is green and has an artifact.
+
+Do this for the pilot database as soon as it exists (SOFT_LAUNCH A11). The test project `c2c-test` holds made-up data only, so backing it up is optional; it is a good first run.
+
+## Restore drill (do once before the pilot, then every 3 months)
+
+Proves a human can open a backup and get the data back. About 15 minutes. Needs Docker and this repository.
+
+1. Download the newest artifact from the Actions tab, "Database backup", latest run, Artifacts. Unzip it.
+2. Decrypt (asks for the key passphrase):
+   ```
+   mkdir restore && gpg --decrypt c2c-db-*.tar.gpg | tar -C restore -xf -
+   ```
+3. Start a scratch Postgres 17 and build the tables from our migrations at the backup's revision:
+   ```
+   docker run -d --rm --name c2c-restore -p 55433:5432 -e POSTGRES_PASSWORD=drill pgvector/pgvector:pg17
+   cd apps/api
+   MIGRATION_DATABASE_URL=postgresql+asyncpg://postgres:drill@127.0.0.1:55433/postgres uv run python -m alembic upgrade "$(cat ../../restore/revision.txt)"
+   cd ../..
+   ```
+4. Load and check:
+   ```
+   MSYS_NO_PATHCONV=1 docker run --rm --add-host=host.docker.internal:host-gateway -v "$PWD:/w" \
+     -e TARGET_URL=postgresql://postgres:drill@host.docker.internal:55433/postgres -e IN_DIR=/w/restore \
+     pgvector/pgvector:pg17 bash /w/scripts/backup/restore.sh
+   ```
+   It ends with `Restore check passed: N tables, N rows`. Then `docker rm -f c2c-restore` and delete the `restore` folder (it holds plain client data).
+5. Write the date, backup file name, row total and time taken in the log below.
+
+## Rebuilding a lost Supabase project (real disaster)
+
+Not yet rehearsed on Supabase itself; the drill above uses plain Postgres 17.
+
+1. Create a new Supabase project (founder; same region, Frankfurt).
+2. Load the sign-ins first, as the `postgres` user over the session pooler: `pg_restore --data-only --disable-triggers --dbname=<url> auth-data.dump`. If Supabase refuses `--disable-triggers`, run it inside `SET session_replication_role = replica;`.
+3. Run the migrations and `scripts/db-bootstrap.sql` as in [ENVIRONMENT_SETUP.md](../ENVIRONMENT_SETUP.md).
+4. Run `scripts/backup/restore.sh` with `TARGET_URL` set to the new project's owner connection (`c2c_owner`, which owns the tables).
+5. Point Render's `DATABASE_URL` and the web app's Supabase settings at the new project, and set new keys.
+
+## Drill log
+
+| Date | Backup | Tables / rows | Time | Result | By |
+|---|---|---|---|---|---|
+| 2026-12-22 | Local drill: made-up data from the API tests, Postgres 17, encrypted with a throwaway key | 35 / 990 | ~30 s end to end (restore 4 s) | Passed: every table's count matched; first run found two script bugs, both fixed | Engineer |

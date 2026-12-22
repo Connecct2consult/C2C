@@ -4,6 +4,7 @@
 |---|---|
 | **Last updated** | 2026-12-17 |
 | **Current phase** | **Phase 3 — Client, founder and admin dashboards: complete** (final check 2026-12-17, section 3). Next: Phase 4 (AI orchestration), which waits for the AI budget decision (D-09). Phase 1 complete (2026-12-15). Phase 2 website live on GitHub Pages (founder approved the wording 2026-12-17; hidden from search engines until switched on) |
+| **Soft launch** | Pilot checklist with owners and status: [SOFT_LAUNCH.md](SOFT_LAUNCH.md) (started 2026-12-22) |
 | **Blocking** | Nothing. Docker, local Supabase (Postgres 17, Auth) and Redis run since 2026-12-12 |
 | **Project folder** | `D:\AI-Lab\c2c` (git on `main`, pushed to GitHub repo `Connecct2consult/C2C`, public since 2026-12-17) |
 

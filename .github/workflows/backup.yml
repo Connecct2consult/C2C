@@ -1,0 +1,100 @@
+# Nightly database backup with a tested restore (docs/SOFT_LAUNCH.md A3, runbook docs/runbooks/BACKUP_AND_RESTORE.md).
+#
+# Every run: copy the data out of Supabase, load it into an empty Postgres 17 built from our migrations,
+# check every table's row count, then encrypt the copy and keep it as an artifact for 30 days.
+# The Supabase free plan has no backups of its own, and a daily connection also helps stop it pausing.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions). Without them the job skips:
+#   BACKUP_DATABASE_URL    postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
+#                          (Supabase "Session pooler" string; GitHub runners can't reach the IPv6-only direct host)
+#   BACKUP_GPG_PUBLIC_KEY  the founder's backup PUBLIC key (ASCII armoured). The private key never comes near
+#                          GitHub, so nobody who can see this public repository's artifacts can read a backup.
+# The log prints only totals: this repository and its logs are public.
+name: Database backup
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # 02:30 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      restore:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: restore-check
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_GPG_PUBLIC_KEY: ${{ secrets.BACKUP_GPG_PUBLIC_KEY }}
+      PG_IMAGE: pgvector/pgvector:pg17
+      RESTORE_URL: postgresql://postgres:restore-check@127.0.0.1:5432/postgres
+    steps:
+      - name: Check the backup secrets are set
+        id: setup
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_GPG_PUBLIC_KEY" ]; then
+            echo "::notice::Backup secrets are not set, so there is nothing to back up yet."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v7
+
+      - name: Copy the data out of Supabase
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          mkdir -p out
+          docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD:/w" \
+            -e SOURCE_URL="$BACKUP_DATABASE_URL" -e OUT_DIR=/w/out "$PG_IMAGE" bash /w/scripts/backup/dump.sh
+
+      - if: steps.setup.outputs.ready == 'true'
+        uses: astral-sh/setup-uv@v6
+
+      - name: Build an empty database from our migrations
+        if: steps.setup.outputs.ready == 'true'
+        working-directory: apps/api
+        run: |
+          uv sync --locked
+          MIGRATION_DATABASE_URL="${RESTORE_URL/postgresql:/postgresql+asyncpg:}" \
+            uv run python -m alembic upgrade "$(cat ../../out/revision.txt)"
+
+      - name: Load the copy and check every table's row count
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          docker run --rm --network host -v "$PWD:/w" \
+            -e TARGET_URL="$RESTORE_URL" -e IN_DIR=/w/out -e ALLOW_DRIFT=5 "$PG_IMAGE" bash /w/scripts/backup/restore.sh
+
+      - name: Encrypt the copy for the founder's key
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          printf '%s\n' "$BACKUP_GPG_PUBLIC_KEY" > backup-key.asc
+          name="c2c-db-$(date -u +%Y-%m-%dT%H%MZ).tar.gpg"
+          tar -C out -cf - . | gpg --batch --yes --trust-model always --recipient-file backup-key.asc \
+            --encrypt --output "$name"
+          rm -rf out backup-key.asc
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+          ls -l "$name"
+
+      - name: Keep the encrypted copy for 30 days
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          if-no-files-found: error
