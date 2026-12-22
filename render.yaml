@@ -8,6 +8,8 @@
 #   DATABASE_URL      the API's own login (c2c_api, no power to skip Row Level Security), through
 #                     Supabase's session pooler: postgresql+asyncpg://c2c_api.<ref>:<pw>@<pooler>:5432/postgres
 #   PREVIEW_PASSWORD  every page of the test link asks for it first (any user name)
+#   SENTRY_DSN        error reports (SOFT_LAUNCH A8): the c2c-api / c2c-web project's DSN in Sentry.
+#                     Unset = no reports.
 #
 # Free-plan limits: services sleep after 15 minutes without visits (the next visit takes about a
 # minute); the Supabase project pauses after 7 days without use.
@@ -28,6 +30,8 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: staging
+      - key: SENTRY_DSN
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL
@@ -61,6 +65,10 @@ services:
     region: frankfurt
     envVars:
       - key: PREVIEW_PASSWORD
+        sync: false
+      - key: ENVIRONMENT
+        value: staging
+      - key: SENTRY_DSN
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
         value: https://c2c-test-web-pbwl.onrender.com

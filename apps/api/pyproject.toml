@@ -17,6 +17,7 @@ dependencies = [
     "pyjwt[crypto]>=2.15.1",
     "python-docx>=1.2.0",
     "redis>=5.2",
+    "sentry-sdk[fastapi]>=2.40",
     "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.56.0",

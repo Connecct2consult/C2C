@@ -27,9 +27,35 @@ from c2c_api.modules.website.router import platform_router as website_platform_r
 from c2c_api.modules.website.router import public_router as website_public_router
 
 
+def _init_sentry(dsn: str, environment: str, traces_sample_rate: float) -> None:
+    """Error reports to Sentry. Client data must not leave in reports: no user identity, cookies,
+    request bodies, query values, SQL values, AI prompts or replies, or stack frame variables."""
+    import sentry_sdk
+
+    off: dict = {"mode": "off"}
+    sentry_sdk.init(
+        dsn=dsn,
+        environment=environment,
+        traces_sample_rate=traces_sample_rate,
+        max_request_body_size="never",
+        data_collection={
+            "user_info": False,
+            "cookies": off,
+            "http_bodies": [],
+            "url_query_params": off,
+            "database_query_data": False,
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+            "stack_frame_variables": False,
+        },
+    )
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    if settings.sentry_dsn is not None:
+        _init_sentry(settings.sentry_dsn.get_secret_value(), settings.environment, settings.sentry_traces_sample_rate)
     app = FastAPI(
         title="Connect2Consult API",
         version="0.1.0",

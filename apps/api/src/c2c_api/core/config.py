@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     log_level: str = "INFO"
+    # Error reports (SOFT_LAUNCH A8). Unset = Sentry off (development, tests).
+    sentry_dsn: SecretStr | None = None
+    sentry_traces_sample_rate: float = 0.1
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     # Runtime connection: a NON-owner role without BYPASSRLS (see DECISION_LOG D-06).
