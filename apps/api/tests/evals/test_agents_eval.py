@@ -7,7 +7,7 @@ Off by default: it calls a real AI provider, so it runs only when asked.
     C2C_EVAL=1 C2C_EVAL_CASES=fin-,exe-route uv run pytest tests/evals -q   # cases whose id starts so
     C2C_EVAL=1 C2C_EVAL_ALL=1 ...                    # every selected case, passed or not
     C2C_EVAL=1 C2C_EVAL_FINAL=1 ...                  # final check on Cloudflare (what real clients
-                                                     # get): every case
+                                                     # get): every case not yet passed there
 
 * Routine runs use NVIDIA (user, 2026-12-22: "can we like shift from cloud fare to nvidia to test AI
   emolyees"), so Cloudflare's daily allowance stays for the test link. NVIDIA's model is not the one
@@ -17,15 +17,18 @@ Off by default: it calls a real AI provider, so it runs only when asked.
   sizes"): on the small model the large-model employees failed cases they pass in real use.
 * A case is skipped when it passed before with the same fingerprint: the case itself, the AI code
   (src/c2c_api/ai), every migration that sets the AI employees up, and the model names.
-* Final checks on Cloudflare: one daily counter for all runs on this computer (a file, ``C2C_EVAL_STATE``, default
-  ~/.c2c-eval-state.json): about 3,000 units a UTC day (``C2C_EVAL_UNIT_LIMIT``). Past it, our
-  own stop sends calls to the free backups; when no provider is left, the run stops.
-* The run stops at the first case that ends with "allowance used up".
+* Final checks use Cloudflare only, never a backup, so a pass always means Cloudflare passed. One
+  daily counter for all runs on this computer (a file, ``C2C_EVAL_STATE``, default
+  ~/.c2c-eval-state.json) allows about 3,000 units a UTC day (``C2C_EVAL_UNIT_LIMIT``), which is
+  roughly 12 cases, so a full final check takes a few days: final passes are remembered apart from
+  routine ones, and the next day's run continues with the cases that are left.
+* The run stops at the first case that ends with "allowance used up"; that case counts as not run.
+* Runs of different cases (``C2C_EVAL_CASES``) may go side by side: the state file is locked.
+  Each can pass the limit by its last calls (3 runs: about 230 units), so set a lower limit for them.
 
 Routine runs need NVIDIA_API_KEY, final checks CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN, in the
-.env file. In a final check, free backups (NVIDIA,
-Cerebras, Groq; D-09) whose keys are in the .env file answer when Cloudflare's allowance is used
-up: each eval company is listed as made-up data, the only kind they may see. Each case goes through the
+.env file. Each eval company is listed as made-up data, the only kind NVIDIA may see (D-09). Each
+case goes through the
 real API, database (Row Level Security) and orchestrator like a user's request; only the provider
 is real instead of simulated. ``C2C_EVAL_OUT`` names a file that gets one JSON line per case
 (answer, specialist, checks, usage) for review.
@@ -36,6 +39,9 @@ import hashlib
 import json
 import os
 import re
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import astuple
 from pathlib import Path
 from typing import Any
@@ -82,7 +88,8 @@ LAYOUT = {
 }
 
 FINAL = os.environ.get("C2C_EVAL_FINAL") == "1"
-RUN_ALL = FINAL or os.environ.get("C2C_EVAL_ALL") == "1"
+RUN_ALL = os.environ.get("C2C_EVAL_ALL") == "1"
+PASSED = "passed_final" if FINAL else "passed"  # a pass on NVIDIA is not a pass on Cloudflare
 STATE = Path(os.environ.get("C2C_EVAL_STATE") or Path.home() / ".c2c-eval-state.json")
 UNIT_LIMIT = float(os.environ.get("C2C_EVAL_UNIT_LIMIT", "3000"))
 API_ROOT = Path(__file__).resolve().parents[2]
@@ -99,8 +106,34 @@ def _load() -> dict[str, Any]:
         return {}
 
 
-def _save(state: dict[str, Any]) -> None:
-    STATE.write_text(json.dumps(state, indent=1, sort_keys=True), encoding="utf-8")
+@contextmanager
+def _update() -> Iterator[dict[str, Any]]:
+    """Change the state file under a lock, so runs going side by side never lose each other's units."""
+    lock = STATE.with_suffix(".lock")
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except (FileExistsError, PermissionError):  # Windows: PermissionError while it is being removed
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"{lock} is held; delete it if no evaluation is running") from None
+            time.sleep(0.02)
+    try:
+        state = _load()
+        yield state
+        new = STATE.with_suffix(f".{os.getpid()}.tmp")
+        new.write_text(json.dumps(state, indent=1, sort_keys=True), encoding="utf-8")
+        for attempt in range(50):
+            try:
+                new.replace(STATE)
+                break
+            except PermissionError:  # Windows: another run is reading it
+                if attempt == 49:
+                    raise
+                time.sleep(0.02)
+    finally:
+        lock.unlink()
 
 
 class SharedDailyCounter:
@@ -110,10 +143,9 @@ class SharedDailyCounter:
         return float(_load().get("units", {}).get(_today(), 0.0))
 
     async def add(self, units: float) -> None:
-        state = _load()
-        used = float(state.get("units", {}).get(_today(), 0.0))
-        state["units"] = {_today(): used + units}  # earlier days are dropped
-        _save(state)
+        with _update() as state:
+            used = float(state.get("units", {}).get(_today(), 0.0))
+            state["units"] = {_today(): used + units}  # earlier days are dropped
 
 
 def _setup_fingerprint() -> str:
@@ -137,17 +169,16 @@ def fingerprint(case: Case) -> str:
 
 
 def _passed_before(case: Case) -> bool:
-    return bool(_load().get("passed", {}).get(case.id) == fingerprint(case))
+    return bool(_load().get(PASSED, {}).get(case.id) == fingerprint(case))
 
 
 def _remember(case: Case, passed: bool) -> None:
-    state = _load()
-    done = state.setdefault("passed", {})
-    if passed:
-        done[case.id] = fingerprint(case)
-    else:
-        done.pop(case.id, None)
-    _save(state)
+    with _update() as state:
+        done = state.setdefault(PASSED, {})
+        if passed:
+            done[case.id] = fingerprint(case)
+        else:
+            done.pop(case.id, None)
 
 
 _counter = SharedDailyCounter()
@@ -163,7 +194,6 @@ def real_ai(monkeypatch):  # type: ignore[no-untyped-def]
             model_small=settings.ai_model_small,
             daily_unit_limit=UNIT_LIMIT,
             counter=_counter,
-            backups=build_backups(settings),
         )
     else:
         nvidia = next((b for b in build_backups(settings) if b.provider.name == "nvidia"), None)
@@ -254,12 +284,12 @@ async def test_agent_case(case: Case, client, admin_conn, real_ai) -> None:  # t
     assert r.status_code == 202, r.text
     await orchestrator.drain()
     task = (await client.get(f"/v1/orgs/{org}/tasks/{r.json()['id']}", headers=user.headers)).json()
+    if task["status"] == "failed" and task["error"] == orchestrator.ALLOWANCE_USED_UP:
+        pytest.exit(f"{case.id}: today's AI allowance is used up; the run stops here", returncode=1)
     problems = check(case, task)
     rows = await admin_conn.fetch(
         "SELECT DISTINCT provider FROM c2c.usage_records WHERE task_id = $1 AND outcome = 'ok'", task["id"]
     )
     _record(case, task, problems, sorted(r["provider"] for r in rows))
     _remember(case, not problems)
-    if task["status"] == "failed" and task["error"] == orchestrator.ALLOWANCE_USED_UP:
-        pytest.exit(f"{case.id}: today's AI allowance is used up; the run stops here", returncode=1)
     assert not problems, f"{case.id}: " + "; ".join(problems) + f"\n--- answer ---\n{task['result'] or task['error']}"
