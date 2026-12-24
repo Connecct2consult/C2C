@@ -84,6 +84,8 @@
     "navStaffHome": "Staff home",
     "navStaffOrgs": "Client organizations",
     "navStaffAudit": "Staff activity",
+    "navStaffAI": "AI work",
+    "navStaffAgents": "AI employees",
     "notFoundTitle": "This page could not be found",
     "notFoundBody": "It may have been moved or deleted, or it is not open to your account.",
     "notFoundBack": "Back to your overview",
@@ -357,7 +359,12 @@
       }
     },
     "noSections": "Your role has no overview figures yet.",
-    "act_platform_users_listed": "Opened the user list"
+    "act_platform_users_listed": "Opened the user list",
+    "act_platform_ai_runs_listed": "Opened the AI work list",
+    "act_platform_ai_run_viewed": "Opened one AI request",
+    "act_platform_agent_version_added": "Added a version of an AI employee",
+    "act_platform_agent_version_activated": "Changed the version of an AI employee in use",
+    "act_platform_credits_adjusted": "Added or removed a company's AI credits"
   },
   "site": {
     "skip": "Skip to main content",
@@ -3111,10 +3118,6 @@
     "laterTitle": "Coming in later phases",
     "laterIntro": "These administration tools need parts of C2C that are not built yet.",
     "later": {
-      "agents": {
-        "name": "AI employees, providers, models and prompt versions",
-        "when": "Phases 4 and 5"
-      },
       "credits": {
         "name": "Credits, usage limits, plans and subscriptions",
         "when": "Phase 8"
@@ -3589,5 +3592,133 @@
     "approvalsWaitingMine": "{n, plural, =0 {None of your requests is waiting for approval.} one {# action from your requests is waiting for approval.} other {# actions from your requests are waiting for approval.}}",
     "approvalsOpen": "Open approvals →",
     "creditsOut": "Your company has run out of AI credits. Please contact C2C to add more."
+  },
+  "aiWork": {
+    "title": "AI work",
+    "intro": "Requests that client companies gave to the AI employees: what ran, what stopped and why. The client's request, the answer and the AI's work are never shown here. Every time this list is opened, it is recorded in the staff activity log.",
+    "filters": "Filter AI work",
+    "status": {
+      "queued": "Waiting",
+      "running": "Working",
+      "needs_input": "Asked the client a question",
+      "completed": "Done",
+      "failed": "Failed"
+    },
+    "notRecorded": "Not recorded",
+    "periodLabel": "Period",
+    "period": {
+      "d1": "Last 24 hours",
+      "d7": "Last 7 days",
+      "d30": "Last 30 days",
+      "d90": "Last 90 days"
+    },
+    "reasonLabel": "Why it stopped",
+    "all": "All",
+    "apply": "Apply",
+    "clear": "Clear filters",
+    "results": "{count, plural, =0 {No requests} one {# request} other {# requests}}, {failed} failed, {units} units used.",
+    "capped": "Only the newest {n} are shown.",
+    "noMatch": "No AI requests match these filters.",
+    "empty": "No AI requests in the last 7 days.",
+    "colAsked": "Asked",
+    "colCompany": "Company",
+    "colStatus": "Status",
+    "colTook": "Time taken",
+    "colCalls": "AI calls",
+    "colUnits": "Units",
+    "colCredits": "Credits",
+    "colStep": "Step",
+    "colTokens": "Tokens",
+    "colTools": "Tools used",
+    "colWhen": "When (UTC)",
+    "colFor": "For",
+    "colModel": "Model",
+    "colResult": "Result",
+    "seconds": "{n} s",
+    "failedCalls": "{count} failed",
+    "tokens": "{input} in, {output} out",
+    "simulated": "Simulated, no AI model was called",
+    "stalled": "Interrupted: no progress for more than 10 minutes",
+    "reason": {
+      "provider": "The AI service did not answer properly",
+      "allowance": "The day's AI allowance was used up",
+      "limit": "Reached a limit on time, AI calls or remaining credits",
+      "credit_cap": "Reached the credit limit for one request",
+      "setup": "The AI team is not set up",
+      "step": "An AI employee did not produce usable work",
+      "interrupted": "The server stopped while it ran",
+      "internal": "Unexpected error"
+    },
+    "detailTitle": "AI request",
+    "shown": "The client was told: {message}",
+    "attempts": "Attempts",
+    "back": "All AI work",
+    "stepsTitle": "Steps",
+    "noSteps": "No step has started.",
+    "callsTitle": "AI calls",
+    "noCalls": "No AI call was made.",
+    "timelineTitle": "Timeline (UTC)",
+    "otherTool": "a tool that does not exist",
+    "agent": {
+      "executive": "Executive AI",
+      "finance": "Finance AI",
+      "fpa": "FP&A AI",
+      "business_analyst": "Business Analyst AI",
+      "marketing": "Marketing AI"
+    },
+    "purpose": {
+      "plan": "{name}: plan",
+      "work": "{name}: work",
+      "consolidate": "{name}: answer"
+    },
+    "outcome": {
+      "ok": "Answered",
+      "invalid_answer": "Answer in the wrong form",
+      "provider_error": "No answer"
+    },
+    "limitKind": {
+      "time": "time",
+      "model_calls": "AI calls",
+      "credits": "credits for one request",
+      "budget": "the company's remaining credits"
+    },
+    "event": {
+      "task_started": "Request picked up",
+      "task_completed": "Answer ready",
+      "task_failed": "Request failed",
+      "task_needs_input": "Asked the client a question",
+      "task_limit": "Stopped at a limit",
+      "task_resumed": "Picked up again after an interruption",
+      "plan_shared": "Work shared between specialists",
+      "step_started": "Step started",
+      "step_completed": "Step finished",
+      "tool_used": "Tool used",
+      "tool_error": "Tool given an input it could not use",
+      "tool_limit": "No tool uses left",
+      "tool_blocked": "Tool refused: not allowed for this AI employee",
+      "tool_denied": "Tool refused: the person may not see that data",
+      "approval_requested": "Approval requested",
+      "approval_restricted": "Restricted action noted, never carried out",
+      "context_notes": "Saved notes read",
+      "context_conversation": "Earlier requests in the conversation read",
+      "safety_instructions_removed": "Private instructions removed from the answer"
+    }
+  },
+  "aiEmployees": {
+    "title": "AI employees",
+    "intro": "How each AI employee is set up, and every version of its instructions. This page only shows them: a new version must pass the AI tests first, so an engineer adds it.",
+    "on": "In use, version {version}",
+    "off": "Switched off",
+    "model": "AI model",
+    "large": "Large model",
+    "small": "Small model",
+    "tools": "Tools",
+    "noTools": "No tools",
+    "limits": "Limits per request",
+    "limitsValue": "{tools, plural, =0 {No tool uses} one {# tool use} other {# tool uses}}, answers up to {tokens} tokens",
+    "history": "{count, plural, one {# version} other {# versions}}",
+    "version": "Version {version}",
+    "inUse": "In use",
+    "instructions": "Instructions"
   }
 }

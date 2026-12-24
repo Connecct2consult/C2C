@@ -12,6 +12,12 @@
       "runtimeExecutable": "uv",
       "runtimeArgs": ["--directory", "apps/api", "run", "python", "-m", "uvicorn", "c2c_api.main:app", "--port", "8000"],
       "port": 8000
+    },
+    {
+      "name": "api-simulated-ai",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set AI_PROVIDER=fake&& uv --directory apps/api run python -m uvicorn c2c_api.main:app --port 8000"],
+      "port": 8000
     }
   ]
 }

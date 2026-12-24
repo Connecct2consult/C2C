@@ -14,7 +14,7 @@ const PAGE = 50;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 const TOTALS = ["users", "organisations", "active_support_grants", "audit_entries_24h"] as const;
-const LATER = ["agents", "credits", "flags", "integrations", "jobs"] as const;
+const LATER = ["credits", "flags", "integrations", "jobs"] as const;
 
 export async function generateMetadata() {
   return { title: (await getTranslations("admin"))("title") };

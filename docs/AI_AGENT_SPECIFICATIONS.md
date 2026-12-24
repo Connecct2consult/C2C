@@ -236,7 +236,7 @@ repository's migrations. Never put anything confidential in an AI employee's ins
 | `tasks`, `task_steps`, `task_events` | Request, plan, work, answer, timeline, instruction version | The person who made the request |
 | `usage_records` | One row per model call: AI employee, provider, model, outcome, tokens, units, credit value, time. No text | Members with `billing.read`; others only for their own requests |
 | `credit_transactions` | Every credit set aside, freed, charged or added; never changed | Members with `billing.read` |
-| Staff run log (`/v1/platform/ai/runs`) | Steps, status, usage. No request, answer or instruction text | C2C staff with `platform.audit.read` and two-factor sign-in |
+| Staff run log (staff page AI work, `/v1/platform/ai/runs`) | Steps, status, usage. No request, answer or instruction text | C2C staff with `platform.audit.read` and two-factor sign-in |
 
 Server logs hold provider, model, purpose, company id, tokens and timing, never prompts or answers.
 

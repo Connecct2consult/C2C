@@ -27,6 +27,8 @@ export type NavLabel =
   | "navStaffSupport"
   | "navStaffAdmin"
   | "navStaffAudit"
+  | "navStaffAI"
+  | "navStaffAgents"
   | "navNotifications"
   | "navSearch";
 
@@ -68,6 +70,8 @@ export function platformNav(): NavItem[] {
     { label: "navStaffSales", href: "/app/platform/sales", icon: "target", requires: "platform.sales.read" },
     { label: "navStaffEnquiries", href: "/app/platform/enquiries", icon: "mail", requires: "platform.enquiries.read" },
     { label: "navStaffSupport", href: "/app/platform/support", icon: "eye", requires: "platform.support_access" },
+    { label: "navStaffAI", href: "/app/platform/ai", icon: "spark", requires: "platform.audit.read" },
+    { label: "navStaffAgents", href: "/app/platform/agents", icon: "users", requires: "platform.agents.manage" },
     { label: "navStaffAdmin", href: "/app/platform/admin", icon: "cpu", requires: "platform.users.manage" },
     { label: "navStaffAudit", href: "/app/platform/audit", icon: "clipboard", requires: "platform.audit.read" },
   ];
@@ -94,6 +98,8 @@ const STAFF_PAGES: Record<string, NavLabel> = {
   support: "navStaffSupport",
   admin: "navStaffAdmin",
   audit: "navStaffAudit",
+  ai: "navStaffAI",
+  agents: "navStaffAgents",
 };
 const ORG_PAGES: Record<string, NavLabel> = {
   members: "navMembers",
