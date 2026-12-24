@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import json
 import operator
+import re
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -48,6 +49,7 @@ class Tool:
     description: str  # shown to the model
     permission: str | None  # organisation permission the task creator must hold
     run: Callable[[ToolContext, str], Awaitable[str]]
+    looks_up: str = ""  # what it reads in C2C, told to the Executive AI so it assigns instead of asking
 
 
 class ToolInputError(ValueError):
@@ -67,15 +69,19 @@ _OPS: dict[type, Callable[..., Decimal]] = {
 }
 
 
-def _eval(node: ast.AST) -> Decimal:
+def _eval(node: ast.AST, names: dict[str, Decimal]) -> Decimal:
     if isinstance(node, ast.Expression):
-        return _eval(node.body)
+        return _eval(node.body, names)
     if isinstance(node, ast.Constant) and isinstance(node.value, int | float) and not isinstance(node.value, bool):
         return Decimal(str(node.value))
+    if isinstance(node, ast.Name):  # only a name given earlier in the same call
+        if node.id not in names:
+            raise ToolInputError(f"'{node.id}' has no value yet; give it first, e.g. {node.id} = 100")
+        return names[node.id]
     if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
-        return _OPS[type(node.op)](_eval(node.operand))
+        return _OPS[type(node.op)](_eval(node.operand, names))
     if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
-        left, right = _eval(node.left), _eval(node.right)
+        left, right = _eval(node.left, names), _eval(node.right, names)
         if isinstance(node.op, ast.Pow) and (abs(right) > 12 or right != right.to_integral_value()):
             raise ToolInputError("powers are limited to whole numbers up to 12")
         if isinstance(node.op, ast.Div | ast.Mod) and right == 0:
@@ -84,18 +90,52 @@ def _eval(node: ast.AST) -> Decimal:
     raise ToolInputError("only numbers, + - * / % ** and brackets are allowed")
 
 
-async def _calc(_: ToolContext, expression: str) -> str:
-    expression = expression.replace(",", "").strip()
-    if not expression or len(expression) > 300:
-        raise ToolInputError("give one arithmetic expression of at most 300 characters")
+CALC_LIMIT = 12  # calculations in one call
+
+
+_NAMED = re.compile(r"([A-Za-z_]\w{0,59})\s*=\s*(.+)", re.ASCII)
+
+
+async def _calc(_: ToolContext, raw: str) -> str:
+    """One calculation gives its result; several (separated by ; or new lines) give one line each, so
+    a whole table of figures is checked with one of the agent's few tool calls. A step may be named
+    (price = 50 * 0.9) and the name used in later steps of the same call."""
+    parts = [p.strip() for p in raw.replace("\n", ";").split(";") if p.strip()]
+    if len(parts) > CALC_LIMIT:
+        raise ToolInputError(f"give at most {CALC_LIMIT} calculations at a time")
+    if not parts:
+        raise ToolInputError("give an arithmetic expression")
+    names: dict[str, Decimal] = {}
+    lines = []
+    for part in parts:
+        named = _NAMED.fullmatch(part)
+        try:
+            value = _calculate(named[2] if named else part, names)
+        except ToolInputError as exc:
+            raise ToolInputError(f"{part[:80]}: {exc}") from exc
+        if named:
+            names[named[1]] = value
+        # Eight decimals: a growth factor cut to four and then multiplied gives a wrong amount of money.
+        shown = format(value.quantize(Decimal("0.00000001")).normalize(), "f")
+        lines.append(shown if len(parts) == 1 else f"{named[1] if named else part} = {shown}")
+    return "\n".join(lines)
+
+
+def _calculate(expression: str, names: dict[str, Decimal]) -> Decimal:
+    # Models also write powers as ^ and use the printed signs for times, divided by and minus.
+    for sign, op in (("^", "**"), ("\u00d7", "*"), ("\u00f7", "/"), ("\u2212", "-"), (",", "")):
+        expression = expression.replace(sign, op)
+    expression = expression.strip()
+    if len(expression) > 300:
+        raise ToolInputError("give expressions of at most 300 characters")
     try:
         tree = ast.parse(expression, mode="eval")
     except SyntaxError as exc:
         raise ToolInputError("not a valid arithmetic expression") from exc
-    value = _eval(tree)
+    value = _eval(tree, names)
     if abs(value) > Decimal("1e18"):
         raise ToolInputError("result too large")
-    return format(value.quantize(Decimal("0.0001")).normalize(), "f")
+    return value
 
 
 # ---------- business.summary ----------
@@ -285,7 +325,11 @@ TOOLS: dict[str, Tool] = {
     for t in (
         Tool(
             "calc.evaluate",
-            "Exact arithmetic. Input: one expression, e.g. (12500 - 9800) / 9800 * 100",
+            "Exact arithmetic. Input: an expression with only numbers, + - * / ** and brackets, e.g."
+            " (12500 - 9800) / 9800 * 100 or 5000 * (1 + 2 / 100) ** 6. Put the whole calculation in one"
+            " expression; do not round steps in between. Several calculations can go in one call, separated"
+            " by ; (up to 12), and a step may be named and used in later ones: work out all the figures you"
+            " need together, e.g. sales = 1150 * 45; costs = 1150 * 30; sales - costs",
             None,
             _calc,
         ),
@@ -295,6 +339,7 @@ TOOLS: dict[str, Tool] = {
             " status. Input: leave empty.",
             "business.read",
             _business_summary,
+            "how many clients, projects, service requests and deliverables the company has, by status",
         ),
         Tool(
             "business.records",
@@ -303,12 +348,15 @@ TOOLS: dict[str, Tool] = {
             " deliverables overdue",
             "business.read",
             _business_records,
+            "the names, statuses and due dates of those records, and which are open or overdue",
         ),
         Tool(
             "reports.latest",
-            "The numbers in the company's newest saved business report and the period it covers. Input: leave empty.",
+            "The numbers in the company's newest saved business report and the period it covers. It shows the day"
+            " it was saved, so for how things are now use business.summary or business.records. Input: leave empty.",
             "business.read",
             _reports_latest,
+            "the numbers in the company's newest saved business report",
         ),
         Tool(
             "actions.propose",

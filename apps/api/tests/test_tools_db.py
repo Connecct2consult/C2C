@@ -77,6 +77,12 @@ async def test_records_and_latest_report(client, admin_conn, monkeypatch) -> Non
         c["messages"][-1].content for c in fake.calls if c["json_schema"] and "action" in c["json_schema"]["properties"]
     ]
 
+    # The Executive AI is told who can look up what, so it assigns the work instead of asking the person.
+    plan = next(c["messages"][-1].content for c in fake.calls if _phase(c["json_schema"]) == "plan")
+    lines = {line.split(":")[0]: line for line in plan.splitlines() if line.startswith("- ")}
+    assert "Can look up in C2C: " in lines["- fpa"] and "newest saved business report" in lines["- fpa"]
+    assert "Can look up" not in lines["- marketing"]  # Marketing AI has no tools
+
     overdue = seen[1]
     assert '"total": 1' in overdue and "Q3 board pack" in overdue and late in overdue
     report = seen[2]
@@ -107,6 +113,36 @@ async def test_records_and_latest_report(client, admin_conn, monkeypatch) -> Non
         assert older >= 1
     marketing = await admin_conn.fetchval("SELECT allowed_tools FROM c2c.agents WHERE key = 'marketing'")
     assert "business.records" not in marketing
+
+
+async def test_calculator_keeps_enough_decimals_and_reads_common_signs() -> None:
+    ctx = tools.ToolContext(session=None, org_id=None)  # type: ignore[arg-type]  # calc reads nothing
+    calc = tools.TOOLS["calc.evaluate"].run
+    assert await calc(ctx, "(1 + 0.0375) ** 7") == "1.29394774"  # not 1.2939, which made 63,294.51
+    assert (await calc(ctx, "48,917.62 * (1 + 3.75 / 100)^7")).startswith("63296.844")
+    assert await calc(ctx, "6 \u00d7 3 \u00f7 2 \u2212 1") == "8"
+    assert await calc(ctx, "999999999999999999 + 0") == "999999999999999999"
+    with pytest.raises(tools.ToolInputError, match="powers are limited"):
+        await calc(ctx, "9^999")
+    # Several calculations in one call: one line each, and an error says which one is wrong.
+    assert await calc(ctx, "92,000 - 63,500; 28500 - 40000;\n-11500 / 40000 * 100") == (
+        "92,000 - 63,500 = 28500\n28500 - 40000 = -11500\n-11500 / 40000 * 100 = -28.75"
+    )
+    with pytest.raises(tools.ToolInputError, match="1 / 0: division by zero"):
+        await calc(ctx, "2 + 2; 1 / 0")
+    # Named steps, as the AI writes them; a name works only after it was given, and nothing else runs.
+    assert await calc(ctx, "price = 50 * (1 - 10 / 100); units = 1,150; price * units") == (
+        "price = 45\nunits = 1150\nprice * units = 51750"
+    )
+    with pytest.raises(tools.ToolInputError, match="'price' has no value yet"):
+        await calc(ctx, "price * 2")
+    for bad in ("__import__('os')", "a = (1).real", "a = 1; a.real", "a == 1", "[1][0]", "'x' * 9"):
+        with pytest.raises(tools.ToolInputError):
+            await calc(ctx, bad)
+    with pytest.raises(tools.ToolInputError, match="at most 12"):
+        await calc(ctx, "1 + 1;" * 13)
+    with pytest.raises(tools.ToolInputError, match="give an arithmetic expression"):
+        await calc(ctx, " ; ")
 
 
 async def test_records_input_is_checked() -> None:

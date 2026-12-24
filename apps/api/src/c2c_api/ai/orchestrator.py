@@ -626,10 +626,16 @@ async def _use_tool(who: Who, position: int, agent: AgentSpec, action: Action, u
 
 
 # ---------- the three steps ----------
+def _looks_up(agent: AgentSpec) -> str:
+    """What a specialist can read in C2C with its tools, so the Executive AI does not ask the person."""
+    found = [TOOLS[n].looks_up for n in agent.allowed_tools if n in TOOLS and TOOLS[n].looks_up]
+    return f" Can look up in C2C: {'; '.join(found)}." if found else ""
+
+
 async def _plan(
     gw: Gateway, who: Who, executive: AgentSpec, specialists: list[AgentSpec], request: str, notes: str = ""
 ) -> Plan:
-    team = "\n".join(f"- {a.key}: {a.name}. {a.description}" for a in specialists)
+    team = "\n".join(f"- {a.key}: {a.name}. {a.description}{_looks_up(a)}" for a in specialists)
     messages = [
         Message("system", executive.system_prompt),
         Message(
@@ -645,7 +651,9 @@ async def _plan(
             " specialist says so and gives a method the person can use. Set needs_input to true, with"
             " one short question, only when the request has no clear subject (for example 'help with it') or"
             " asks for an analysis of the client's own figures and gives none. If the request includes the"
-            " figures or items to work on, always assign it."
+            " figures or items to work on, always assign it. If a specialist can look up in C2C what the"
+            " request is about, always assign it to that specialist and tell them to look it up; never ask"
+            " the person for it."
             " The instruction must be self-contained: the specialist sees it together with the request.\n\n"
             "Usually list ONE assignment. List two or three only when the request clearly asks for different"
             " kinds of work that belong to different specialists (for example a budget and a campaign plan),"
@@ -685,7 +693,7 @@ async def _specialist(
             f"{agent.system_prompt}\n\nTools you may use:\n{tools}\n\nAnswer only in the JSON format. To use a"
             ' tool: action "tool", tool = its name, input = its input, answer = "". When done: action "final",'
             ' tool and input = "", answer = your complete work as Markdown, following your answer layout with'
-            ' its ## headings: it must start with "## Summary". You cannot hand the work to anyone else.'
+            ' its ## headings word for word: it must start with "## Summary". You cannot hand the work to anyone else.'
             f"\n\n{FORMAT_RULE}",
         ),
         Message(

@@ -51,9 +51,10 @@ class Settings(BaseSettings):
     cloudflare_ai_token: SecretStr | None = None
     ai_model_large: str = "@cf/openai/gpt-oss-120b"
     ai_model_small: str = "@cf/openai/gpt-oss-20b"
-    # Our own stop before the provider's free allowance (Cloudflare: 10,000 neurons a day, reset
-    # 00:00 UTC). 0 = no cap of our own.
-    ai_daily_unit_limit: float = 9000
+    # Our own stop at the provider's free allowance (Cloudflare: 10,000 neurons a day, reset 00:00
+    # UTC). All of it is used before any backup (user, 2026-12-24); the free plan refuses calls past
+    # it, never charges. 0 = no cap of our own.
+    ai_daily_unit_limit: float = 10000
     # Free backups for testing (D-09), tried in this order when Cloudflare's allowance is used up.
     # Each is used only when its key is set, and only for companies listed in
     # c2c.ai_test_organizations (made-up data): their terms allow testing only or let them keep
