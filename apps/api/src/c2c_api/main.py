@@ -11,6 +11,8 @@ from c2c_api.core.headers import SecurityHeadersMiddleware
 from c2c_api.core.logging import RequestIdMiddleware, configure_logging
 from c2c_api.modules.admin.router import router as admin_router
 from c2c_api.modules.approvals.router import router as approvals_router
+from c2c_api.modules.billing.router import org_router as plans_org_router
+from c2c_api.modules.billing.router import staff_router as plans_staff_router
 from c2c_api.modules.business.router import router as business_router
 from c2c_api.modules.files.router import router as files_router
 from c2c_api.modules.health.router import router as health_router
@@ -87,6 +89,8 @@ def create_app() -> FastAPI:
     app.include_router(reports_router)
     app.include_router(metrics_router)
     app.include_router(platform_router)
+    app.include_router(plans_staff_router)
+    app.include_router(plans_org_router)
     app.include_router(sales_router)
     app.include_router(support_org_router)
     app.include_router(support_staff_router)

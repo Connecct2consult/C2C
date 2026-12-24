@@ -73,7 +73,7 @@ Request and response shapes: `openapi.json` or `/docs`.
 | identity | `GET /v1/me`; `/v1/me/mfa/recovery-codes` (count, create, delete); `POST /v1/me/mfa/recover` | Who am I (memberships, staff role and permissions); recovery codes for a lost phone |
 | organizations | `/v1/orgs` (list, create); `/v1/orgs/{org_id}` (get, edit, delete); members (list, change role, remove); invitations (create, cancel); `POST /v1/invitations/accept` | Companies, their people and invitations |
 | business | `/clients`, `/projects`, `/deliverables`, `/service-requests` (list, create, get, edit, delete each); `/business/summary`, `/business/dashboard` | A company's own records and its overview figures |
-| tasks | `/tasks` (list, create, get, retry); `/tasks/{task_id}/stream` (Server-Sent Events: `progress`, then `done`); `/tasks/{task_id}/export` (`pdf`, `docx`, `xlsx`); `/agents`; `/ai/notes`; `/credits`; `/usage` | Work given to the AI employees (AI_AGENT_SPECIFICATIONS.md), their answers and costs |
+| tasks | `/tasks` (list, create, get, retry); `/tasks/{task_id}/stream` (Server-Sent Events: `progress`, then `done`); `/tasks/{task_id}/export` (`pdf`, `docx`, `xlsx`); `/agents`; `/ai/notes`; `/credits`; `/usage`; `/plan` (the company's plan or null, `billing.read`) | Work given to the AI employees (AI_AGENT_SPECIFICATIONS.md), their answers and costs |
 | approvals | `/approvals` (list, get, decide); `/approvals/policies` (list, set per action type) | Actions that wait for a person's yes before they happen |
 | reports | `/reports` (list, create, get, delete) | Saved reports |
 | files | `/files` (list, add, get with its text, change, delete), `/files/{id}/content` | Company files. The file is the request body, its name in `X-File-Name` (percent-encoded). `knowledge.read` to see, `knowledge.manage` to change |
@@ -81,7 +81,7 @@ Request and response shapes: `openapi.json` or `/docs`.
 | notifications | `/v1/me/notifications` (list, unread count, mark read, mark all read); `/v1/me/notification-preferences` | In-app notifications |
 | search | `GET /v1/search` | Search across the person's own companies |
 | metrics | `GET /v1/metrics` | Figures for the signed-in person's dashboard |
-| platform | `/v1/platform/overview`, `/orgs`, `/orgs/{org_id}/credits`, `/audit`, `/enquiries`, `/agents` (versions, activate), `/ai/runs` | C2C staff tools |
+| platform | `/v1/platform/overview`, `/orgs`, `/orgs/{org_id}/credits`, `/plans` (list, `PUT /plans/{key}`), `/orgs/{org_id}/plan` (start) and `/plan/end`, `/audit`, `/enquiries`, `/agents` (versions, activate), `/ai/runs` | C2C staff tools |
 | sales | `/v1/platform/sales/leads` (create, read, edit, delete; activities), `/summary`, `/staff`, `/from-enquiry/{enquiry_id}` | C2C's own sales pipeline |
 | admin | `/v1/platform/admin/health`, `/users` | System health and user list for staff |
 | website | `POST /v1/public/enquiries` | The public contact form. No sign-in |

@@ -150,6 +150,9 @@ async def test_cli_grant_gives_metadata_directory_but_no_tenant_data(client, dat
         "member_count",
         "credits_balance",
         "credits_reserved",
+        "plan_name",
+        "plan_credits",
+        "plan_next_credits_at",
         "ai_calls_30d",
         "ai_units_30d",
     }

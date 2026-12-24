@@ -5,8 +5,9 @@ import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
+import { FEATURES, type OrgPlan, centsText } from "@/lib/plans";
 import { type Agent, type Credits, agentName } from "@/lib/tasks";
 import type { ApiSchemas, Me } from "@/lib/types";
 
@@ -14,7 +15,7 @@ type Props = PageProps<"/app/orgs/[orgId]/credits">;
 type Usage = ApiSchemas["UsageOut"];
 
 const USAGE_DAYS = 30;
-const KINDS = ["grant", "adjust", "commit"] as const;
+const KINDS = ["grant", "adjust", "commit", "expire"] as const;
 
 export async function generateMetadata() {
   return { title: (await getTranslations("credits"))("title") };
@@ -34,11 +35,13 @@ async function CreditsAndUsage({ params }: Props) {
   let credits: Credits;
   let usage: Usage;
   let agents: Agent[];
+  let plan: OrgPlan | null;
   try {
-    [credits, usage, agents] = await Promise.all([
+    [credits, usage, agents, plan] = await Promise.all([
       api<Credits>(`/v1/orgs/${orgId}/credits?changes_only=true`),
       api<Usage>(`/v1/orgs/${orgId}/usage?days=${USAGE_DAYS}`),
       api<Agent[]>(`/v1/orgs/${orgId}/agents`),
+      api<OrgPlan | null>(`/v1/orgs/${orgId}/plan`),
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
@@ -46,11 +49,12 @@ async function CreditsAndUsage({ params }: Props) {
   }
 
   const t = await getTranslations("credits");
+  const tp = await getTranslations("plans");
   const base = `/app/orgs/${orgId}`;
   const days = [...usage.by_day].reverse(); // newest first
   const byAgent = [...usage.by_agent].sort((a, b) => b.credits - a.credits);
   const signed = (kind: string, amount: number) => {
-    const change = kind === "commit" ? -amount : amount;
+    const change = kind === "commit" || kind === "expire" ? -amount : amount;
     return `${change > 0 ? "+" : change < 0 ? "−" : ""}${credit(Math.abs(change))}`;
   };
 
@@ -63,6 +67,34 @@ async function CreditsAndUsage({ params }: Props) {
           {t("howCounted")} →
         </Link>
       </div>
+
+      <section aria-labelledby="plan-title" className="rounded-2xl glass-card p-5">
+        <h2 id="plan-title" className="text-lg font-medium">
+          {plan ? tp("yours", { name: plan.plan_name }) : tp("yoursNone")}
+        </h2>
+        {plan ? (
+          <>
+            <p className="mt-1 text-sm">
+              {tp("yoursTerms", {
+                price: formatMoney(centsText(plan.monthly_cents), "USD"),
+                n: credit(plan.monthly_credits),
+                date: formatDate(plan.next_credits_at),
+              })}{" "}
+              {plan.carry_over ? tp("yoursKeep") : tp("yoursExpire")}
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              {FEATURES.map((f) => (
+                <li key={f} className={plan.features.includes(f) ? "" : "text-text-muted"}>
+                  {plan.features.includes(f) ? tp("included", { what: tp(`feature.${f}`) }) : tp("notIncluded", { what: tp(`feature.${f}`) })}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-text-muted">{tp("yoursPay")}</p>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-text-muted">{tp("yoursNoneHelp")}</p>
+        )}
+      </section>
 
       <dl className="grid gap-4 sm:grid-cols-3">
         {(

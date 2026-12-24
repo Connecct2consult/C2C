@@ -4477,6 +4477,40 @@
             "title": "Name",
             "type": "string"
           },
+          "plan_credits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Credits"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Name"
+          },
+          "plan_next_credits_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Next Credits At"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -4525,6 +4559,60 @@
           "slug"
         ],
         "title": "OrgOut",
+        "type": "object"
+      },
+      "OrgPlanOut": {
+        "description": "The terms this company agreed, not the plan as it is sold today.",
+        "properties": {
+          "carry_over": {
+            "title": "Carry Over",
+            "type": "boolean"
+          },
+          "features": {
+            "items": {
+              "enum": [
+                "ai_requests",
+                "files",
+                "reports"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "monthly_cents": {
+            "title": "Monthly Cents",
+            "type": "integer"
+          },
+          "monthly_credits": {
+            "title": "Monthly Credits",
+            "type": "number"
+          },
+          "next_credits_at": {
+            "format": "date-time",
+            "title": "Next Credits At",
+            "type": "string"
+          },
+          "plan_name": {
+            "title": "Plan Name",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_name",
+          "monthly_cents",
+          "monthly_credits",
+          "carry_over",
+          "features",
+          "started_at",
+          "next_credits_at"
+        ],
+        "title": "OrgPlanOut",
         "type": "object"
       },
       "OrgResults": {
@@ -4647,6 +4735,269 @@
           "follow_ups_next_7_days"
         ],
         "title": "PipelineSummary",
+        "type": "object"
+      },
+      "PlanEndIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "PlanEndIn",
+        "type": "object"
+      },
+      "PlanIn": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "carry_over": {
+            "title": "Carry Over",
+            "type": "boolean"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "enum": [
+                "ai_requests",
+                "files",
+                "reports"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "monthly_cents": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Cents"
+          },
+          "monthly_credits": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Credits"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "setup_cents": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup Cents"
+          }
+        },
+        "required": [
+          "name",
+          "monthly_cents",
+          "setup_cents",
+          "monthly_credits",
+          "carry_over",
+          "features",
+          "available"
+        ],
+        "title": "PlanIn",
+        "type": "object"
+      },
+      "PlanOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "carry_over": {
+            "title": "Carry Over",
+            "type": "boolean"
+          },
+          "companies": {
+            "title": "Companies",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "enum": [
+                "ai_requests",
+                "files",
+                "reports"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "monthly_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Cents"
+          },
+          "monthly_credits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Credits"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "setup_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup Cents"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "monthly_cents",
+          "setup_cents",
+          "monthly_credits",
+          "carry_over",
+          "features",
+          "available",
+          "updated_at",
+          "companies"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "PlanStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "monthly_cents": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Cents"
+          },
+          "monthly_credits": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Credits"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Note",
+            "type": "string"
+          },
+          "plan_key": {
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Plan Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_key"
+        ],
+        "title": "PlanStartIn",
+        "type": "object"
+      },
+      "PlanStartOut": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "applied"
+        ],
+        "title": "PlanStartOut",
         "type": "object"
       },
       "PolicyIn": {
@@ -9502,6 +9853,58 @@
         ]
       }
     },
+    "/v1/orgs/{org_id}/plan": {
+      "get": {
+        "description": "The company's plan, or null when it has none (it may then use everything).",
+        "operationId": "get_plan_v1_orgs__org_id__plan_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OrgPlanOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Plan V1 Orgs  Org Id  Plan Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Plan",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
     "/v1/orgs/{org_id}/projects": {
       "get": {
         "operationId": "list_projects_v1_orgs__org_id__projects_get",
@@ -11634,6 +12037,118 @@
         ]
       }
     },
+    "/v1/platform/orgs/{org_id}/plan": {
+      "post": {
+        "description": "Puts a company on a plan (ending the one it had) and gives the first month's credits.",
+        "operationId": "start_plan_v1_platform_orgs__org_id__plan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 8,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanStartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Plan",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/platform/orgs/{org_id}/plan/end": {
+      "post": {
+        "description": "Ends a company's plan now. The credits it already has stay.",
+        "operationId": "end_plan_v1_platform_orgs__org_id__plan_end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanEndIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Plan",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
     "/v1/platform/overview": {
       "get": {
         "description": "Real counts only (spec Part 11: every metric from database records with a defined rule).\nRevenue, recurring revenue, churn and AI usage arrive with billing and AI phases.",
@@ -11653,6 +12168,84 @@
         "summary": "Founder Overview",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/v1/platform/plans": {
+      "get": {
+        "operationId": "list_plans_v1_platform_plans_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanOut"
+                  },
+                  "title": "Response List Plans V1 Platform Plans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Plans",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/platform/plans/{key}": {
+      "put": {
+        "description": "For companies that start this plan from now on. Existing customers keep what they agreed.",
+        "operationId": "save_plan_v1_platform_plans__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Plan",
+        "tags": [
+          "plans"
         ]
       }
     },

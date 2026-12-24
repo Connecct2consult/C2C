@@ -30,6 +30,10 @@ class OrgDirectoryEntry(BaseModel):
     member_count: int
     credits_balance: float = 0
     credits_reserved: float = 0
+    # The plan the company is on, if any (E8-1).
+    plan_name: str | None = None
+    plan_credits: float | None = None
+    plan_next_credits_at: datetime | None = None
     # AI use in the last 30 days (usage records, E4-6).
     ai_calls_30d: int = 0
     ai_units_30d: float = 0
@@ -40,6 +44,11 @@ async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryE
     require_mfa(actor)  # every C2C staff tool needs two-factor sign-in (D-27)
     try:
         rows = (await actor.session.execute(text("SELECT * FROM c2c.platform_org_directory()"))).mappings().all()
+        # Before the balances: this also gives plan credits that have become due.
+        plans = {
+            p["org_id"]: p
+            for p in (await actor.session.execute(text("SELECT * FROM c2c.platform_org_plans()"))).mappings()
+        }
         wallets = {
             w["org_id"]: w
             for w in (await actor.session.execute(text("SELECT * FROM c2c.platform_credit_wallets()"))).mappings()
@@ -56,12 +65,15 @@ async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryE
     await actor.session.commit()
     out = []
     for r in rows:
-        w, u = wallets.get(r["id"]), usage.get(r["id"])
+        w, u, p = wallets.get(r["id"]), usage.get(r["id"]), plans.get(r["id"])
         out.append(
             OrgDirectoryEntry(
                 **{**r, "id": str(r["id"])},
                 credits_balance=float(w["balance"]) if w else 0,
                 credits_reserved=float(w["reserved"]) if w else 0,
+                plan_name=p["plan_name"] if p else None,
+                plan_credits=float(p["monthly_credits"]) if p else None,
+                plan_next_credits_at=p["next_credits_at"] if p else None,
                 ai_calls_30d=int(u["calls"]) if u else 0,
                 ai_units_30d=float(round(u["units"], 3)) if u else 0,
             )

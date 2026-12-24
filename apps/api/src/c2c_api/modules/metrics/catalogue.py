@@ -375,8 +375,8 @@ CATALOGUE: list[Metric] = [
         area="admin",
         name="Credit balances",
         meaning="Whether every company's credit balance equals what its credit history adds up to.",
-        formula="Balance = credits given and adjusted, minus credits charged. Set aside = reserved, minus released. "
-        "Every company where either differs is listed.",
+        formula="Balance = credits given and adjusted, minus credits charged or ended. Set aside = "
+        "reserved, minus released. Every company where either differs is listed.",
         source="c2c.credit_wallets against c2c.credit_transactions, through c2c.platform_credit_check()",
         shown_on=ADMIN,
         fields=["SystemHealth.credit_mismatches"],
@@ -425,7 +425,8 @@ CATALOGUE: list[Metric] = [
             "are still running. Available: what a new request can use."
         ),
         formula=(
-            "Balance = every credit given or corrected minus every charge for finished work. Set aside = "
+            "Balance = every credit given or corrected minus every charge for finished work and minus unused "
+            "plan credits that ended. Set aside = "
             "credits reserved when a request starts, freed when it ends. Available = balance minus set aside."
         ),
         source="c2c.credit_wallets (balance, reserved), kept in step with c2c.credit_transactions",

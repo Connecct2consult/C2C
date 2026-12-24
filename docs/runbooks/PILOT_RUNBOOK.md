@@ -54,6 +54,9 @@ Then, in the app:
 
 ## 2. Add AI credits to a company
 
+A company on a plan gets its monthly credits by itself: **Client organizations**, find the company,
+**Manage plan**. Use the steps below for anything extra.
+
 Billing is by hand until Phase 8 (SOFT_LAUNCH A9).
 
 1. You need the C2C staff role **Platform Owner**. It is granted once, from a computer with the

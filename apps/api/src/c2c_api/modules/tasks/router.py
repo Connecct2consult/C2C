@@ -18,13 +18,14 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, text
 
 from c2c_api.ai import credits, orchestrator
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
 from c2c_api.db.models import Agent, AgentMemory, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
+from c2c_api.modules.billing.features import require_feature
 from c2c_api.modules.tasks import export
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
@@ -34,7 +35,7 @@ BILLING = Depends(require("billing.read"))
 CREATE = Depends(require("tasks.create"))
 LIST_LIMIT = 50
 # Ledger entries that change what the company owns (reserve and release only set credits aside).
-BALANCE_KINDS = ("grant", "adjust", "commit")
+BALANCE_KINDS = ("grant", "adjust", "commit", "expire")
 EVENT_LIMIT = 200
 FINISHED = ("completed", "failed", "needs_input")
 # Live progress: how often the stream looks for new events, how often it sends a keep-alive line,
@@ -222,6 +223,7 @@ async def list_agents(ctx: OrgContext = READ) -> list[AgentOut]:
 @router.post("/tasks", response_model=TaskOut, status_code=status.HTTP_202_ACCEPTED)
 async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
     await ratelimit.check(ratelimit.AI_TASK_CREATE, str(ctx.actor.user.id))
+    await require_feature(ctx, "ai_requests")
     if body.follows_task_id is not None:
         earlier = await _get(ctx, body.follows_task_id)  # only your own requests are visible (RLS)
         if earlier.status != "completed":
@@ -362,6 +364,7 @@ async def export_task(task_id: uuid.UUID, format: export.Format = Query(...), ct
 async def retry_task(task_id: uuid.UUID, ctx: OrgContext = CREATE) -> TaskOut:
     """Runs a failed (or interrupted) task again from its first unfinished step. Finished steps
     are kept and not run again."""
+    await require_feature(ctx, "ai_requests")
     task = await _get(ctx, task_id)
     interrupted = task.status == "running" and datetime.now(UTC) - task.updated_at > orchestrator.STALE_AFTER
     if task.status != "failed" and not interrupted:
@@ -407,6 +410,7 @@ async def get_credits(ctx: OrgContext = READ, changes_only: Annotated[bool, Quer
     """The company's AI credits: what it has, what running requests have set aside, and (for
     people who may see billing) the history of every change. ``changes_only``: leave out the
     set-aside entries (reserve, release), which never change the balance."""
+    await ctx.session.execute(text("SELECT c2c.plan_refresh()"))  # a new month's plan credits, if due
     w = await credits.wallet(ctx.session, ctx.org_id)
     balance, reserved = (w.balance, w.reserved) if w is not None else (0, 0)
     history: list[CreditTransactionOut] = []
@@ -432,6 +436,7 @@ async def get_credits(ctx: OrgContext = READ, changes_only: Annotated[bool, Quer
             )
             for r in rows.scalars()
         ]
+    await ctx.session.commit()
     return CreditsOut(
         balance=float(balance), reserved=float(reserved), available=float(balance - reserved), transactions=history
     )

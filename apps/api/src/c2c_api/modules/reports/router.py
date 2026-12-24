@@ -23,6 +23,7 @@ from c2c_api.core import audit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import AppError, NotFound
 from c2c_api.db.models import BusinessReport, Client, Deliverable, Project, ServiceRequest
+from c2c_api.modules.billing.features import require_feature
 from c2c_api.modules.business.router import OPEN_DELIVERABLE, OPEN_PROJECT, BusinessSummary, _summary
 
 router = APIRouter(prefix="/v1/orgs/{org_id}/reports", tags=["reports"])
@@ -283,6 +284,7 @@ async def list_reports(
 
 @router.post("", response_model=ReportOut, status_code=status.HTTP_201_CREATED)
 async def create_report(body: ReportIn, ctx: OrgContext = WRITE) -> ReportOut:
+    await require_feature(ctx, "reports")
     if body.period_start > datetime.now(UTC).date():
         raise AppError("The period cannot start in the future", code="invalid_period")
     content = await _build(ctx, body.period_start, body.period_end)

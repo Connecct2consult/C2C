@@ -684,6 +684,26 @@ export interface paths {
         patch: operations["change_member_role_v1_orgs__org_id__members__member_id__patch"];
         trace?: never;
     };
+    "/v1/orgs/{org_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plan
+         * @description The company's plan, or null when it has none (it may then use everything).
+         */
+        get: operations["get_plan_v1_orgs__org_id__plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{org_id}/projects": {
         parameters: {
             query?: never;
@@ -1190,6 +1210,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/orgs/{org_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Plan
+         * @description Puts a company on a plan (ending the one it had) and gives the first month's credits.
+         */
+        post: operations["start_plan_v1_platform_orgs__org_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/orgs/{org_id}/plan/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Plan
+         * @description Ends a company's plan now. The credits it already has stay.
+         */
+        post: operations["end_plan_v1_platform_orgs__org_id__plan_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/overview": {
         parameters: {
             query?: never;
@@ -1204,6 +1264,43 @@ export interface paths {
          */
         get: operations["founder_overview_v1_platform_overview_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["list_plans_v1_platform_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/plans/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Plan
+         * @description For companies that start this plan from now on. Existing customers keep what they agreed.
+         */
+        put: operations["save_plan_v1_platform_plans__key__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2937,6 +3034,12 @@ export interface components {
             member_count: number;
             /** Name */
             name: string;
+            /** Plan Credits */
+            plan_credits?: number | null;
+            /** Plan Name */
+            plan_name?: string | null;
+            /** Plan Next Credits At */
+            plan_next_credits_at?: string | null;
             /** Slug */
             slug: string;
         };
@@ -2950,6 +3053,32 @@ export interface components {
             role?: string | null;
             /** Slug */
             slug: string;
+        };
+        /**
+         * OrgPlanOut
+         * @description The terms this company agreed, not the plan as it is sold today.
+         */
+        OrgPlanOut: {
+            /** Carry Over */
+            carry_over: boolean;
+            /** Features */
+            features: ("ai_requests" | "files" | "reports")[];
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Monthly Credits */
+            monthly_credits: number;
+            /**
+             * Next Credits At
+             * Format: date-time
+             */
+            next_credits_at: string;
+            /** Plan Name */
+            plan_name: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
         };
         /** OrgResults */
         OrgResults: {
@@ -3004,6 +3133,80 @@ export interface components {
              * Format: date
              */
             today: string;
+        };
+        /** PlanEndIn */
+        PlanEndIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** PlanIn */
+        PlanIn: {
+            /** Available */
+            available: boolean;
+            /** Carry Over */
+            carry_over: boolean;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Features */
+            features: ("ai_requests" | "files" | "reports")[];
+            /** Monthly Cents */
+            monthly_cents: number | null;
+            /** Monthly Credits */
+            monthly_credits: number | string | null;
+            /** Name */
+            name: string;
+            /** Setup Cents */
+            setup_cents: number | null;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Available */
+            available: boolean;
+            /** Carry Over */
+            carry_over: boolean;
+            /** Companies */
+            companies: number;
+            /** Description */
+            description: string;
+            /** Features */
+            features: ("ai_requests" | "files" | "reports")[];
+            /** Key */
+            key: string;
+            /** Monthly Cents */
+            monthly_cents: number | null;
+            /** Monthly Credits */
+            monthly_credits: number | null;
+            /** Name */
+            name: string;
+            /** Setup Cents */
+            setup_cents: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PlanStartIn */
+        PlanStartIn: {
+            /** Monthly Cents */
+            monthly_cents?: number | null;
+            /** Monthly Credits */
+            monthly_credits?: number | string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Plan Key */
+            plan_key: string;
+        };
+        /** PlanStartOut */
+        PlanStartOut: {
+            /** Applied */
+            applied: boolean;
         };
         /** PolicyIn */
         PolicyIn: {
@@ -5438,6 +5641,37 @@ export interface operations {
             };
         };
     };
+    get_plan_v1_orgs__org_id__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPlanOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_projects_v1_orgs__org_id__projects_get: {
         parameters: {
             query?: {
@@ -6602,6 +6836,76 @@ export interface operations {
             };
         };
     };
+    start_plan_v1_platform_orgs__org_id__plan_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_plan_v1_platform_orgs__org_id__plan_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     founder_overview_v1_platform_overview_get: {
         parameters: {
             query?: never;
@@ -6618,6 +6922,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FounderOverview"];
+                };
+            };
+        };
+    };
+    list_plans_v1_platform_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"][];
+                };
+            };
+        };
+    };
+    save_plan_v1_platform_plans__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

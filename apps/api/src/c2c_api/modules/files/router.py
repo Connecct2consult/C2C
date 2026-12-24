@@ -31,6 +31,7 @@ from c2c_api.core.db import set_org_context, set_user_context
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
 from c2c_api.core.ratelimit import FILE_UPLOAD, rate_limit
+from c2c_api.modules.billing.features import require_feature
 from c2c_api.modules.files import checks, extract
 
 log = structlog.get_logger()
@@ -210,6 +211,7 @@ async def add_file(
     x_file_restricted: Annotated[bool, Header(description="Only people who manage files may see it")] = False,
     ctx: OrgContext = MANAGE,
 ) -> FileOut:
+    await require_feature(ctx, "files")
     state = await _upload_state(ctx)
     if state == "not_set_up":
         raise storage.StorageUnavailable("File storage is not set up on this server.")

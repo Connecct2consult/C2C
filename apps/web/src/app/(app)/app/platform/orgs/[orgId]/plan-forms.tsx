@@ -1,0 +1,78 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useActionState, useId } from "react";
+import { FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
+import { endPlan, startPlan } from "../../plans/actions";
+
+const inputClass = "rounded-md border border-border bg-surface px-2 py-1 text-sm";
+
+/** Start, change or end a company's plan (staff with platform.config.manage). */
+export function PlanForms({
+  orgId,
+  idempotencyKey,
+  plans,
+  current,
+}: {
+  orgId: string;
+  idempotencyKey: string;
+  plans: { key: string; name: string }[];
+  current: string | null;
+}) {
+  const t = useTranslations("plans");
+  const id = useId();
+  const start = useDraftAction(startPlan.bind(null, orgId, idempotencyKey), {});
+  const [ended, endAction] = useActionState(endPlan.bind(null, orgId), undefined);
+  const field = (name: string, label: string, max: number) => (
+    <>
+      <label htmlFor={`${id}-${name}`} className="text-xs font-medium">
+        {label}
+      </label>
+      <input id={`${id}-${name}`} name={name} maxLength={max} defaultValue={start.values[name] ?? ""} className={inputClass} />
+    </>
+  );
+  return (
+    <>
+      <details className="mt-1">
+        <summary className="cursor-pointer text-xs text-accent">{current ? t("change") : t("start")}</summary>
+        <form key={start.version} action={start.formAction} onSubmit={start.onSubmit} className="mt-2 flex max-w-md flex-col gap-2">
+          <label htmlFor={`${id}-plan`} className="text-xs font-medium">
+            {t("plan")}
+          </label>
+          <select id={`${id}-plan`} name="plan" defaultValue={start.values.plan ?? undefined} className={inputClass}>
+            {plans.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-text-muted">{t("ownTerms")}</p>
+          {field("monthly", t("monthly"), 12)}
+          {field("credits", t("credits"), 12)}
+          {field("note", t("note"), 300)}
+          <p className="text-xs text-text-muted">{current ? t("changeHelp") : t("startHelp")}</p>
+          <FormMessage state={start.state} />
+          <div>
+            <SubmitButton pendingText={t("saving")}>{current ? t("change") : t("start")}</SubmitButton>
+          </div>
+        </form>
+      </details>
+      {current ? (
+        <details className="mt-1">
+          <summary className="cursor-pointer text-xs text-danger">{t("end")}</summary>
+          <form action={endAction} className="mt-2 flex max-w-md flex-col gap-2">
+            <p className="text-xs text-text-muted">{t("endHelp")}</p>
+            <label htmlFor={`${id}-reason`} className="text-xs font-medium">
+              {t("reason")}
+            </label>
+            <input id={`${id}-reason`} name="reason" minLength={3} maxLength={300} required className={inputClass} />
+            <FormMessage state={ended} />
+            <div>
+              <SubmitButton pendingText={t("saving")}>{t("end")}</SubmitButton>
+            </div>
+          </form>
+        </details>
+      ) : null}
+    </>
+  );
+}

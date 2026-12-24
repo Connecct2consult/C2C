@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
@@ -15,6 +16,9 @@ type OrgEntry = {
   member_count: number;
   credits_balance: number;
   credits_reserved: number;
+  plan_name: string | null;
+  plan_credits: number | null;
+  plan_next_credits_at: string | null;
   ai_calls_30d: number;
   ai_units_30d: number;
 };
@@ -34,8 +38,9 @@ async function Directory() {
       </div>
     );
   }
-  const orgs = await api<OrgEntry[]>("/v1/platform/orgs");
+  const tp = await getTranslations("plans");
   const canAdjust = me.platform_permissions.includes("platform.config.manage");
+  const orgs = await api<OrgEntry[]>("/v1/platform/orgs");
   const credit = (n: number) => formatNumber(Math.round(n * 1000) / 1000);
   return (
     <div className="flex flex-col gap-6">
@@ -50,7 +55,7 @@ async function Directory() {
           <table className="w-full text-sm">
             <thead className="bg-surface-muted text-text-muted">
               <tr>
-                {["colName", "colSlug", "colMembers", "colCredits", "colAiUse", "colCreated", "colStatus"].map((k) => (
+                {["colName", "colSlug", "colMembers", "colPlan", "colCredits", "colAiUse", "colCreated", "colStatus"].map((k) => (
                   <th key={k} scope="col" className="px-4 py-2 text-start font-medium">
                     {t(k)}
                   </th>
@@ -63,6 +68,19 @@ async function Directory() {
                   <td className="px-4 py-2">{o.name}</td>
                   <td className="px-4 py-2 font-mono text-text-muted">{o.slug}</td>
                   <td className="px-4 py-2">{formatNumber(o.member_count)}</td>
+                  <td className="px-4 py-2 align-top">
+                    {o.plan_name ?? <span className="text-text-muted">{tp("noPlan")}</span>}
+                    {o.plan_name && o.plan_credits !== null && o.plan_next_credits_at ? (
+                      <span className="block text-xs text-text-muted">
+                        {tp("nextShort", { n: credit(o.plan_credits), date: formatDate(o.plan_next_credits_at) })}
+                      </span>
+                    ) : null}
+                    {canAdjust && !o.deleted_at ? (
+                      <Link href={`/app/platform/orgs/${o.id}`} prefetch={false} className="block text-xs text-accent">
+                        {tp("manage")}
+                      </Link>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-2 align-top">
                     <span className={o.credits_balance <= 0 ? "text-danger" : ""}>{credit(o.credits_balance)}</span>
                     {o.credits_reserved > 0 ? (

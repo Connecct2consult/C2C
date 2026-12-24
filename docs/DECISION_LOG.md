@@ -404,3 +404,13 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Build file upload now. Without a scanner (`CLAMAV_HOST` unset) only companies listed in `c2c.ai_test_organizations` may add files, with made-up data only, and each file is marked "not scanned".
   - Real clients cannot add files until a scanner runs. With one, every company may, and every file is checked before it is saved; if the scanner does not answer, the upload is refused.
   - Files are kept in Supabase Storage (free plan, about 1 GB for everyone), so a company gets 100 MB and a file 8 MB.
+
+## D-35 — How plans work until online payment exists
+- **Date:** 2026-12-24 · **Status:** Built with these defaults; the founder can change each one
+- **Context:** The five plans and prices are published on the pricing page, but no monthly credit amounts are. Stripe waits for a test account.
+- **Decision:**
+  - The app starts with the published plans and prices. Monthly credits stay empty, and a plan cannot start without them, so no number is made up.
+  - C2C staff start, change and end a company's plan. The app charges nobody; the founder invoices by hand.
+  - A company keeps the price, credits and features it agreed, even when the plan changes later.
+  - Unused plan credits stay in the balance unless the plan is set to end them each month. Introductory and staff-given credits never end.
+  - Every plan includes everything built so far (AI requests, files, reports) until the founder switches something off. A company without a plan may use everything, so the pilot works as before.

@@ -43,6 +43,7 @@ const NAV_LABEL_KEYS: Record<NavLabel, true> = {
   navStaffAudit: true,
   navStaffAI: true,
   navStaffAgents: true,
+  navStaffPlans: true,
   navNotifications: true,
   navSearch: true,
 };
