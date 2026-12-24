@@ -37,7 +37,7 @@ Nothing that costs money, creates an account or touches real client data happens
 | B4 | **Part 23 checklist evidence** (E10-2) | ⬜ | Engineer | PROJECT_STATUS section 4 lists all 20 Part 23 items with a link to the test or screen that proves each one, or "pending" with the reason (AI employees, Knowledge Hub, Stripe billing) |
 | B5 | **PROJECT_STATUS brought up to date** | ✅ Header and phase tracker updated 2026-12-24 | Engineer | Phase tracker shows Phases 0–4 and 6 done, Phase 5 in progress, 7 and 8 not started |
 | B6 | **Pilot runbook** (E13-1) | ✅ [runbooks/PILOT_RUNBOOK.md](runbooks/PILOT_RUNBOOK.md), 2026-12-24 | Engineer | One page: how to add a pilot company and its people, add credits, restore a backup, un-pause Supabase, rotate a key, and who to call |
-| B7 | **Remaining Part 24 docs** (E10-3: API, AI agents, integrations, deployment) | ⬜ | Engineer | The four documents exist and match the code |
+| B7 | **Remaining Part 24 docs** (E10-3: API, AI agents, integrations, deployment) | 🟡 3 of 4 written 2026-12-24 and checked against the code: [API_DOCUMENTATION.md](API_DOCUMENTATION.md), [INTEGRATIONS.md](INTEGRATIONS.md), [DEPLOYMENT.md](DEPLOYMENT.md). AI_AGENT_SPECIFICATIONS.md is left to the session working on the AI, because that code is still changing | Engineer | The four documents exist and match the code |
 
 ## C. The 8 Part 18 critical security tests (E10-1)
 
