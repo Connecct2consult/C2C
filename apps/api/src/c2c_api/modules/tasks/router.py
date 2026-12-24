@@ -39,7 +39,9 @@ EVENT_LIMIT = 200
 FINISHED = ("completed", "failed", "needs_input")
 # Live progress: how often the stream looks for new events, how often it sends a keep-alive line,
 # and how long one connection stays open (the browser reconnects after that if still running).
-STREAM_POLL_SECONDS = 1.0
+# Every 3 seconds, not every second: each look is 4 database statements per open tab, and an AI
+# step takes several seconds anyway, so the slower pace is hardly visible.
+STREAM_POLL_SECONDS = 3.0
 STREAM_PING_SECONDS = 15.0
 STREAM_MAX_SECONDS = 300.0
 
