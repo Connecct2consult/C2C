@@ -8,6 +8,7 @@
     "save": "Change password",
     "saving": "Changing…",
     "changed": "Password changed. Other browsers where you were signed in have been signed out.",
+    "changedOthersFailed": "Password changed, but other browsers where you were signed in could not be signed out. Log out there yourself, or try changing the password again later.",
     "wrongCurrent": "That is not your current password",
     "weak": "This password is too easy to guess. Choose a longer one",
     "same": "Choose a password different from the current one",

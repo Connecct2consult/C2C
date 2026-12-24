@@ -46,7 +46,9 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
     if (error.code === "same_password") return { fieldErrors: { password: t("same") } };
     return { error: t("failed") };
   }
-  await supabase.auth.signOut({ scope: "others" });
+  // The password has changed either way; say so plainly if the other browsers could not be signed out.
+  const others = await supabase.auth.signOut({ scope: "others" });
+  if (others.error) return { message: t("changedOthersFailed") };
   return { message: t("changed") };
 }
 
