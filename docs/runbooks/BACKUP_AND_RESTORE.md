@@ -28,7 +28,7 @@ If the job fails, GitHub emails the repository owner. GitHub turns off scheduled
    Keep `c2c-backup-PRIVATE.asc` and its passphrase in your password manager and one offline copy. **Without it no backup can be opened.** Never put it in GitHub, Slack or email.
 2. **Add three repository secrets** in GitHub: Settings, Secrets and variables, Actions, New repository secret:
    - `BACKUP_GPG_PUBLIC_KEY`: the whole text of `c2c-backup-public.asc`.
-   - `BACKUP_DATABASE_URL`: Supabase dashboard, Connect, **Session pooler**, URI, for the `postgres` user, with the database password filled in. **The password must have only letters and numbers**: symbols break the address, and the job refuses it. It must be the pooler (port 5432 on `...pooler.supabase.com`), because GitHub's machines can't reach Supabase's direct address.
+   - `BACKUP_DATABASE_URL`: Supabase dashboard, Connect, **Session pooler**, URI, for the `postgres` user, with the database password filled in. Easiest: run `powershell -ExecutionPolicy Bypass -File scripts/backup/make-address.ps1` (Docker running). It asks for the password, tests it and copies the finished address. By hand, symbols in the password must be written as %XX; the job refuses a broken address. It must be the pooler (port 5432 on `...pooler.supabase.com`), because GitHub's machines can't reach Supabase's direct address.
    - `BACKUP_STORAGE_KEY`: a Supabase secret key made only for this. Supabase dashboard, Project Settings, API Keys, Secret keys, New secret key, name `backup`. A key of its own can be cancelled without stopping the app.
 3. Run the workflow once by hand and check it is green and has an artifact.
 
