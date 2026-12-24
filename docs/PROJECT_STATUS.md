@@ -25,7 +25,7 @@
 | 0 | Discovery & audit | — | ✅ Complete | Decisions approved 2026-12-12 |
 | — | Environment & repo | M0 | ✅ Done | Folder, git, pnpm, uv, Docker/WSL2, private GitHub repo. Branch protection deferred (paid plan) |
 | 1 | Foundation | M1 | ✅ Complete | All Phase 1 acceptance criteria met; CI green on GitHub (2026-12-15) |
-| 4 | AI orchestration | M2, M4 | ✅ Built (2026-12-18 to 12-20) | AI gateway on Cloudflare Workers AI free plan with a simulated provider and free test backups for made-up-data companies only (D-09); AI employees and the Executive-to-specialist hand-off; live progress; request limits and recovery; usage records; prompt versions; agent memory; staff execution log; credits wallet and ledger (E4-1 to E4-8, E2-7). Acceptance evidence not yet written up (SOFT_LAUNCH B4) |
+| 4 | AI orchestration | M2, M4 | ✅ Built (2026-12-18 to 12-20) | AI gateway on Cloudflare Workers AI free plan with a simulated provider and free test backups for made-up-data companies only (D-09); AI employees and the Executive-to-specialist hand-off; live progress; request limits and recovery; usage records; prompt versions; agent memory; staff execution log; credits wallet and ledger (E4-1 to E4-8, E2-7). Acceptance evidence: section 4 |
 | 2 | Website | M3 | 🟢 Live (GitHub Pages) | 12 public pages, sign-in pages restyled, contact and booking forms saved to the database, staff screen for requests. Wording approved by the founder 2026-12-17; live at https://connecct2consult.github.io/C2C/, hidden from search engines until switched on. Still open: office address, contact details, legal company name, team profiles, and the legal review of the privacy and terms pages. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and MASTER_BACKLOG E3 |
 | 3 | Dashboards | M9 | ✅ Complete (Phase 3 scope) | All five Phase 3 acceptance criteria met (section 3, 2026-12-17). Built: app frame, business records (clients, projects, requests, deliverables), company overview, founder overview and sales pipeline, support access, admin users and health, notifications and search, metric definitions and saved reports. The AI, approvals, knowledge, billing and finance parts of the three dashboards are labelled on screen with the phase that brings them (4–9); M9 is fully closed when those phases add them |
 | 5 | AI employees | M5 | 🟡 In progress | Instructions v2 and a 50-case evaluation with answer checks; routine runs on NVIDIA, final checks on Cloudflare only; AI tools on company records (E5-6) |
@@ -63,17 +63,37 @@ Test totals (2026-12-17): **116 API tests run locally (3 rate-limit tests skippe
 
 Test totals: **77 API tests, 61 web unit tests and 9 Playwright browser tests** (2026-12-15). See TESTING.md.
 
-## 4. Part 23 MVP checklist
+## 4. Part 23 MVP checklist (product acceptance criteria)
 
-| # | Criterion | Status |
-|---|---|---|
-| 2 | Users can register and authenticate | ✅ Verified locally, including two-factor sign-in |
-| 3 | Organisations can be created | ✅ API tested |
-| 4 | Multi-tenancy works | ✅ API + RLS tested |
-| 5 | Role permissions work | ✅ Tested for Phase 1 permissions |
-| 18 | Audit logs work | ✅ Partial (tenancy events) |
-| 20 | Documentation complete | In progress (12 of 14 Part 24 docs exist in some form) |
-| all others | — | Pending |
+Checked 2026-12-24 (SOFT_LAUNCH B4). Spec Part 23: the MVP is not complete just because the interface
+looks finished, and features that need outside credentials are marked pending, not complete. Tests
+named here run in CI on every push (`apps/api/tests/`, `apps/web/e2e/`, `apps/web/src/lib/__tests__/`).
+
+| # | Criterion | Status | Evidence, or why pending |
+|---|---|---|---|
+| 1 | Public website works | ✅ Live | GitHub Pages, https://connecct2consult.github.io/C2C/ (`pages.yml`); enquiry and booking: `test_website_db.py` (`test_visitor_can_submit_without_signing_in`, `test_invalid_enquiries_are_rejected`), `enquiry-static.test.ts`, `booking.test.ts`, `seo.test.ts`. Hidden from search engines until the founder switches it on; legal review open (SOFT_LAUNCH A1) |
+| 2 | Users can register and authenticate | ✅ Tested | `auth-and-invitations.spec.ts`, `mfa.spec.ts` (two-factor on, required, recovery codes), `password.spec.ts` (change password), `test_security_critical_db.py` (signed-out tokens refused). Real clients' sign-up and reset emails wait for an email service (SOFT_LAUNCH B1) |
+| 3 | Organisations can be created | ✅ Tested | `test_register_create_org_and_list`, `test_org_name_validation`, `test_owner_can_rename_and_it_is_audited`, `test_delete_requires_confirmation_and_permission`; browser: "owner creates an organisation, invites a new person…", "owner renames and deletes an organisation" |
+| 4 | Multi-tenancy works | ✅ Tested | `test_tenancy_db.py`: `test_customer_a_cannot_access_customer_b_via_api`, `test_rls_blocks_cross_tenant_reads_in_sql`, `test_rls_blocks_self_insertion_into_foreign_org`, `test_no_context_means_no_rows`, `test_runtime_role_cannot_bypass_rls`, `test_unknown_org_and_foreign_org_look_identical` |
+| 5 | Role permissions work | ✅ Tested | `test_viewer_cannot_invite_or_manage`, `test_admin_cannot_escalate_to_owner`, `test_last_owner_cannot_leave_or_be_demoted`, `test_employee_cannot_rename`, `test_platform_roles_cannot_be_self_granted_through_api_role`, `test_viewer_cannot_create_and_input_is_checked` |
+| 6 | Client dashboard works | ✅ Tested | `test_dashboard_shows_only_real_open_work` (`test_business_db.py`), `dashboard.spec.ts`, `business-records.spec.ts`, `reports.spec.ts`. Knowledge and billing panels are labelled with the phase that brings them |
+| 7 | Founder dashboard works | ✅ Tested (Phase 3 scope) | `test_summary_and_founder_overview` (`test_sales_db.py`), `sales-pipeline.spec.ts`, `staff.spec.ts`. C2C's own financial figures (`platform.financials.read`) are not built yet |
+| 8 | Admin dashboard works | ✅ Tested | `test_admin_users_and_health` (`test_support_db.py`), `test_staff_activity_log_shows_staff_events_only`, `support-access.spec.ts` |
+| 9 | Five initial AI employees are functional | 🟡 In progress | Built and running on Cloudflare (`command-center.spec.ts`, `test_tasks_db.py`). The 50-case final check on Cloudflare is under way: 23 run so far (19 pass, 2 failed on layout only, 2 test faults since fixed); the rest run after the daily allowance resets. Not marked done until it finishes |
+| 10 | AI Command Center works | ✅ Tested | `command-center.spec.ts` (ask, watch progress, read the answer), `test_live_progress_stream`, `test_failure_then_retry_runs_only_unfinished_steps`, `test_export_db.py` (PDF, Word, Excel) |
+| 11 | Tasks persist in the database | ✅ Tested | `test_executive_delegates_tools_are_checked_and_all_is_saved`, `test_only_the_creator_sees_a_task`, `test_ai_log_db.py` |
+| 12 | Agent collaboration works | ✅ Tested | Executive plans and hands work to specialists, single hop: `test_executive_delegates_tools_are_checked_and_all_is_saved`; follow-ups with history: `test_follow_ups_db.py` |
+| 13 | Approvals work | ✅ Tested | `test_approvals_db.py` (levels, no self-approval), `approvals.test.ts`; notifications: `notifications-search.spec.ts` |
+| 14 | Knowledge Hub works | ⏳ Pending (outside credentials) | Not built: file upload and knowledge (Phase 7, E7-1) wait for the founder's Oracle account |
+| 15 | Usage is tracked | ✅ Tested | `test_every_call_is_recorded_and_shown_to_billing_people_only` (`test_usage_db.py`), `test_credits_db.py`, `credits.spec.ts` |
+| 16 | Subscription plans are configured | ⏳ Pending (Phase 8) | No plans in the database yet. Pilot billing is by hand (SOFT_LAUNCH A9) |
+| 17 | Stripe test billing works | ⏳ Pending (outside credentials) | Needs a Stripe test account (backlog E0-7); Phase 8 |
+| 18 | Audit logs work | ✅ Tested | `test_audit_trail_written_and_append_only`, `test_db_trigger_separates_update_and_delete`, `test_staff_activity_log_shows_staff_events_only`; support access: "sees every look" in `support-access.spec.ts` |
+| 19 | Security tests pass | 🟡 5 of 8 Part 18 scenarios pass | TESTING.md "Part 18 critical tests": 1, 3, 4, 5, 7 pass; 2 partly (company finance records not built); 6 waits for billing; 8 waits for files. Security headers: `security-headers.test.ts` |
+| 20 | Documentation is complete | 🟡 Nearly | Part 24 documents exist and match the code, except AI_AGENT_SPECIFICATIONS.md (written with the AI work, still changing). New on 2026-12-24: API_DOCUMENTATION.md, INTEGRATIONS.md, DEPLOYMENT.md |
+
+**Summary:** 14 done, 3 in progress (9, 19, 20), 3 pending (14, 16, 17: they need outside accounts
+and Phases 7–8; none blocks a small pilot with billing by hand).
 
 ## 5. Problems found this phase
 1. **WSL2 can't start.** The message blames virtualization, but the cause is that Windows features enabled on
