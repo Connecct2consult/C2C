@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AppBreadcrumbs, AppFrame, NavGroups, type ShellNavGroup } from "@/components/app/app-shell";
+import { ErrorListener } from "@/components/app/error-listener";
 import { HeaderSearch, NotificationBell } from "@/components/app/header-tools";
 import { LoadingText } from "@/components/loading";
 import { Icon } from "@/components/site/icons";
@@ -138,6 +139,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       >
         {t("skip")}
       </a>
+      <ErrorListener />
       <AppFrame
         labels={{ openMenu: t("openMenu"), closeMenu: t("closeMenu") }}
         sidebar={
