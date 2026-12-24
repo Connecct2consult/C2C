@@ -7,8 +7,8 @@
 # The files companies add are copied too, each checked against its checksum. Only new files are downloaded:
 # the others come from the Actions cache, already encrypted with the founder's key.
 #
-# Needs three repository secrets (Settings > Secrets and variables > Actions). Without the first two the job skips;
-# without the third it fails at the end once a company has added a file (the database copy is still kept):
+# Needs three repository secrets (Settings > Secrets and variables > Actions). Without the first two the job fails
+# at once; without the third it fails at the end once a company has added a file (the database copy is still kept):
 #   BACKUP_DATABASE_URL    postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 #                          (Supabase "Session pooler" string; GitHub runners can't reach the IPv6-only direct host)
 #   BACKUP_GPG_PUBLIC_KEY  the founder's backup PUBLIC key (ASCII armoured). The private key never comes near
@@ -50,12 +50,19 @@ jobs:
       - name: Check the backup secrets are set
         id: setup
         run: |
+          # Red, not a quiet green: on 23 and 24 December 2026 this job looked fine while copying nothing.
           if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_GPG_PUBLIC_KEY" ]; then
-            echo "::notice::Backup secrets are not set, so there is nothing to back up yet."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::error::NOTHING was backed up: BACKUP_DATABASE_URL or BACKUP_GPG_PUBLIC_KEY is not set."
+            exit 1
           fi
+          # Checked before use, because a database error message can repeat part of a broken address,
+          # password included, and this log is public. Never print the value here.
+          address='^postgres(ql)?://[A-Za-z0-9._-]+:[A-Za-z0-9._~%-]+@[A-Za-z0-9.-]+:[0-9]+/[A-Za-z0-9_]+$'
+          if ! [[ "$BACKUP_DATABASE_URL" =~ $address ]]; then
+            echo "::error::NOTHING was backed up: BACKUP_DATABASE_URL is not a valid address. Use a password with only letters and numbers, without brackets, spaces or a line break."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - if: steps.setup.outputs.ready == 'true'
         uses: actions/checkout@v7
