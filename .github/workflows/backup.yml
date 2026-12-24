@@ -98,3 +98,10 @@ jobs:
           path: ${{ env.BACKUP_FILE }}
           retention-days: 30
           if-no-files-found: error
+
+      # Last on purpose: a wrong balance must not stop the backup from being kept.
+      - name: Check every credit balance against its ledger
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          docker run --rm --network host -v "$PWD:/w" \
+            -e TARGET_URL="$RESTORE_URL" "$PG_IMAGE" bash /w/scripts/backup/check-credits.sh

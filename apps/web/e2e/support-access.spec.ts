@@ -84,6 +84,7 @@ test("a client gives C2C support time-limited read access, sees every look, and 
     await expect(staffPage.getByRole("heading", { level: 1, name: "Administration" })).toBeVisible();
     const health = staffPage.getByRole("region", { name: "System health" });
     await expect(health.getByText("Working").first()).toBeVisible();
+    await expect(health.getByText("Credit balances")).toBeVisible(); // each balance against its ledger
     await expect(health.getByText(/^\d{4}_\w+$/)).toBeVisible(); // the latest database migration
     await staffPage.getByLabel("Search by email or name").fill(staff.email);
     await staffPage.getByRole("button", { name: "Search" }).click();

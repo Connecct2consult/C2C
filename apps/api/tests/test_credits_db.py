@@ -209,3 +209,54 @@ async def test_retry_after_failure_never_charges_twice(client, monkeypatch, app_
         "SELECT details FROM c2c.credit_transactions WHERE task_id = $1 AND kind = 'commit'", task_uuid
     )
     assert all(json.loads(r["details"])["rates"]["units_per_credit"] == "100.0" for r in rows)
+
+
+async def test_reconciliation_finds_a_wallet_that_differs_from_its_ledger(  # type: ignore[no-untyped-def]
+    client, monkeypatch, database, app_conn, admin_conn
+) -> None:
+    """E8-7: after real use every wallet equals its ledger; one changed from outside is reported."""
+    _fake(monkeypatch)
+    owner = TestUser("rec-owner")
+    org = await _org(client, owner, "Reconcile Co")
+    assert (await _ask(client, owner, org)).status_code in (200, 201, 202)
+    assert (await _credits(client, owner, org))["balance"] < 5  # credits were set aside, charged and freed
+    org_uuid = uuid.UUID(org)
+
+    async def differs() -> list[tuple[float, ...]]:
+        rows = await admin_conn.fetch("SELECT * FROM c2c._credit_mismatches() WHERE org_id = $1", org_uuid)
+        return [tuple(float(v) for v in list(r.values())[1:]) for r in rows]
+
+    async def change(balance: int, reserved: int) -> None:
+        await admin_conn.execute(
+            "UPDATE c2c.credit_wallets SET balance = balance + $2, reserved = reserved + $3 WHERE org_id = $1",
+            org_uuid,
+            balance,
+            reserved,
+        )
+
+    assert await differs() == []
+    admin = await _staff(client, monkeypatch, database, "rec-admin", "platform_admin")
+    try:
+        real = (await _credits(client, owner, org))["balance"]
+        await change(3, 1)
+        assert await differs() == [(real + 3, real, 1, 0)]
+        health = (await client.get("/v1/platform/admin/health", headers=admin.mfa_headers)).json()
+        assert next(c for c in health["checks"] if c["name"] == "credits")["status"] == "mismatch"
+        found = next(m for m in health["credit_mismatches"] if m["org_id"] == org)
+        assert found["org_name"] == "Reconcile Co"
+        assert (found["balance"], found["ledger_balance"], found["reserved"]) == (real + 3, real, 1)
+        # It only reports: the wallet is left as it was found.
+        assert (await _credits(client, owner, org))["balance"] == real + 3
+        await change(-3, -1)
+        assert await differs() == []
+        health = (await client.get("/v1/platform/admin/health", headers=admin.mfa_headers)).json()
+        assert org not in [m["org_id"] for m in health["credit_mismatches"]]
+    finally:
+        await cli.revoke(admin.email)
+
+    # A client cannot run either check.
+    for query in ("SELECT * FROM c2c.platform_credit_check()", "SELECT * FROM c2c._credit_mismatches()"):
+        async with app_conn.transaction():
+            await _as(app_conn, owner, org)
+            with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                await app_conn.fetch(query)

@@ -1345,7 +1345,8 @@
           "name": {
             "enum": [
               "database",
-              "redis"
+              "redis",
+              "credits"
             ],
             "title": "Name",
             "type": "string"
@@ -1354,7 +1355,8 @@
             "enum": [
               "ok",
               "unavailable",
-              "not_configured"
+              "not_configured",
+              "mismatch"
             ],
             "title": "Status",
             "type": "string"
@@ -1706,6 +1708,46 @@
           "reserved"
         ],
         "title": "CreditAdjustOut",
+        "type": "object"
+      },
+      "CreditMismatch": {
+        "description": "A wallet that does not equal what its ledger adds up to. Staff correct it by hand.",
+        "properties": {
+          "balance": {
+            "title": "Balance",
+            "type": "number"
+          },
+          "ledger_balance": {
+            "title": "Ledger Balance",
+            "type": "number"
+          },
+          "ledger_reserved": {
+            "title": "Ledger Reserved",
+            "type": "number"
+          },
+          "org_id": {
+            "format": "uuid",
+            "title": "Org Id",
+            "type": "string"
+          },
+          "org_name": {
+            "title": "Org Name",
+            "type": "string"
+          },
+          "reserved": {
+            "title": "Reserved",
+            "type": "number"
+          }
+        },
+        "required": [
+          "org_id",
+          "org_name",
+          "balance",
+          "ledger_balance",
+          "reserved",
+          "ledger_reserved"
+        ],
+        "title": "CreditMismatch",
         "type": "object"
       },
       "CreditTransactionOut": {
@@ -5870,6 +5912,13 @@
             "title": "Checks",
             "type": "array"
           },
+          "credit_mismatches": {
+            "items": {
+              "$ref": "#/components/schemas/CreditMismatch"
+            },
+            "title": "Credit Mismatches",
+            "type": "array"
+          },
           "environment": {
             "title": "Environment",
             "type": "string"
@@ -5898,6 +5947,7 @@
           "checked_at",
           "environment",
           "checks",
+          "credit_mismatches",
           "schema_version",
           "users",
           "organisations",

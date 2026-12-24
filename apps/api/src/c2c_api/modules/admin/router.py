@@ -1,7 +1,8 @@
 """Platform administration, first part (Phase 3 step 5, backlog E9-3; spec Part 12).
 
   * GET /v1/platform/admin/users  - user accounts, metadata only (platform.users.manage).
-  * GET /v1/platform/admin/health - live checks of the database and Redis plus a few totals
+  * GET /v1/platform/admin/health - live checks of the database, Redis and credit balances
+                                     (each wallet against its ledger, E8-7) plus a few totals
                                      (platform.audit.read).
 Both need a two-factor session; listing users is written to the staff activity log.
 Agents, models, prompts, credits, plans, feature flags, integrations and job monitoring arrive
@@ -59,15 +60,27 @@ class UserPage(BaseModel):
 
 
 class Check(BaseModel):
-    name: Literal["database", "redis"]
-    status: Literal["ok", "unavailable", "not_configured"]
+    name: Literal["database", "redis", "credits"]
+    status: Literal["ok", "unavailable", "not_configured", "mismatch"]
     ms: float | None = None
+
+
+class CreditMismatch(BaseModel):
+    """A wallet that does not equal what its ledger adds up to. Staff correct it by hand."""
+
+    org_id: uuid.UUID
+    org_name: str
+    balance: float
+    ledger_balance: float
+    reserved: float
+    ledger_reserved: float
 
 
 class SystemHealth(BaseModel):
     checked_at: datetime
     environment: str
     checks: list[Check]
+    credit_mismatches: list[CreditMismatch]
     schema_version: str | None
     users: int
     organisations: int
@@ -114,10 +127,21 @@ async def system_health(actor: Actor = Depends(health_reader)) -> SystemHealth:
             checks.append(Check(name="redis", status="ok", ms=round((time.perf_counter() - started) * 1000, 1)))
         except Exception:  # report, don't crash: this panel exists to surface failures
             checks.append(Check(name="redis", status="unavailable"))
+    started = time.perf_counter()
+    rows = (await session.execute(text("SELECT * FROM c2c.platform_credit_check()"))).mappings()
+    mismatches = [CreditMismatch(**r) for r in rows]
+    checks.append(
+        Check(
+            name="credits",
+            status="mismatch" if mismatches else "ok",
+            ms=round((time.perf_counter() - started) * 1000, 1),
+        )
+    )
     return SystemHealth(
         checked_at=status["now"],
         environment=get_settings().environment,
         checks=checks,
+        credit_mismatches=mismatches,
         schema_version=status["schema_version"],
         users=status["users"],
         organisations=status["organisations"],

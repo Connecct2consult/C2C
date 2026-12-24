@@ -1836,12 +1836,12 @@ export interface components {
              * Name
              * @enum {string}
              */
-            name: "database" | "redis";
+            name: "database" | "redis" | "credits";
             /**
              * Status
              * @enum {string}
              */
-            status: "ok" | "unavailable" | "not_configured";
+            status: "ok" | "unavailable" | "not_configured" | "mismatch";
         };
         /** ClientIn */
         ClientIn: {
@@ -1940,6 +1940,27 @@ export interface components {
             applied: boolean;
             /** Balance */
             balance: number;
+            /** Reserved */
+            reserved: number;
+        };
+        /**
+         * CreditMismatch
+         * @description A wallet that does not equal what its ledger adds up to. Staff correct it by hand.
+         */
+        CreditMismatch: {
+            /** Balance */
+            balance: number;
+            /** Ledger Balance */
+            ledger_balance: number;
+            /** Ledger Reserved */
+            ledger_reserved: number;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
             /** Reserved */
             reserved: number;
         };
@@ -3381,6 +3402,8 @@ export interface components {
             checked_at: string;
             /** Checks */
             checks: components["schemas"]["Check"][];
+            /** Credit Mismatches */
+            credit_mismatches: components["schemas"]["CreditMismatch"][];
             /** Environment */
             environment: string;
             /** Organisations */

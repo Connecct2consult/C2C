@@ -100,6 +100,21 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
               </div>
             ))}
           </dl>
+          {health.credit_mismatches.length > 0 ? (
+            <ul role="alert" className="mt-3 flex flex-col gap-1 text-sm text-danger">
+              {health.credit_mismatches.map((m) => (
+                <li key={m.org_id}>
+                  {t("creditMismatch", {
+                    name: m.org_name,
+                    balance: formatNumber(m.balance),
+                    reserved: formatNumber(m.reserved),
+                    ledgerBalance: formatNumber(m.ledger_balance),
+                    ledgerReserved: formatNumber(m.ledger_reserved),
+                  })}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
       ) : null}
 

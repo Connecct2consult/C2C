@@ -134,7 +134,7 @@
 | E8-4 | Credit allocation on plan start; free 3–5 introductory credits; expiry jobs | P0 | — | Pending |
 | E8-5 | Admin credit adjustments (audited); usage visibility for customers | P0 | — | Done 2026-12-22: staff add or remove credits with a reason (audited, since E2-7); menu Credits & usage (owners, admins, finance managers: the roles with `billing.read`) shows available, balance and set aside, AI work and credits charged in the last 30 days per AI employee and per day, and every balance change (credits given, corrections, charges with a link to the request), newest first, never edited. Definitions in the metric catalogue (area credits). API: `/credits?changes_only=true` |
 | E8-6 | Enterprise custom agreements | P1 | — | Pending |
-| E8-7 | Nightly ledger ↔ wallet reconciliation | P1 | — | Pending |
+| E8-7 | Nightly ledger ↔ wallet reconciliation | P1 | — | Done + tested 2026-12-24: migration 0029 compares every wallet (balance and set aside) with its ledger. The nightly backup job runs it on the restored copy and fails, so GitHub emails the owner, if any differ (totals only in the public log). The Administration page checks live and names the company with both figures. It only reports; a person corrects |
 
 ## E9 — Dashboards (M9, Phase 3)
 

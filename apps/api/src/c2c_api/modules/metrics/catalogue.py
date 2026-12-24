@@ -371,6 +371,17 @@ CATALOGUE: list[Metric] = [
         fields=["SystemHealth.organisations"],
     ),
     Metric(
+        id="admin.credit_check",
+        area="admin",
+        name="Credit balances",
+        meaning="Whether every company's credit balance equals what its credit history adds up to.",
+        formula="Balance = credits given and adjusted, minus credits charged. Set aside = reserved, minus released. "
+        "Every company where either differs is listed.",
+        source="c2c.credit_wallets against c2c.credit_transactions, through c2c.platform_credit_check()",
+        shown_on=ADMIN,
+        fields=["SystemHealth.credit_mismatches"],
+    ),
+    Metric(
         id="admin.support_grants",
         area="admin",
         name="Open support access",

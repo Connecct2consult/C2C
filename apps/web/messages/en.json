@@ -3084,13 +3084,16 @@
     "checkedAt": "Checked {date} UTC · environment: {env}",
     "check": {
       "database": "Database",
-      "redis": "Redis (rate limits)"
+      "redis": "Redis (rate limits)",
+      "credits": "Credit balances"
     },
     "status": {
       "ok": "Working",
       "unavailable": "Not reachable",
-      "not_configured": "Not set up"
+      "not_configured": "Not set up",
+      "mismatch": "Do not match"
     },
+    "creditMismatch": "{name}: the balance is {balance} credits ({reserved} set aside), but its history adds up to {ledgerBalance} ({ledgerReserved} set aside). Do not add or remove credits until an engineer has found out why.",
     "ms": "{ms} ms",
     "schema": "Database version",
     "totals": {

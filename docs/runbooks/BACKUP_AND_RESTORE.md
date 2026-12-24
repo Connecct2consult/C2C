@@ -9,6 +9,7 @@ The GitHub workflow [`.github/workflows/backup.yml`](../../.github/workflows/bac
 1. Copies the data out of Supabase with [`scripts/backup/dump.sh`](../../scripts/backup/dump.sh): every `c2c` table, the Supabase `auth` tables (sign-ins), the schema for reference, a row count per table and the migration revision.
 2. Builds an empty Postgres 17 from our own migrations at that revision and loads the copy into it with [`scripts/backup/restore.sh`](../../scripts/backup/restore.sh). The job **fails if any table's row count is off by more than 5** (the live database keeps changing while it is copied). So every successful run is also a tested restore.
 3. Encrypts the copy with the founder's backup **public** key and keeps it as a workflow artifact for 30 days. The log shows only totals.
+4. Checks on the restored copy that every company's credit balance equals its ledger, with [`scripts/backup/check-credits.sh`](../../scripts/backup/check-credits.sh). If this step fails, the backup itself is already kept: open C2C staff > Administration to see which company, and change no credits until the cause is known.
 
 If the job fails, GitHub emails the repository owner. GitHub turns off scheduled jobs in a repository with no activity for 60 days; re-enable it from the Actions tab.
 
