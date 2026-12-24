@@ -6,6 +6,16 @@ export const credentialsSchema = z.object({
   password: z.string().min(8, "passwordMin").max(128),
 });
 
+/** Changing the password while signed in (Security page). The current one is checked again. */
+export const passwordChangeSchema = z
+  .object({
+    current: z.string().min(1, "required").max(128),
+    password: z.string().min(8, "passwordMin").max(128),
+    confirm: z.string().max(128),
+  })
+  .refine((v) => v.confirm === v.password, { message: "passwordMismatch", path: ["confirm"] })
+  .refine((v) => v.password !== v.current, { message: "passwordSame", path: ["password"] });
+
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {

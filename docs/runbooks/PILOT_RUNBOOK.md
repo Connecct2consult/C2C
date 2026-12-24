@@ -22,9 +22,10 @@ and Render services the pilot runs on.
 
 **Before the email service (B1) is set up, read this first.** Supabase's built-in mailer only sends
 to members of the founder's Supabase team. A pilot client who signs up never gets the confirmation
-email, and "forgot password" never arrives either. The app has no "change password" page yet, so
-passwords can only be changed through that email. The stopgap below works, but the client keeps the
-password you chose until B1 is done:
+email, and "forgot password" never arrives either. The stopgap below works. Give the person the
+password by a different channel than the email address (for example by phone), and ask them to
+change it at once on **Security → Password** after their first sign-in. That page checks the current
+password and signs out every other browser:
 
 1. In Supabase: **Authentication → Users → Add user → Create new user**. Enter the person's email,
    set a long, random password, and tick **Auto Confirm User**.

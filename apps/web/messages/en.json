@@ -1,4 +1,18 @@
 {
+  "password": {
+    "title": "Password",
+    "intro": "Enter your current password and the new one twice. Afterwards you stay signed in here, and every other browser where you are signed in is signed out.",
+    "current": "Current password",
+    "new": "New password (at least 8 characters)",
+    "confirm": "New password again",
+    "save": "Change password",
+    "saving": "Changing…",
+    "changed": "Password changed. Other browsers where you were signed in have been signed out.",
+    "wrongCurrent": "That is not your current password",
+    "weak": "This password is too easy to guess. Choose a longer one",
+    "same": "Choose a password different from the current one",
+    "failed": "The password could not be changed. Please try again."
+  },
   "meta": {
     "title": "Connect2Consult",
     "description": "Outsourced bookkeeping, fractional CFO, US company formation, operations teams and AI employees from one accountable partner. Book a free 30-minute business assessment."
@@ -25,7 +39,9 @@
     "email": "Enter a valid email address",
     "passwordMin": "Use at least 8 characters",
     "nameMin": "Use at least 2 characters",
-    "required": "This field is required"
+    "required": "This field is required",
+    "passwordMismatch": "The two new passwords are not the same",
+    "passwordSame": "Choose a password different from the current one"
   },
   "auth": {
     "loginTitle": "Log in",

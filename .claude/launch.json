@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "web", "dev"],
       "port": 3000
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["--directory", "apps/api", "run", "python", "-m", "uvicorn", "c2c_api.main:app", "--port", "8000"],
+      "port": 8000
     }
   ]
 }

@@ -4,6 +4,7 @@ import { LoadingText } from "@/components/loading";
 import { api } from "@/lib/api";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DisableMfa, EnrolMfa, RecoveryCodes } from "./mfa-forms";
+import { ChangePassword } from "./password-form";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("mfa"))("pageTitle") };
@@ -19,6 +20,7 @@ async function unusedRecoveryCodes(): Promise<number> {
 
 async function Security({ searchParams }: { searchParams: PageProps<"/app/security">["searchParams"] }) {
   const t = await getTranslations("mfa");
+  const tp = await getTranslations("password");
   const { recovered } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.mfa.listFactors();
@@ -58,6 +60,15 @@ async function Security({ searchParams }: { searchParams: PageProps<"/app/securi
         ) : (
           <EnrolMfa />
         )}
+      </section>
+      <section aria-labelledby="password" className="flex flex-col gap-4 rounded-2xl glass-card p-6">
+        <div>
+          <h2 id="password" className="text-lg font-medium">
+            {tp("title")}
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-text-muted">{tp("intro")}</p>
+        </div>
+        <ChangePassword />
       </section>
     </div>
   );
