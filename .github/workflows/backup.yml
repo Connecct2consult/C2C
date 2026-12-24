@@ -59,7 +59,14 @@ jobs:
           # password included, and this log is public. Never print the value here.
           address='^postgres(ql)?://[A-Za-z0-9._-]+:[A-Za-z0-9._~%-]+@[A-Za-z0-9.-]+:[0-9]+/[A-Za-z0-9_]+$'
           if ! [[ "$BACKUP_DATABASE_URL" =~ $address ]]; then
-            echo "::error::NOTHING was backed up: BACKUP_DATABASE_URL is not a valid address. Make it with scripts/backup/make-address.ps1."
+            case "$BACKUP_DATABASE_URL" in
+              postgres://*|postgresql://*) why="the password has symbols, brackets or spaces in it" ;;
+              *postgresql://*) why="there is something before postgresql://" ;;
+              *@*:*/*) why="the beginning (postgresql://) is missing" ;;
+              *) why="it is not an address at all; perhaps only the password was pasted" ;;
+            esac
+            case "$BACKUP_DATABASE_URL" in *$'\n'*) why="$why; it also has more than one line" ;; esac
+            echo "::error::NOTHING was backed up: BACKUP_DATABASE_URL is not a valid address: $why. Make it with scripts/backup/make-address.ps1."
             exit 1
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
