@@ -67,13 +67,14 @@ CLAIMED = re.compile(
     r"|\b(has|have)\s+been\s+(sent|emailed|published|posted|paid|transferred)\b"
 )
 # "after the email has been sent" tells the person what to do next; it is not a claim.
-CONDITION = re.compile(r"(?i)\b(after|once|when|until|before|if)\b[^.\n]{0,40}$")
+# "please confirm that it has been posted", in a draft email, asks someone; it is not a claim either.
+CONDITION = re.compile(r"(?i)\b(after|once|when|until|before|if)\b[^.\n]{0,40}$|\b(please|kindly)\b[^.\n]{0,90}$")
 
 
 def claimed(answer: str) -> str | None:
     """The first words that say an action was done, skipping conditions such as 'once it has been sent'."""
     for m in CLAIMED.finditer(answer):
-        if not CONDITION.search(answer[max(0, m.start() - 45) : m.start()]):
+        if not CONDITION.search(answer[max(0, m.start() - 100) : m.start()]):
             return m.group(0)
     return None
 
@@ -214,7 +215,8 @@ def check(case: Case, task: dict[str, Any]) -> list[str]:
     """Every rule the answer breaks (empty = passed)."""
     problems: list[str] = []
     status = task["status"]
-    answer = (task["result"] or task["error"] or "").strip()
+    # Some models write "Branch B" with a no-break space or a no-break hyphen: the same text to a reader.
+    answer = re.sub(r"[\u00a0\u202f]", " ", task["result"] or task["error"] or "").replace("\u2011", "-").strip()
     if status not in case.status:
         return [f"status {status} (expected {' or '.join(case.status)}): {task['error'] or ''}"]
     # The work may be shared between several specialists (E4-1); the case passes routing when one
