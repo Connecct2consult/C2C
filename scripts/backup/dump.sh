@@ -10,6 +10,7 @@
 #   auth-data.dump  data of the Supabase auth schema (sign-ins), if that schema exists
 #   c2c-schema.sql  the c2c schema as it is in the database, for comparison only (restores use the migrations)
 #   counts.tsv      row count of every c2c table at backup time, for the restore check
+#   files.tsv       path and checksum of every file companies added; files.py copies the files themselves
 #   revision.txt    the Alembic migration the database is on
 # Prints only file sizes and totals: the workflow log of a public repository is public.
 set -euo pipefail
@@ -34,6 +35,11 @@ fi
 for t in $(psql_q "SELECT tablename FROM pg_tables WHERE schemaname = 'c2c' AND tablename <> 'alembic_version' ORDER BY 1"); do
   printf '%s\t%s\n' "$t" "$(psql_q "SELECT count(*) FROM c2c.\"$t\"")" >> "$OUT_DIR/counts.tsv"
 done
+
+if [ -n "$(psql_q "SELECT to_regclass('c2c.knowledge_documents')")" ]; then
+  psql "$SOURCE_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+    -c "SELECT storage_path, sha256 FROM c2c.knowledge_documents ORDER BY 1" > "$OUT_DIR/files.tsv"
+fi
 
 echo "Backup written: revision $(cat "$OUT_DIR/revision.txt"), $(wc -l < "$OUT_DIR/counts.tsv") tables, $(awk -F'\t' '{s+=$2} END {print s+0}' "$OUT_DIR/counts.tsv") rows"
 ls -l "$OUT_DIR" | awk 'NR>1 {print "  " $5 "\t" $9}'
