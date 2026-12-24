@@ -61,6 +61,21 @@ def storage_url() -> str:
     return f"https://{match[1]}.supabase.co"
 
 
+def key_problem(key: str) -> str:
+    """What is wrong with the key, in words; never any part of the key itself. Empty = looks right."""
+    if key.startswith("eyJ") or re.fullmatch(r"sb_secret_[A-Za-z0-9_-]{20,}", key):
+        return ""
+    if key.startswith("postgres"):
+        return "it holds the database address, not the storage key"
+    if key.startswith("sb_publishable_"):
+        return "it holds the publishable key; the secret key is needed"
+    if key.strip() != key:
+        return "it has a space or line break before or after the key"
+    if key.startswith("sb_secret_"):
+        return "it is cut off or partly hidden; use the copy button in Supabase, not the text on the screen"
+    return "it does not start with sb_secret_"
+
+
 def call(method: str, path: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> bytes:
     key = os.environ["STORAGE_KEY"]
     request = urllib.request.Request(  # noqa: S310 (our own project's address)
@@ -92,6 +107,9 @@ def gpg(args: list[str], data: bytes) -> bytes:
 
 def fetch(folder: Path) -> int:
     files = listed(folder)
+    if files and (problem := key_problem(os.environ["STORAGE_KEY"])):
+        print(f"::error::No company file was copied. BACKUP_STORAGE_KEY is wrong: {problem}.")
+        return 1
     keep = Path(os.environ["KEEP_DIR"])
     keep.mkdir(parents=True, exist_ok=True)
     public_key = Path(os.environ["PUBLIC_KEY_FILE"]).read_bytes()
@@ -121,6 +139,11 @@ def fetch(folder: Path) -> int:
         except OSError as exc:  # includes every HTTP error
             failed += 1
             print(f"A file could not be copied: {exc}", file=sys.stderr)  # never the file's path
+            if isinstance(exc, urllib.error.HTTPError) and b"Invalid Compact JWS" in exc.read():
+                print(
+                    "::error::Supabase does not know the key in BACKUP_STORAGE_KEY. Copy it again, or make a new one."
+                )
+                break
             continue
         target.write_bytes(sealed)
         good[path] = sha(sealed)
@@ -135,7 +158,7 @@ def fetch(folder: Path) -> int:
     shutil.rmtree(folder / "files", ignore_errors=True)
     shutil.copytree(keep, folder / "files", ignore=shutil.ignore_patterns("index.json"))
     print(f"Company files: {len(good)} of {len(files)} in the backup, {new} new ({new_bytes} bytes), {failed} failed")
-    return 1 if failed else 0
+    return 1 if len(good) < len(files) else 0
 
 
 def restore(folder: Path, upload: bool) -> int:

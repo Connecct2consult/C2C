@@ -18,6 +18,7 @@ import pytest
 
 SCRIPT = Path(__file__).parents[3] / "scripts" / "backup" / "files.py"
 PREFIX = "/storage/v1/object/"
+KEY = "sb_secret_" + "x" * 30
 pytestmark = pytest.mark.skipif(shutil.which("gpg") is None, reason="gpg is not installed")
 
 
@@ -33,7 +34,7 @@ class Storage(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         data = Storage.stored.get(self.path.removeprefix(PREFIX + "authenticated/company-files/"))
-        if self.headers["apikey"] != "test-key" or data is None:
+        if self.headers["apikey"] != KEY or data is None:
             return self.reply(404)
         Storage.downloads += 1
         self.reply(200, data)
@@ -95,7 +96,7 @@ def test_files_are_copied_once_checked_and_restored(server: str, keys: Path, tmp
         lines = [f"{path}\t{hashlib.sha256(data).hexdigest()}\n" for path, data in files.items()]
         (folder / "files.tsv").write_text("".join(lines), encoding="utf-8")
 
-    def run(command: str, key: Path = public) -> subprocess.CompletedProcess[str]:
+    def run(command: str, key: Path = public, storage_key: str = KEY) -> subprocess.CompletedProcess[str]:
         env = {
             **os.environ,
             "GNUPGHOME": gnupg_home(keys),
@@ -103,7 +104,7 @@ def test_files_are_copied_once_checked_and_restored(server: str, keys: Path, tmp
             "KEEP_DIR": str(keep),
             "PUBLIC_KEY_FILE": key.as_posix(),
             "STORAGE_URL": server,
-            "STORAGE_KEY": "test-key",
+            "STORAGE_KEY": storage_key,
         }
         script = [sys.executable, str(SCRIPT), command]
         return subprocess.run(script, env=env, capture_output=True, text=True)  # noqa: S603
@@ -147,3 +148,16 @@ def test_files_are_copied_once_checked_and_restored(server: str, keys: Path, tmp
     assert bad.returncode == 1
     assert "1 of 2 in the backup" in bad.stdout and "1 failed" in bad.stdout
     assert run("check").returncode == 1
+
+    # A wrong key is explained without showing any of it.
+    for wrong, reason in {
+        "postgresql://user:pass@host/db": "database address",
+        "sb_publishable_abc": "publishable key",
+        "sb_secret_abcde\u00b7\u00b7\u00b7\u00b7": "partly hidden",
+        KEY + " ": "a space or line break",
+        "hello": "does not start with",
+    }.items():
+        refused = run("fetch", storage_key=wrong)
+        assert refused.returncode == 1
+        assert reason in refused.stdout
+        assert wrong not in refused.stdout + refused.stderr
