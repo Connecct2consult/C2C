@@ -83,16 +83,16 @@ named here run in CI on every push (`apps/api/tests/`, `apps/web/e2e/`, `apps/we
 | 10 | AI Command Center works | ✅ Tested | `command-center.spec.ts` (ask, watch progress, read the answer), `test_live_progress_stream`, `test_failure_then_retry_runs_only_unfinished_steps`, `test_export_db.py` (PDF, Word, Excel) |
 | 11 | Tasks persist in the database | ✅ Tested | `test_executive_delegates_tools_are_checked_and_all_is_saved`, `test_only_the_creator_sees_a_task`, `test_ai_log_db.py` |
 | 12 | Agent collaboration works | ✅ Tested | Executive plans and hands work to specialists, single hop: `test_executive_delegates_tools_are_checked_and_all_is_saved`; follow-ups with history: `test_follow_ups_db.py` |
-| 13 | Approvals work | ✅ Tested | `test_approvals_db.py` (levels, no self-approval), `approvals.test.ts`; notifications: `notifications-search.spec.ts` |
+| 13 | Approvals work | ✅ Tested (flow) | `test_approvals_db.py` (levels, no self-approval), `approvals.test.ts`; notifications: `notifications-search.spec.ts`. Tested with simulated AI answers: no AI employee has the `actions.propose` tool yet, so none asks for an approval today |
 | 14 | Knowledge Hub works | ⏳ Pending (outside credentials) | Not built: file upload and knowledge (Phase 7, E7-1) wait for the founder's Oracle account |
 | 15 | Usage is tracked | ✅ Tested | `test_every_call_is_recorded_and_shown_to_billing_people_only` (`test_usage_db.py`), `test_credits_db.py`, `credits.spec.ts` |
 | 16 | Subscription plans are configured | ⏳ Pending (Phase 8) | No plans in the database yet. Pilot billing is by hand (SOFT_LAUNCH A9) |
 | 17 | Stripe test billing works | ⏳ Pending (outside credentials) | Needs a Stripe test account (backlog E0-7); Phase 8 |
 | 18 | Audit logs work | ✅ Tested | `test_audit_trail_written_and_append_only`, `test_db_trigger_separates_update_and_delete`, `test_staff_activity_log_shows_staff_events_only`; support access: "sees every look" in `support-access.spec.ts` |
 | 19 | Security tests pass | 🟡 5 of 8 Part 18 scenarios pass | TESTING.md "Part 18 critical tests": 1, 3, 4, 5, 7 pass; 2 partly (company finance records not built); 6 waits for billing; 8 waits for files. Security headers: `security-headers.test.ts` |
-| 20 | Documentation is complete | 🟡 Nearly | Part 24 documents exist and match the code, except AI_AGENT_SPECIFICATIONS.md (written with the AI work, still changing). New on 2026-12-24: API_DOCUMENTATION.md, INTEGRATIONS.md, DEPLOYMENT.md |
+| 20 | Documentation is complete | ✅ Written | All Part 24 documents exist and were checked against the code. Added 2026-12-24: API_DOCUMENTATION.md, INTEGRATIONS.md, DEPLOYMENT.md, AI_AGENT_SPECIFICATIONS.md. They need updating as Phases 5–8 continue |
 
-**Summary:** 14 done, 3 in progress (9, 19, 20), 3 pending (14, 16, 17: they need outside accounts
+**Summary:** 15 done, 2 in progress (9, 19), 3 pending (14, 16, 17: they need outside accounts
 and Phases 7–8; none blocks a small pilot with billing by hand).
 
 ## 5. Problems found this phase
