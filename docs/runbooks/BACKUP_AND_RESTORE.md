@@ -80,3 +80,4 @@ Not yet rehearsed on Supabase itself; the drill above uses plain Postgres 17.
 |---|---|---|---|---|---|
 | 2026-12-22 | Local drill: made-up data from the API tests, Postgres 17, encrypted with a throwaway key | 35 / 990 | ~30 s end to end (restore 4 s) | Passed: every table's count matched; first run found two script bugs, both fixed | Engineer |
 | 2026-12-24 | Local drill of company files only: made-up files in local Supabase Storage, throwaway key | 4 files | a few seconds | Passed: copied, nothing downloaded twice, opened, checksums matched, uploaded back | Engineer |
+| 2026-12-24 | First full online backup of c2c-test (GitHub run 11), restored by the job itself; not yet opened with the founder's private key | 37 / 273, 1 file | 1 min 37 s | Passed | Nightly job |
