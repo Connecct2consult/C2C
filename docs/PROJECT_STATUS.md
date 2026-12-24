@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-17 |
-| **Current phase** | **Phase 3 — Client, founder and admin dashboards: complete** (final check 2026-12-17, section 3). Next: Phase 4 (AI orchestration), which waits for the AI budget decision (D-09). Phase 1 complete (2026-12-15). Phase 2 website live on GitHub Pages (founder approved the wording 2026-12-17; hidden from search engines until switched on) |
+| **Last updated** | 2026-12-24 (header and phase tracker; sections 1 and 3 still describe 2026-12-17) |
+| **Current phase** | **Phase 5 — AI employees: in progress** (instructions v2, 50-case evaluation with answer checks, AI tools on real records). Phase 4 (AI orchestration) and Phase 6 (tasks and approvals) are built. Phases 1–3 complete; website live on GitHub Pages, hidden from search engines until switched on |
 | **Soft launch** | Pilot checklist with owners and status: [SOFT_LAUNCH.md](SOFT_LAUNCH.md) (started 2026-12-22) |
-| **Blocking** | Nothing. Docker, local Supabase (Postgres 17, Auth) and Redis run since 2026-12-12 |
+| **Blocking** | Phase 7 file upload (E7-1) waits for the founder's Oracle account. The soft launch waits for founder decisions: see [SOFT_LAUNCH.md](SOFT_LAUNCH.md) A10, A11 and B1 |
 | **Project folder** | `D:\AI-Lab\c2c` (git on `main`, pushed to GitHub repo `Connecct2consult/C2C`, public since 2026-12-17) |
 
 ## 1. Overall status
@@ -25,10 +25,14 @@
 | 0 | Discovery & audit | — | ✅ Complete | Decisions approved 2026-12-12 |
 | — | Environment & repo | M0 | ✅ Done | Folder, git, pnpm, uv, Docker/WSL2, private GitHub repo. Branch protection deferred (paid plan) |
 | 1 | Foundation | M1 | ✅ Complete | All Phase 1 acceptance criteria met; CI green on GitHub (2026-12-15) |
-| 4a/6a | AI walking skeleton | M2 | ⏳ Pending | Needs AI budget decision (D-09) |
+| 4 | AI orchestration | M2, M4 | ✅ Built (2026-12-18 to 12-20) | AI gateway on Cloudflare Workers AI free plan with a simulated provider and free test backups for made-up-data companies only (D-09); AI employees and the Executive-to-specialist hand-off; live progress; request limits and recovery; usage records; prompt versions; agent memory; staff execution log; credits wallet and ledger (E4-1 to E4-8, E2-7). Acceptance evidence not yet written up (SOFT_LAUNCH B4) |
 | 2 | Website | M3 | 🟢 Live (GitHub Pages) | 12 public pages, sign-in pages restyled, contact and booking forms saved to the database, staff screen for requests. Wording approved by the founder 2026-12-17; live at https://connecct2consult.github.io/C2C/, hidden from search engines until switched on. Still open: office address, contact details, legal company name, team profiles, and the legal review of the privacy and terms pages. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and MASTER_BACKLOG E3 |
 | 3 | Dashboards | M9 | ✅ Complete (Phase 3 scope) | All five Phase 3 acceptance criteria met (section 3, 2026-12-17). Built: app frame, business records (clients, projects, requests, deliverables), company overview, founder overview and sales pipeline, support access, admin users and health, notifications and search, metric definitions and saved reports. The AI, approvals, knowledge, billing and finance parts of the three dashboards are labelled on screen with the phase that brings them (4–9); M9 is fully closed when those phases add them |
-| 4–11 | Remaining phases | M4–M13 | ⏳ Pending | — |
+| 5 | AI employees | M5 | 🟡 In progress | Instructions v2 and a 50-case evaluation with answer checks; routine runs on NVIDIA, final checks on Cloudflare only; AI tools on company records (E5-6) |
+| 6 | Tasks and approvals | M6 | ✅ Built | Command Center in three panels, follow-ups with conversation history, download as PDF, Word or Excel, approvals with levels and no self-approval, approvals inbox and notifications, credits and usage page (E6-1 to E6-6, E8-5). Attachments wait for E7-1 |
+| 7 | Knowledge and documents | M7 | ⏳ Not started | File upload (E7-1) waits for the founder's Oracle account |
+| 8 | Billing | M8 | ⏳ Not started | Billing by hand during the pilot (SOFT_LAUNCH A9) |
+| 9–11 | Integrations, hardening, going live | M10–M13 | ⏳ Pending | Soft-launch work (E10, E13) is tracked in [SOFT_LAUNCH.md](SOFT_LAUNCH.md) |
 
 ## 3. Phase 3 acceptance criteria (final check, 2026-12-17)
 
