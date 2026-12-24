@@ -107,9 +107,10 @@ def gpg(args: list[str], data: bytes) -> bytes:
 
 def fetch(folder: Path) -> int:
     files = listed(folder)
+    bad_key = False  # files kept from earlier nights still go into this backup
     if files and (problem := key_problem(os.environ["STORAGE_KEY"])):
-        print(f"::error::No company file was copied. BACKUP_STORAGE_KEY is wrong: {problem}.")
-        return 1
+        print(f"::error::New company files cannot be copied. BACKUP_STORAGE_KEY is wrong: {problem}.")
+        bad_key = True
     keep = Path(os.environ["KEEP_DIR"])
     keep.mkdir(parents=True, exist_ok=True)
     public_key = Path(os.environ["PUBLIC_KEY_FILE"]).read_bytes()
@@ -131,6 +132,9 @@ def fetch(folder: Path) -> int:
         if path in known and target.exists() and sha(target.read_bytes()) == known[path]:
             good[path] = known[path]
             continue
+        if bad_key:
+            failed += 1
+            continue
         try:
             data = call("GET", f"/object/authenticated/{BUCKET}/{path}")
             if sha(data) != checksum:
@@ -143,7 +147,7 @@ def fetch(folder: Path) -> int:
                 print(
                     "::error::Supabase does not know the key in BACKUP_STORAGE_KEY. Copy it again, or make a new one."
                 )
-                break
+                bad_key = True
             continue
         target.write_bytes(sealed)
         good[path] = sha(sealed)
@@ -158,7 +162,7 @@ def fetch(folder: Path) -> int:
     shutil.rmtree(folder / "files", ignore_errors=True)
     shutil.copytree(keep, folder / "files", ignore=shutil.ignore_patterns("index.json"))
     print(f"Company files: {len(good)} of {len(files)} in the backup, {new} new ({new_bytes} bytes), {failed} failed")
-    return 1 if len(good) < len(files) else 0
+    return 1 if failed else 0
 
 
 def restore(folder: Path, upload: bool) -> int:

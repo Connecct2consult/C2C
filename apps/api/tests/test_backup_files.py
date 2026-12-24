@@ -159,5 +159,6 @@ def test_files_are_copied_once_checked_and_restored(server: str, keys: Path, tmp
     }.items():
         refused = run("fetch", storage_key=wrong)
         assert refused.returncode == 1
+        assert "1 of 2 in the backup" in refused.stdout  # the file kept from before is still there
         assert reason in refused.stdout
         assert wrong not in refused.stdout + refused.stderr
