@@ -50,4 +50,4 @@ The full list of settings with made-up values is in `.env.example` and `apps/web
 | Stripe | Subscription billing | Not started. Pilot billing is done by hand (SOFT_LAUNCH A9) |
 | QuickBooks (Intuit) | Accounting data for the Finance AI employee | Waiting for developer access (backlog E0-8) |
 | Airwallex | Payments and cross-border accounts | Waiting for sandbox access (backlog E0-8) |
-| Oracle Cloud | Hosting for later phases | Waiting for the account (PROJECT_STATUS, E7-1) |
+| Oracle Cloud | A server for the ClamAV virus scanner (`CLAMAV_HOST`), which opens file upload to real clients | Waiting for the account (PROJECT_STATUS, E7-1). The scanner itself was tested on the laptop on 2026-12-24 |

@@ -116,8 +116,8 @@
 
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
-| E7-1 | Secure upload: size/MIME validation, storage, ClamAV scan | P0 | — | Pending |
-| E7-2 | Extraction: PDF, DOCX, XLSX, CSV, TXT | P0 | — | Pending |
+| E7-1 | Secure upload: size/MIME validation, storage, ClamAV scan | P0 | Scanner server (Oracle) | Built + tested 2026-12-24: page Files (add, folders, search, download, restrict to managers, delete), type checked by contents, macros and oversized archives refused, 8 MB a file, 100 MB a company, private storage reached only through the API, every download recorded. ClamAV checked with the real scanner on the laptop (EICAR found, also inside a zip). **Left:** a server for the scanner (needs about 1.3 GB of memory, more than Render free). Until then only companies in `c2c.ai_test_organizations` (made-up data) may add files, marked "not scanned" (D-34); stored files are not in the nightly backup yet |
+| E7-2 | Extraction: PDF, DOCX, XLSX, CSV, TXT | P0 | — | Built + tested 2026-12-24: read when the file is added, in a separate process without the server's keys and with a time and memory limit; kept with its page or sheet for later citations. Scans and pictures give "no text found" (OCR is E7-7) |
 | E7-3 | Chunking + embeddings + pgvector HNSW index | P0 | — | Pending |
 | E7-4 | Permission-aware retrieval (org + document ACL filtered before ranking) | P0 | — | Pending |
 | E7-5 | Folders, versions, delete → chunk/embedding purge, re-index | P0 | — | Pending |

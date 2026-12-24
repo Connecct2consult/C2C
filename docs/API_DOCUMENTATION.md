@@ -76,6 +76,7 @@ Request and response shapes: `openapi.json` or `/docs`.
 | tasks | `/tasks` (list, create, get, retry); `/tasks/{task_id}/stream` (Server-Sent Events: `progress`, then `done`); `/tasks/{task_id}/export` (`pdf`, `docx`, `xlsx`); `/agents`; `/ai/notes`; `/credits`; `/usage` | Work given to the AI employees (AI_AGENT_SPECIFICATIONS.md), their answers and costs |
 | approvals | `/approvals` (list, get, decide); `/approvals/policies` (list, set per action type) | Actions that wait for a person's yes before they happen |
 | reports | `/reports` (list, create, get, delete) | Saved reports |
+| files | `/files` (list, add, get with its text, change, delete), `/files/{id}/content` | Company files. The file is the request body, its name in `X-File-Name` (percent-encoded). `knowledge.read` to see, `knowledge.manage` to change |
 | support | `/v1/orgs/{org_id}/support` and grants (create, end); `/v1/platform/support/orgs` | A company lets C2C staff in for a limited time, with a reason |
 | notifications | `/v1/me/notifications` (list, unread count, mark read, mark all read); `/v1/me/notification-preferences` | In-app notifications |
 | search | `GET /v1/search` | Search across the person's own companies |
@@ -112,6 +113,7 @@ shows it.
 | Recover with a recovery code | 5 per 15 minutes |
 | Create recovery codes | 10 an hour |
 | Give the AI a task | 20 an hour, within the shared daily AI allowance (AI_AGENT_SPECIFICATIONS.md) |
+| Add a file | 60 an hour |
 | Website enquiry (public) | 30 an hour per sending address |
 
 ## 5. Changing the API

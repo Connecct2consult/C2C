@@ -561,6 +561,60 @@ export interface paths {
         patch: operations["update_deliverable_v1_orgs__org_id__deliverables__deliverable_id__patch"];
         trace?: never;
     };
+    "/v1/orgs/{org_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Files */
+        get: operations["list_files_v1_orgs__org_id__files_get"];
+        put?: never;
+        /** Add File */
+        post: operations["add_file_v1_orgs__org_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get File */
+        get: operations["get_file_v1_orgs__org_id__files__file_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete File */
+        delete: operations["delete_file_v1_orgs__org_id__files__file_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change File */
+        patch: operations["change_file_v1_orgs__org_id__files__file_id__patch"];
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/files/{file_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download File */
+        get: operations["download_file_v1_orgs__org_id__files__file_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{org_id}/invitations": {
         parameters: {
             query?: never;
@@ -2253,6 +2307,114 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** FileDetail */
+        FileDetail: {
+            /** Added By */
+            added_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Folder */
+            folder: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pdf" | "docx" | "xlsx" | "csv" | "txt";
+            /** More Text */
+            more_text: boolean;
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: components["schemas"]["FilePart"][];
+            /** Restricted */
+            restricted: boolean;
+            /**
+             * Scan Status
+             * @enum {string}
+             */
+            scan_status: "clean" | "not_scanned";
+            /** Size Bytes */
+            size_bytes: number;
+            /** Text Cut */
+            text_cut: boolean;
+            /**
+             * Text Status
+             * @enum {string}
+             */
+            text_status: "ready" | "empty" | "failed";
+        };
+        /** FileOut */
+        FileOut: {
+            /** Added By */
+            added_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Folder */
+            folder: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pdf" | "docx" | "xlsx" | "csv" | "txt";
+            /** Name */
+            name: string;
+            /** Restricted */
+            restricted: boolean;
+            /**
+             * Scan Status
+             * @enum {string}
+             */
+            scan_status: "clean" | "not_scanned";
+            /** Size Bytes */
+            size_bytes: number;
+            /** Text Cut */
+            text_cut: boolean;
+            /**
+             * Text Status
+             * @enum {string}
+             */
+            text_status: "ready" | "empty" | "failed";
+        };
+        /** FilePage */
+        FilePage: {
+            /** Folders */
+            folders: string[];
+            /** Items */
+            items: components["schemas"]["FileOut"][];
+            /** Total */
+            total: number;
+            uploads: components["schemas"]["Uploads"];
+        };
+        /** FilePart */
+        FilePart: {
+            /** Content */
+            content: string;
+            /** Label */
+            label: string;
+        };
+        /** FilePatch */
+        FilePatch: {
+            /** Folder */
+            folder?: string | null;
+            /** Restricted */
+            restricted?: boolean | null;
+        };
         /**
          * FounderOverview
          * @description Each section is present only for staff holding its permission; null otherwise.
@@ -3509,6 +3671,20 @@ export interface components {
         UnreadCount: {
             /** Unread */
             unread: number;
+        };
+        /** Uploads */
+        Uploads: {
+            /** Limit Bytes */
+            limit_bytes: number;
+            /** Max File Bytes */
+            max_file_bytes: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "no_scanner" | "not_set_up";
+            /** Used Bytes */
+            used_bytes: number;
         };
         /** UsageGroup */
         UsageGroup: {
@@ -4881,6 +5057,213 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeliverableOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_files_v1_orgs__org_id__files_get: {
+        parameters: {
+            query?: {
+                /** @description Part of a file name */
+                q?: string | null;
+                folder?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_file_v1_orgs__org_id__files_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description File name, percent-encoded UTF-8 */
+                "x-file-name": string;
+                /** @description Folder, percent-encoded UTF-8 */
+                "x-file-folder"?: string;
+                /** @description Only people who manage files may see it */
+                "x-file-restricted"?: boolean;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_file_v1_orgs__org_id__files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_file_v1_orgs__org_id__files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_file_v1_orgs__org_id__files__file_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_file_v1_orgs__org_id__files__file_id__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

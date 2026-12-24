@@ -30,9 +30,15 @@ class Settings(BaseSettings):
     supabase_url: str = "http://127.0.0.1:54321"
     supabase_jwt_secret: SecretStr | None = None
     supabase_jwt_audience: str = "authenticated"
-    # Supabase admin key, used only to remove two-factor factors when someone uses a recovery code
-    # (or an operator resets two-factor). Unset = recovery codes cannot be redeemed.
+    # Supabase admin key, used to remove two-factor factors when someone uses a recovery code (or an
+    # operator resets two-factor) and for the private file storage (core/storage.py). Unset = recovery
+    # codes cannot be redeemed and files cannot be added.
     supabase_secret_key: SecretStr | None = None
+
+    # Virus scanner (ClamAV) for uploaded files. Unset = no scanner: only companies with made-up data
+    # may upload, and their files are marked "not scanned" (modules/files).
+    clamav_host: str | None = None
+    clamav_port: int = 3310
 
     # Rate limiting (Redis). Unset = limiter off: allowed in development/test only (see validator).
     redis_url: str | None = None

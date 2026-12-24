@@ -2,6 +2,8 @@
 
 Covers [SOFT_LAUNCH.md](../SOFT_LAUNCH.md) item A3. The Supabase free plan keeps no backups, so we take our own.
 
+**Not covered yet:** the files companies add (Supabase Storage). The backup has their names and the text read from them, not the files themselves. Fix this before real clients may add files (backlog E7-1).
+
 ## What happens every night
 
 The GitHub workflow [`.github/workflows/backup.yml`](../../.github/workflows/backup.yml) runs at 02:30 UTC (and on demand from the Actions tab, "Database backup", "Run workflow"):

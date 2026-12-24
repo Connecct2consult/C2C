@@ -396,3 +396,11 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - The database decides who receives a notification, and only for members who may see that kind of record. A notification from one organisation can never reach another. If someone leaves an organisation, its notifications disappear from their list.
   - If saving a notification fails, the action itself still succeeds and the failure is logged.
 - **Founder answer (2026-12-17):** yes. Once an email service is chosen (D-28), notifications such as new service requests to company owners also go out by email, with the same per-type on/off switches. Pending until then (E9-5, E3-3).
+
+## D-34 — File upload before a virus scanner is available
+- **Date:** 2026-12-24 · **Status:** Accepted by the founder ("Yes, start it")
+- **Context:** The ClamAV scanner needs about 1.3 GB of memory, more than the free server has. The Oracle account that would host it is not ready.
+- **Decision:**
+  - Build file upload now. Without a scanner (`CLAMAV_HOST` unset) only companies listed in `c2c.ai_test_organizations` may add files, with made-up data only, and each file is marked "not scanned".
+  - Real clients cannot add files until a scanner runs. With one, every company may, and every file is checked before it is saved; if the scanner does not answer, the upload is refused.
+  - Files are kept in Supabase Storage (free plan, about 1 GB for everyone), so a company gets 100 MB and a file 8 MB.

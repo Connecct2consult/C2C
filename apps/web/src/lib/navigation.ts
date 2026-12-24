@@ -10,6 +10,7 @@ export type NavLabel =
   | "navRequests"
   | "navDeliverables"
   | "navReports"
+  | "navFiles"
   | "navCredits"
   | "navCommand"
   | "navApprovals"
@@ -55,6 +56,7 @@ export function orgNav(orgId: string): NavItem[] {
     { label: "navRequests", href: `/app/orgs/${orgId}/requests`, icon: "message", requires: "business.read", section: "records" },
     { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read", section: "records" },
     { label: "navReports", href: `/app/orgs/${orgId}/reports`, icon: "chart", requires: "business.read", section: "records" },
+    { label: "navFiles", href: `/app/orgs/${orgId}/files`, icon: "file", requires: "knowledge.read", section: "records" },
     { label: "navCredits", href: `/app/orgs/${orgId}/credits`, icon: "coins", requires: "billing.read", section: "company" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read", section: "company" },
     { label: "navSupport", href: `/app/orgs/${orgId}/support`, icon: "eye", requires: "support.manage", section: "company" },
@@ -110,6 +112,7 @@ const ORG_PAGES: Record<string, NavLabel> = {
   requests: "navRequests",
   deliverables: "navDeliverables",
   reports: "navReports",
+  files: "navFiles",
   credits: "navCredits",
   command: "navCommand",
   approvals: "navApprovals",
@@ -152,6 +155,7 @@ export function appBreadcrumbs(pathname: string, orgNames: Readonly<Record<strin
 /** Read permissions by role, for showing/hiding UI only (mirrors the backend seed). */
 const BUSINESS_ALL = ["business.read", "business.write", "business.delete"];
 const TASKS = ["tasks.read", "tasks.create"];
+const FILES_ALL = ["knowledge.read", "knowledge.manage"];
 const DECIDE = "approvals.decide";
 const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
   org_owner: [
@@ -165,6 +169,7 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "support.manage",
     "settings.manage",
     DECIDE,
+    ...FILES_ALL,
     ...BUSINESS_ALL,
     ...TASKS,
   ],
@@ -178,13 +183,14 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     "support.manage",
     "settings.manage",
     DECIDE,
+    ...FILES_ALL,
     ...BUSINESS_ALL,
     ...TASKS,
   ],
-  finance_manager: ["members.read", "billing.read", "business.read", "business.write", DECIDE, ...TASKS],
-  department_manager: ["members.read", ...BUSINESS_ALL, DECIDE, ...TASKS],
-  standard_employee: ["members.read", "business.read", "business.write", ...TASKS],
-  read_only_viewer: ["members.read", "business.read", "tasks.read"],
+  finance_manager: ["members.read", "billing.read", "business.read", "business.write", "knowledge.read", DECIDE, ...TASKS],
+  department_manager: ["members.read", ...BUSINESS_ALL, ...FILES_ALL, DECIDE, ...TASKS],
+  standard_employee: ["members.read", "business.read", "business.write", "knowledge.read", ...TASKS],
+  read_only_viewer: ["members.read", "business.read", "knowledge.read", "tasks.read"],
 };
 
 export function uiPermissions(role: string): ReadonlySet<string> {

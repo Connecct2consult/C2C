@@ -76,6 +76,7 @@ describe("navigation", () => {
       "navRequests",
       "navDeliverables",
       "navReports",
+      "navFiles",
       "navMembers",
     ]);
   });

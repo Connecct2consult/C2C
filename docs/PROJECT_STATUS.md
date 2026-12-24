@@ -5,7 +5,7 @@
 | **Last updated** | 2026-12-24 (header and phase tracker; sections 1 and 3 still describe 2026-12-17) |
 | **Current phase** | **Phase 5 — AI employees: in progress** (instructions v2, 50-case evaluation with answer checks, AI tools on real records). Phase 4 (AI orchestration) and Phase 6 (tasks and approvals) are built. Phases 1–3 complete; website live on GitHub Pages, hidden from search engines until switched on |
 | **Soft launch** | Pilot checklist with owners and status: [SOFT_LAUNCH.md](SOFT_LAUNCH.md) (started 2026-12-22) |
-| **Blocking** | Phase 7 file upload (E7-1) waits for the founder's Oracle account. The soft launch waits for founder decisions: see [SOFT_LAUNCH.md](SOFT_LAUNCH.md) A10, A11 and B1 |
+| **Blocking** | File upload for real clients (E7-1) waits for a server for the virus scanner (the founder's Oracle account); test companies can use it. The soft launch waits for founder decisions: see [SOFT_LAUNCH.md](SOFT_LAUNCH.md) A10, A11 and B1 |
 | **Project folder** | `D:\AI-Lab\c2c` (git on `main`, pushed to GitHub repo `Connecct2consult/C2C`, public since 2026-12-17) |
 
 ## 1. Overall status
@@ -30,7 +30,7 @@
 | 3 | Dashboards | M9 | ✅ Complete (Phase 3 scope) | All five Phase 3 acceptance criteria met (section 3, 2026-12-17). Built: app frame, business records (clients, projects, requests, deliverables), company overview, founder overview and sales pipeline, support access, admin users and health, notifications and search, metric definitions and saved reports. The AI, approvals, knowledge, billing and finance parts of the three dashboards are labelled on screen with the phase that brings them (4–9); M9 is fully closed when those phases add them |
 | 5 | AI employees | M5 | 🟡 In progress | Instructions v2 and a 50-case evaluation with answer checks; routine runs on NVIDIA, final checks on Cloudflare only; AI tools on company records (E5-6) |
 | 6 | Tasks and approvals | M6 | ✅ Built | Command Center in three panels, follow-ups with conversation history, download as PDF, Word or Excel, approvals with levels and no self-approval, approvals inbox and notifications, credits and usage page (E6-1 to E6-6, E8-5). Attachments wait for E7-1 |
-| 7 | Knowledge and documents | M7 | ⏳ Not started | File upload (E7-1) waits for the founder's Oracle account |
+| 7 | Knowledge and documents | M7 | 🔄 Started 2026-12-24 | Files page and text reading built (E7-1, E7-2), open to test companies only until a virus scanner runs (Oracle). AI answers from files (E7-3 to E7-6) not started |
 | 8 | Billing | M8 | ⏳ Not started | Billing by hand during the pilot (SOFT_LAUNCH A9) |
 | 9–11 | Integrations, hardening, going live | M10–M13 | ⏳ Pending | Soft-launch work (E10, E13) is tracked in [SOFT_LAUNCH.md](SOFT_LAUNCH.md) |
 
@@ -84,7 +84,7 @@ named here run in CI on every push (`apps/api/tests/`, `apps/web/e2e/`, `apps/we
 | 11 | Tasks persist in the database | ✅ Tested | `test_executive_delegates_tools_are_checked_and_all_is_saved`, `test_only_the_creator_sees_a_task`, `test_ai_log_db.py` |
 | 12 | Agent collaboration works | ✅ Tested | Executive plans and hands work to specialists, single hop: `test_executive_delegates_tools_are_checked_and_all_is_saved`; follow-ups with history: `test_follow_ups_db.py` |
 | 13 | Approvals work | ✅ Tested (flow) | `test_approvals_db.py` (levels, no self-approval), `approvals.test.ts`; notifications: `notifications-search.spec.ts`. Tested with simulated AI answers: no AI employee has the `actions.propose` tool yet, so none asks for an approval today |
-| 14 | Knowledge Hub works | ⏳ Pending (outside credentials) | Not built: file upload and knowledge (Phase 7, E7-1) wait for the founder's Oracle account |
+| 14 | Knowledge Hub works | ⏳ Pending (outside credentials) | Files can be added and read as text (test companies only, E7-1 and E7-2); AI search and citations (E7-3 to E7-6) not built; virus scanner waits for the founder's Oracle account |
 | 15 | Usage is tracked | ✅ Tested | `test_every_call_is_recorded_and_shown_to_billing_people_only` (`test_usage_db.py`), `test_credits_db.py`, `credits.spec.ts` |
 | 16 | Subscription plans are configured | ⏳ Pending (Phase 8) | No plans in the database yet. Pilot billing is by hand (SOFT_LAUNCH A9) |
 | 17 | Stripe test billing works | ⏳ Pending (outside credentials) | Needs a Stripe test account (backlog E0-7); Phase 8 |

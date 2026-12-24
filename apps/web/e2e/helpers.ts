@@ -79,3 +79,24 @@ export function setStaffRole(email: string, role: string | null): void {
     stdio: "pipe",
   });
 }
+
+/** Lists a company as holding made-up data only, so it may add files without a virus scanner.
+ *  Refuses anything but a database on this machine. */
+export function markMadeUpData(orgId: string): void {
+  const env = readEnvFile(join(__dirname, "..", "..", "..", ".env"));
+  const url = env.MIGRATION_DATABASE_URL ?? "";
+  if (!/@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url)) throw new Error("only a local database is changed in tests");
+  const code = [
+    "import asyncio, asyncpg, os, sys, uuid",
+    "async def go():",
+    "    c = await asyncpg.connect(os.environ['DB'])",
+    "    await c.execute(\"INSERT INTO c2c.ai_test_organizations (org_id, note) VALUES ($1, 'browser test')\", uuid.UUID(sys.argv[1]))",
+    "    await c.close()",
+    "asyncio.run(go())",
+  ].join("\n");
+  execFileSync("uv", ["run", "python", "-c", code, orgId], {
+    cwd: join(__dirname, "..", "..", "api"),
+    env: { ...process.env, DB: url.replace("postgresql+asyncpg:", "postgresql:"), UV_LINK_MODE: "copy" },
+    stdio: "pipe",
+  });
+}

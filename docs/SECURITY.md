@@ -97,6 +97,16 @@ Implemented and tested:
     - On https sites, `upgrade-insecure-requests` is added.
   - Founder accepted this trade-off on 2026-12-14; it is revisited at the Phase 11 security review.
 
+Company files (E7-1, E7-2, decision D-34):
+- Files are in a private bucket that only the API reaches, with `SUPABASE_SECRET_KEY`. There are no public or
+  signed links: every open and download goes through the API, which checks the person's permission, and
+  downloads are recorded (ids only, never names).
+- Only PDF, DOCX, XLSX, CSV and TXT, judged by contents as well as name. Macros and archives that unpack too
+  large are refused. Files are always sent as downloads, so none can run as a page of the site.
+- With a virus scanner (`CLAMAV_HOST`) every file is checked before it is saved. Without one only companies with
+  made-up data may add files.
+- Text is read in a separate process with a time and memory limit and none of the server's settings or keys.
+
 Dependency alerts: GitHub Dependabot (`.github/dependabot.yml`) plus gitleaks in CI.
 
 Pending (tracked in MASTER_BACKLOG): time-limited support access (E9-9, Phase 3); branch protection on `main` (needs a paid GitHub plan).

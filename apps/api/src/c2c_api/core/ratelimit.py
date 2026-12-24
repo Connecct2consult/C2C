@@ -48,6 +48,7 @@ MFA_RECOVER = Limit("mfa-recover", 5, 900)
 MFA_CODES_CREATE = Limit("mfa-codes", 10, 3600)
 # AI tasks use the shared free AI allowance: keep one person from using it all.
 AI_TASK_CREATE = Limit("ai-task", 20, 3600)
+FILE_UPLOAD = Limit("file-upload", 60, 3600)
 
 
 @lru_cache

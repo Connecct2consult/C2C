@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import en from "../../../messages/en.json";
+import { FILE_ERRORS, fileError, formatSize } from "../files";
+import { orgNav, uiPermissions, visibleNav } from "../navigation";
+
+describe("company files", () => {
+  it("shows sizes people can read", () => {
+    expect([0, 1023, 1024, 1536, 1048576, 3565158, 8388608].map(formatSize)).toEqual(["0 B", "1023 B", "1 KB", "2 KB", "1 MB", "3.4 MB", "8 MB"]);
+  });
+  it("explains every refusal in plain words", () => {
+    for (const code of [...FILE_ERRORS, "unknown"]) expect(en.files.errors).toHaveProperty(code);
+    expect(fileError("file_type")).toBe("file_type");
+    expect(fileError("something new")).toBe("unknown");
+    expect(fileError(undefined)).toBe("unknown");
+  });
+  it("is in the menu for every company role, and only some may manage", () => {
+    const roles = ["org_owner", "org_admin", "finance_manager", "department_manager", "standard_employee", "read_only_viewer"];
+    for (const r of roles) expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.label)).toContain("navFiles");
+    expect(roles.filter((r) => uiPermissions(r).has("knowledge.manage"))).toEqual(["org_owner", "org_admin", "department_manager"]);
+  });
+});
