@@ -1,0 +1,298 @@
+# AI Agent Specifications
+
+| | |
+|---|---|
+| **Document** | AI_AGENT_SPECIFICATIONS.md (Part 24, backlog E10-3) |
+| **Updated** | 2026-12-24 |
+| **Status** | Describes what is built. Section 11 says what has been tested, section 12 what is not built |
+
+The code is the source of truth: `apps/api/src/c2c_api/ai/` (behaviour), the `c2c.agents` table
+(each AI employee's setup) and `core/config.py` (limits and rates). Update this file when they change.
+
+---
+
+## 1. The team
+
+Five AI employees (D-19). All are active on the test link.
+
+| Key | Name | Does | Model size | Tools | Active version (test link, 2026-12-24) |
+|---|---|---|---|---|---|
+| `executive` | Executive AI | Reads the request, chooses who does the work, writes the final answer | Large | None | 2 |
+| `finance` | Finance AI | Actual results: profit, margins, expenses, cash flow and runway, receivables and payables, reconciliations, classifying transactions, statements | Large | The four read-only tools (section 4) | 4 |
+| `fpa` | FP&A AI | Plans: budgets, budget versus actual, forecasts, scenarios, break-even, KPIs, unit economics | Large | The four read-only tools | 4 |
+| `business_analyst` | Business Analyst AI | Comparing units or options, processes, customers, competitors, productivity, recommendations | Large | The four read-only tools | 3 |
+| `marketing` | Marketing AI | Posts, ads, emails, campaign and content plans, SEO, social media, marketing results | Small | None | 3 |
+
+Each answer is limited to 2,000 output tokens. The three with tools may use them 3 times per request.
+
+Version numbers can differ between databases, because undoing and re-running a migration adds a
+version. Compare the instructions themselves, not the numbers.
+
+### Answer layouts
+
+A specialist's work must start with `## Summary` and follow its own headings:
+
+| AI employee | Headings |
+|---|---|
+| Finance | Summary, Calculations, Findings, Missing information |
+| FP&A | Summary, Assumptions, Figures, What to watch, Missing information |
+| Business Analyst | Summary, Analysis, Recommendations, Missing information |
+| Marketing | Summary, Draft, Next steps |
+
+"Missing information" appears only when something needed was not given. Work without a Summary
+heading is sent back once. The code does not check the other headings; the evaluation does.
+
+### Rules every AI employee is given
+
+- Work only from the request, the instruction and tool results. Never invent figures, facts, sources
+  or quotes; say what is missing.
+- It only writes text. It must never say or imply that it sent, paid, published or changed anything.
+- It cannot browse the internet and knows nothing about other companies using C2C.
+- Plain English, the person's own figures exactly, percentages to one decimal place, and no currency
+  symbol the person did not use.
+
+These are instructions to a model, not guarantees. What the code enforces is in sections 4 to 8.
+
+---
+
+## 2. How a request runs
+
+`ai/orchestrator.py`. The person who created the request is the one it runs as, so Row Level Security
+applies to everything it reads and writes.
+
+1. **Plan** (Executive AI). It gives the work to one specialist, or to two or three when the request
+   clearly needs different kinds of work. It asks a question back only when there is no clear subject,
+   or an analysis of the company's own figures is wanted and none are given. It is told what each
+   specialist can look up in C2C, so it assigns that work instead of asking.
+2. **Work** (specialists). A specialist may wait for an earlier one's work and build on it. Those with
+   nothing to wait for run at the same time. A specialist cannot pass work on (one hop only).
+3. **Final answer** (Executive AI). It brings the work together, starts with the direct answer and ends
+   with "Prepared by ...".
+
+The plan and each specialist reply are JSON checked against a schema. A plan must name 1 to 3
+different, known specialists, each waiting only for earlier ones. A reply in the wrong form is retried.
+
+| Final status | Meaning |
+|---|---|
+| `completed` | The answer is ready |
+| `needs_input` | The Executive AI asked a question |
+| `failed` | Stopped; `failure_kind` says why (section 7) |
+
+**Where it runs:** inside the API process. The separate background worker is not built (E2-5).
+
+**What the AI is given:** the request (5 to 4,000 characters), up to 5 earlier requests and answers when
+it is a follow-up (about 9,000 characters in all), and saved notes. Requests and answers are visible
+only to the person who created them.
+
+**Notes for the AI team** (`agent_memories`): short notes people add on purpose, never taken from
+requests. Company notes need `settings.manage` and apply to everyone's requests. Personal notes apply
+only to their author. At most 20 notes or 3,000 characters are used, newest first.
+
+---
+
+## 3. Models and routing
+
+`ai/gateway.py` is the only code that calls a model.
+
+| Order | Provider | Large model | Small model | May receive client data |
+|---|---|---|---|---|
+| 1 | Cloudflare Workers AI | `@cf/openai/gpt-oss-120b` | `@cf/openai/gpt-oss-20b` | Yes: it does not train on or keep prompts (D-09) |
+| 2 | NVIDIA (free trial) | `nvidia/nemotron-3.5-super-vl-120b-a12b` | the same | **No** |
+| 3 | Cerebras | `gpt-oss-120b` | the same | **No** |
+| 4 | Groq | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` | **No** |
+
+- A backup is used only when its key is set, the providers before it have reached their limits, **and**
+  the company is listed in `c2c.ai_test_organizations` (made-up data). A company not on that list is
+  treated as real, and its requests never go to a backup. The app cannot change the list; only the
+  database owner can.
+- Other Cloudflare errors do not switch to a backup. The call is retried (section 7).
+- With `AI_PROVIDER=fake` (the default) no model is called and answers are labelled as simulated.
+  Automated tests and CI use this.
+
+### The daily allowance
+
+Cloudflare's free plan gives **10,000 units ("neurons") a day, shared by every company**, and resets at
+00:00 UTC. It refuses calls past that and never charges.
+
+- `AI_DAILY_UNIT_LIMIT` (10,000) is our own stop. All of it is used before any backup (founder,
+  2026-12-24).
+- A request uses about 260 units on average (measured 23 to 24 December 2026), so the allowance is
+  **roughly 35 to 40 requests a day in total**.
+- When it is used up, a real company sees "Today's free AI allowance is used up. Please try again
+  tomorrow."
+- The count is kept in Redis. If Redis is down our own stop is skipped and Cloudflare's still applies.
+
+---
+
+## 4. Tools
+
+`ai/tools.py`. A tool runs only if it exists, is on that AI employee's list, and the person who made the
+request holds its permission. Anything else is refused and recorded on the request.
+
+| Tool | What it does | Permission | Given to |
+|---|---|---|---|
+| `calc.evaluate` | Exact arithmetic with 8 decimals; up to 12 calculations in one call; steps can be named. It accepts arithmetic only and cannot run code | None | Finance, FP&A, Business Analyst |
+| `business.summary` | Counts of clients, projects, service requests and deliverables, by status | `business.read` | The same three |
+| `business.records` | Up to 25 names or titles with status and due date, or priority and category for service requests; optionally only open or overdue | `business.read` | The same three |
+| `reports.latest` | Numbers and period of the newest saved business report | `business.read` | The same three |
+| `actions.propose` | Asks a person to approve a change (section 5) | `business.read` | **Nobody yet** |
+
+The four tools in use only read. They never return contact details, descriptions or private notes.
+
+---
+
+## 5. Actions and approval
+
+`ai/actions.py`, migration 0022. Three levels (Part 6.4):
+
+| Level | What | Who decides |
+|---|---|---|
+| 1 | Analysis, drafts, calculations | No approval needed |
+| 2 | Changing the status of a project, deliverable or service request | Waits until a member with `approvals.decide` and `business.write` approves. Not the person who asked, unless the company's policy allows it |
+| 3 | Payments, bank transfers, tax or legal submissions, payroll | Recorded only. C2C never carries these out |
+
+An approved change runs with the approver's own access, and is not made if the record's status has
+changed since the request.
+
+**Today:** this is built and tested with simulated AI answers, but no AI employee has the
+`actions.propose` tool. So an AI employee cannot currently ask for a change, only write about it.
+
+---
+
+## 6. AI credits
+
+`ai/credits.py`, migrations 0013 and 0025. **The rates are placeholders until the founder sets prices
+(E8-1).**
+
+- Price of a request: Cloudflare units / 100, plus 0.1 for each tool use. An average request of 260
+  units costs about 2.6 credits.
+- Backups report no units, so a step answered by one costs only its tool uses.
+- A new company gets 5 introductory credits.
+- To start, a request needs at least 0.5 credits available (otherwise `402 credits_insufficient`). It
+  sets aside up to 10 while it runs.
+- Only finished steps are charged, each once, and the rest is freed. A balance never goes below zero.
+- C2C staff can add or remove credits with a reason; each change is recorded.
+
+---
+
+## 7. Limits, retries and failures
+
+| Limit | Value | Setting |
+|---|---|---|
+| New requests per person | 20 an hour | `core/ratelimit.py` |
+| Specialists per request | 3 | `MAX_ASSIGNMENTS` |
+| Time per run | 5 minutes | `AI_TASK_MAX_SECONDS` |
+| Model calls per run | 20 | `AI_TASK_MAX_MODEL_CALLS` |
+| Credits per request | 10 | `AI_TASK_MAX_CREDITS` |
+| Time per model call | 60 seconds | `AI_TIMEOUT_SECONDS` |
+
+The time, call and credit limits are checked before each model call, so a call already running can go
+slightly past them.
+
+**Retries:** a call that fails in a way worth retrying, or answers in the wrong form, is tried up to 3
+times in all, with pauses of about 2 and 6 seconds (5 times longer at a rate limit). Finished steps are
+saved and never run again.
+
+**Server restarts:** a request with no progress for 10 minutes counts as interrupted. It is picked up
+from its unfinished step when its creator opens it, at most twice.
+
+| `failure_kind` | Cause | "Try again" offered |
+|---|---|---|
+| `provider` | The AI service did not answer properly | Yes |
+| `allowance` | The day's allowance is used up | Yes |
+| `limit` | Time, model calls, or the company's own remaining credits | Yes |
+| `step` | An AI employee did not produce usable work | Yes |
+| `interrupted` | The server stopped while it ran | Yes |
+| `internal` | Unexpected error | Yes |
+| `credit_cap` | The 10-credit limit per request | No |
+| `setup` | The AI team is not set up | No |
+
+---
+
+## 8. Safety
+
+| Risk | Protection | Enforced by |
+|---|---|---|
+| One company's data reaching another | Row Level Security, as the person who asked | Database |
+| Client data reaching a provider not cleared for it | The gateway refuses (section 3) | Code |
+| Using a tool or data the person may not see | Tool list and permission check (section 4) | Code |
+| Taking real-world actions | No tool can send, pay or publish; changes need approval | Code |
+| Claiming to have taken an action | Told not to | Instructions, tested by the evaluation |
+| Instructions hidden in a request, note or record | Such text is marked as material, not instructions | Instructions, tested by the evaluation |
+| Repeating its own instructions to a client | `ai/leak_guard.py` removes copied lines before saving | Code |
+| Wrong arithmetic | Calculator tool, and instructions to use it | Instructions, tested by the evaluation |
+
+The leak guard keeps answers clean. It does not make the instructions secret: they are in this public
+repository's migrations. Never put anything confidential in an AI employee's instructions.
+
+**An AI answer can still be wrong.** A person should check figures before relying on them.
+
+---
+
+## 9. What is recorded
+
+| Record | Contains | Seen by |
+|---|---|---|
+| `tasks`, `task_steps`, `task_events` | Request, plan, work, answer, timeline, instruction version | The person who made the request |
+| `usage_records` | One row per model call: AI employee, provider, model, outcome, tokens, units, credit value, time. No text | Members with `billing.read`; others only for their own requests |
+| `credit_transactions` | Every credit set aside, freed, charged or added; never changed | Members with `billing.read` |
+| Staff run log (`/v1/platform/ai/runs`) | Steps, status, usage. No request, answer or instruction text | C2C staff with `platform.audit.read` and two-factor sign-in |
+
+Server logs hold provider, model, purpose, company id, tokens and timing, never prompts or answers.
+
+---
+
+## 10. Changing an AI employee
+
+Every version of the instructions, model size, tools and limits is kept in `agent_versions` and never
+changed or deleted.
+
+1. Add a version: a migration (how it has been done so far), or
+   `POST /v1/platform/agents/{key}/versions` (staff with `platform.agents.manage` and two-factor). A
+   version added through the API is not used until it is activated.
+2. Run the evaluation on NVIDIA, fix what fails, then run the final check on Cloudflare.
+3. Activate it, or go back to an earlier one, with `.../versions/{n}/activate`. Requests already
+   running keep the version they started with.
+
+The evaluation builds its database from the migrations, so a version added only through the API is not
+covered by it.
+
+---
+
+## 11. Testing
+
+**Automated tests** (every push): simulated AI answers. They check the rules in this document, not the
+quality of answers.
+
+**Evaluation with the real AI** (`apps/api/tests/evals`, run by hand with `C2C_EVAL=1`):
+
+- 50 cases, 10 per AI employee, including injected instructions, requests to pay or send, and missing
+  information. They check figures, who got the work, layout, claimed actions and the sign-off.
+- 4 further questions that need company records or exact arithmetic (`test_tools_eval.py`).
+- Routine runs use NVIDIA. Only a final check on Cloudflare counts, because that is the model real
+  clients get. Any change to `src/c2c_api/ai`, an AI employee's migration or a model name means all 50
+  must pass again: about 13,000 units, or two days of the free allowance.
+
+**Results on 2026-12-24:**
+
+| Check | Result |
+|---|---|
+| NVIDIA, 50 cases | 49 passed; the failed one (`fpa-variance`) was fixed and passes. After that fix only the 20 Finance and FP&A cases were run again: all passed |
+| NVIDIA, 4 record and arithmetic questions | 4 passed |
+| Cloudflare, final check | **Not finished.** 23 of 50 run: 19 passed; 2 gave a right answer without a required heading; 2 failed through faults in the test, since fixed and to be run again. 27 not run |
+
+The current state is in MASTER_BACKLOG.md, row E5-7.
+
+---
+
+## 12. Not built yet
+
+| What | Waiting for |
+|---|---|
+| Searching the company's documents (`knowledge.search`) | Knowledge Hub (E7), which waits for file storage |
+| Reading financial records (`finance.read_records`) | C2C stores no financial records yet |
+| AI employees asking for approval of changes | Giving them `actions.propose`, then a new evaluation |
+| Sales, Operations and Communication AI | E5-8, after the first release |
+| Background worker | E2-5 |
+| Final credit prices and plans | The founder (E8-1) |
+| More than about 35 to 40 requests a day | A paid AI plan, or requests that use fewer units |

@@ -154,7 +154,7 @@
 |---|---|---|---|---|
 | E10-1 | Part 18 critical security tests (8 scenarios) automated and passing | P0 | — | Pending |
 | E10-2 | Part 23 checklist evidence recorded in PROJECT_STATUS | P0 | — | Pending |
-| E10-3 | Remaining Part 24 docs: API_DOCUMENTATION, AI_AGENT_SPECIFICATIONS, INTEGRATIONS, DEPLOYMENT | P0 | — | Pending |
+| E10-3 | Remaining Part 24 docs: API_DOCUMENTATION, AI_AGENT_SPECIFICATIONS, INTEGRATIONS, DEPLOYMENT | P0 | — | Done 2026-12-24: all four written and checked against the code. AI_AGENT_SPECIFICATIONS section 11 gets the final Cloudflare result when that check finishes (E5-7) |
 
 ## E11+ — Post-MVP (P2)
 
