@@ -34,6 +34,9 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | `plans`, `org_plans` | What C2C sells, and the plan each company is on with the terms it agreed (0031) | Plans change only through staff functions; one open plan per company, ended ones stay; members see their own with `billing.read`, never the staff note |
 | `task_steps` | Each step of a task: Executive plan, one specialist, Executive summary, with model, tokens, usage units, tool calls and model calls (0012) | One row per position; finished steps are never run again when a task is retried |
 | `task_events` | Append-only timeline of a task (step started, tool used or blocked, failed ...) (0012) | No UPDATE or DELETE grant |
+| `knowledge_documents`, `knowledge_document_parts` | Company files and the text read from them, with where each part was found (0030); `version` (0034) | The file itself is in private storage under `<org>/<id>` or `<org>/<id>/v<n>`, reached only through the API. A `restricted` file is for people with `knowledge.manage` only |
+| `knowledge_document_versions` | Who added each version of a file, when, its size and fingerprint (0034) | Only the newest version's content is kept. Insert-only |
+| `knowledge_chunks` | Each file's text in pieces of about 1,500 characters for search, with an English word index (`words`) and its meaning as 1,024 numbers (`embedding`, pgvector, schema `extensions`) and the model that made them (0034) | Numbers are compared only with numbers from the same model. They are filled in later when the free AI allowance is used up. No similarity index: search narrows to what the person may see, then ranks exactly |
 
 ## Row Level Security summary
 | Table | SELECT | INSERT | UPDATE | DELETE |
@@ -54,6 +57,8 @@ The API sets per-transaction context with `set_config('app.current_user_id' | 'a
 | business_reports | `business.read` in the current org | `business.write`, as yourself | — | `business.delete` |
 | tasks | Creator only: own task in the current org, with `tasks.read` | `tasks.create`, as yourself, status `queued` | Creator, with `tasks.create` (the runner acts as the creator) | — |
 | task_steps, task_events | Follow their task (visible only where the task is) | Only for a visible task of the same org | Steps: as their task; events: never | — |
+| knowledge_documents | `knowledge.read` in the current org; restricted ones only with `knowledge.manage` | `knowledge.manage`, as yourself | `knowledge.manage` (folder, access, a new version) | `knowledge.manage` |
+| knowledge_document_parts, knowledge_document_versions, knowledge_chunks | Follow their file (visible only where the file is) | `knowledge.manage`, for a visible file | Chunks only: filling in empty numbers, by anyone who sees the piece; filled numbers never change | Parts and chunks: `knowledge.manage`; all go with their file |
 
 ## SECURITY DEFINER functions
 These run with owner rights so policies don't recurse. Each checks the caller's context itself.

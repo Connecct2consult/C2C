@@ -76,7 +76,8 @@ Request and response shapes: `openapi.json` or `/docs`.
 | tasks | `/tasks` (list, create, get, retry); `/tasks/{task_id}/stream` (Server-Sent Events: `progress`, then `done`); `/tasks/{task_id}/export` (`pdf`, `docx`, `xlsx`); `/agents`; `/ai/notes`; `/credits`; `/usage`; `/plan` (the company's plan or null, `billing.read`) | Work given to the AI employees (AI_AGENT_SPECIFICATIONS.md), their answers and costs |
 | approvals | `/approvals` (list, get, decide); `/approvals/policies` (list, set per action type) | Actions that wait for a person's yes before they happen |
 | reports | `/reports` (list, create, get, delete) | Saved reports |
-| files | `/files` (list, add, get with its text, change, delete), `/files/{id}/content` | Company files. The file is the request body, its name in `X-File-Name` (percent-encoded). `knowledge.read` to see, `knowledge.manage` to change |
+| files | `/files` (list, add, get with its text and versions, change, delete), `/files/{id}/content` (GET download, PUT a new version) | Company files. The file is the request body, its name in `X-File-Name` (percent-encoded). A new version keeps the name, folder and access and must be the same type. `knowledge.read` to see, `knowledge.manage` to change |
+| knowledge | `/knowledge/search?q=` | Pieces of the company's files that answer a question, each with its file and place (page, sheet), among the files this person may see. Ranked by meaning and by words; `pending` counts pieces not yet ready for search by meaning. `knowledge.read` |
 | support | `/v1/orgs/{org_id}/support` and grants (create, end); `/v1/platform/support/orgs` | A company lets C2C staff in for a limited time, with a reason |
 | notifications | `/v1/me/notifications` (list, unread count, mark read, mark all read); `/v1/me/notification-preferences` | In-app notifications |
 | search | `GET /v1/search` | Search across the person's own companies |

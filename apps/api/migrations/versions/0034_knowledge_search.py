@@ -1,0 +1,141 @@
+"""Searching company files: pieces of text, their meaning as numbers, and file versions (E7-3 to E7-5).
+
+Revision ID: 0034_knowledge_search
+Revises: 0033_marketing_months
+Create Date: 2026-12-25
+
+* ``knowledge_chunks``: each file's text cut into pieces of about 1,500 characters, with where each
+  was found (page 3, sheet "Costs"). Every piece has an English word index (``words``, always there) and
+  its meaning as 1,024 numbers (``embedding``, from one Cloudflare model, filled in when the free
+  allowance allows; empty until then). ``embedding_model`` says which model made it: numbers from
+  different models cannot be compared, so search only compares numbers from the same model.
+* ``knowledge_document_versions``: who replaced a file and when, with its size and fingerprint.
+  Only the newest version's content is kept (free storage is 1 GB for everyone together).
+* ``knowledge_documents`` gains ``version``. A new version is stored under ``<org>/<id>/v<n>`` so the
+  old copy stays until the change is saved.
+
+Who may do what, as for the files themselves (0030): a piece can be seen only by someone who can see
+its file, so pieces of a manager-only file stay hidden from everyone else. Pieces are added and
+removed by people who manage files. Anyone who can see a piece may fill in its missing numbers
+(only ever from empty to filled), so a search can complete them.
+
+No similarity index yet: search first narrows to the pieces this person may see in this company,
+then ranks all of them exactly. A shared index ranks first and filters after, which can drop
+results; at up to 500 files a company the exact ranking takes milliseconds. Purely additive.
+"""
+
+from alembic import op
+
+revision = "0034_knowledge_search"
+down_revision = "0033_marketing_months"
+branch_labels = None
+depends_on = None
+
+SQL = r"""
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
+GRANT USAGE ON SCHEMA extensions TO c2c_app;
+
+ALTER TABLE c2c.knowledge_documents ADD COLUMN version integer NOT NULL DEFAULT 1 CHECK (version >= 1);
+ALTER TABLE c2c.knowledge_documents DROP CONSTRAINT knowledge_documents_check;
+ALTER TABLE c2c.knowledge_documents ADD CONSTRAINT knowledge_documents_storage_path_check CHECK (
+  storage_path = org_id::text || '/' || id::text
+  OR storage_path = org_id::text || '/' || id::text || '/v' || version::text
+);
+GRANT UPDATE (version, size_bytes, sha256, storage_path, scan_status, text_status, text_cut)
+  ON c2c.knowledge_documents TO c2c_app;
+GRANT DELETE ON c2c.knowledge_document_parts TO c2c_app;
+CREATE POLICY knowledge_parts_delete ON c2c.knowledge_document_parts FOR DELETE TO c2c_app
+  USING (org_id = c2c.current_org_id() AND c2c.has_org_permission(org_id, 'knowledge.manage'));
+
+CREATE TABLE c2c.knowledge_document_versions (
+  document_id uuid NOT NULL,
+  org_id      uuid NOT NULL,
+  version     integer NOT NULL CHECK (version >= 1),
+  size_bytes  bigint NOT NULL CHECK (size_bytes > 0),
+  sha256      text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  created_by  uuid NOT NULL REFERENCES c2c.users(id),
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (document_id, version),
+  FOREIGN KEY (document_id, org_id) REFERENCES c2c.knowledge_documents (id, org_id) ON DELETE CASCADE
+);
+-- Files added before versions existed start their history here.
+INSERT INTO c2c.knowledge_document_versions (document_id, org_id, version, size_bytes, sha256, created_by, created_at)
+  SELECT id, org_id, 1, size_bytes, sha256, created_by, created_at FROM c2c.knowledge_documents;
+
+CREATE TABLE c2c.knowledge_chunks (
+  id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  document_id     uuid NOT NULL,
+  org_id          uuid NOT NULL,
+  position        integer NOT NULL CHECK (position >= 0),
+  label           text NOT NULL DEFAULT '' CHECK (char_length(label) <= 120),
+  content         text NOT NULL CHECK (char_length(content) BETWEEN 1 AND 4000),
+  words           tsvector GENERATED ALWAYS AS (to_tsvector('english', label || ' ' || content)) STORED,
+  embedding       extensions.vector(1024),
+  embedding_model text CHECK (char_length(embedding_model) <= 100),
+  UNIQUE (document_id, position),
+  CHECK ((embedding IS NULL) = (embedding_model IS NULL)),
+  FOREIGN KEY (document_id, org_id) REFERENCES c2c.knowledge_documents (id, org_id) ON DELETE CASCADE
+);
+CREATE INDEX knowledge_chunks_org_idx ON c2c.knowledge_chunks (org_id, document_id);
+CREATE INDEX knowledge_chunks_words_idx ON c2c.knowledge_chunks USING gin (words);
+CREATE INDEX knowledge_chunks_unfilled_idx ON c2c.knowledge_chunks (org_id, id) WHERE embedding IS NULL;
+
+ALTER TABLE c2c.knowledge_document_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE c2c.knowledge_chunks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON c2c.knowledge_document_versions, c2c.knowledge_chunks FROM PUBLIC;
+GRANT SELECT, INSERT ON c2c.knowledge_document_versions TO c2c_app;
+GRANT SELECT, INSERT, DELETE ON c2c.knowledge_chunks TO c2c_app;
+GRANT UPDATE (embedding, embedding_model) ON c2c.knowledge_chunks TO c2c_app;
+
+-- The subqueries run under the file policies (0030), so nothing here is wider open than its file.
+CREATE POLICY knowledge_versions_select ON c2c.knowledge_document_versions FOR SELECT TO c2c_app
+  USING (org_id = c2c.current_org_id()
+         AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
+CREATE POLICY knowledge_versions_insert ON c2c.knowledge_document_versions FOR INSERT TO c2c_app
+  WITH CHECK (org_id = c2c.current_org_id() AND created_by = c2c.current_user_id()
+              AND c2c.has_org_permission(org_id, 'knowledge.manage')
+              AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
+
+CREATE POLICY knowledge_chunks_select ON c2c.knowledge_chunks FOR SELECT TO c2c_app
+  USING (org_id = c2c.current_org_id()
+         AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
+CREATE POLICY knowledge_chunks_insert ON c2c.knowledge_chunks FOR INSERT TO c2c_app
+  WITH CHECK (org_id = c2c.current_org_id() AND c2c.has_org_permission(org_id, 'knowledge.manage')
+              AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
+CREATE POLICY knowledge_chunks_delete ON c2c.knowledge_chunks FOR DELETE TO c2c_app
+  USING (org_id = c2c.current_org_id() AND c2c.has_org_permission(org_id, 'knowledge.manage'));
+-- Filling in missing numbers only: a filled piece cannot be changed this way.
+CREATE POLICY knowledge_chunks_fill ON c2c.knowledge_chunks FOR UPDATE TO c2c_app
+  USING (embedding IS NULL AND org_id = c2c.current_org_id()
+         AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id))
+  WITH CHECK (org_id = c2c.current_org_id());
+"""
+
+
+def _exec(sql: str) -> None:
+    from sqlalchemy.util import await_only
+
+    await_only(op.get_bind().connection.dbapi_connection.driver_connection.execute(sql))
+
+
+def upgrade() -> None:
+    _exec(SQL)
+
+
+def downgrade() -> None:
+    # Forgets file versions' history and the search pieces (they can be made again from the text).
+    # The vector extension stays: other database objects may use it.
+    _exec(
+        """
+        DROP TABLE IF EXISTS c2c.knowledge_chunks, c2c.knowledge_document_versions;
+        DROP POLICY IF EXISTS knowledge_parts_delete ON c2c.knowledge_document_parts;
+        REVOKE DELETE ON c2c.knowledge_document_parts FROM c2c_app;
+        REVOKE UPDATE (version, size_bytes, sha256, storage_path, scan_status, text_status, text_cut)
+          ON c2c.knowledge_documents FROM c2c_app;
+        ALTER TABLE c2c.knowledge_documents DROP CONSTRAINT knowledge_documents_storage_path_check;
+        ALTER TABLE c2c.knowledge_documents ADD CONSTRAINT knowledge_documents_check
+          CHECK (storage_path = org_id::text || '/' || id::text);
+        ALTER TABLE c2c.knowledge_documents DROP COLUMN version;
+        """
+    )

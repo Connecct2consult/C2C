@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
-import { FILE_ERRORS, fileError, formatSize } from "../files";
+import { FILE_ERRORS, excerpt, fileError, formatSize } from "../files";
 import { orgNav, uiPermissions, visibleNav } from "../navigation";
 
 describe("company files", () => {
@@ -17,5 +17,13 @@ describe("company files", () => {
     const roles = ["org_owner", "org_admin", "finance_manager", "department_manager", "standard_employee", "read_only_viewer"];
     for (const r of roles) expect(visibleNav(orgNav("o1"), uiPermissions(r)).map((i) => i.label)).toContain("navFiles");
     expect(roles.filter((r) => uiPermissions(r).has("knowledge.manage"))).toEqual(["org_owner", "org_admin", "department_manager"]);
+  });
+
+  it("shortens found text at a word", () => {
+    expect(excerpt("  Sick leave\n\nis 10 days.  ")).toBe("Sick leave is 10 days.");
+    const long = "word ".repeat(100);
+    const short = excerpt(long, 50);
+    expect(short.length).toBeLessThanOrEqual(51);
+    expect(short.endsWith("word…")).toBe(true);
   });
 });

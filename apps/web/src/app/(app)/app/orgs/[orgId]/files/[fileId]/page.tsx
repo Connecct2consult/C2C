@@ -9,7 +9,7 @@ import { type CompanyFileDetail, formatSize } from "@/lib/files";
 import { formatDateTime } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import type { Me } from "@/lib/types";
-import { ChangeFileForm, DeleteFileForm } from "./manage-forms";
+import { ChangeFileForm, DeleteFileForm, VersionForm } from "./manage-forms";
 
 type Props = PageProps<"/app/orgs/[orgId]/files/[fileId]">;
 
@@ -38,6 +38,7 @@ async function FileDetails({ params }: Pick<Props, "params">) {
     [t("colSize"), formatSize(file.size_bytes)],
     [t("colAdded"), formatDateTime(file.created_at)],
     [t("addedBy"), file.added_by ?? "–"],
+    [t("version"), String(file.version)],
     [t("whoSees"), file.restricted ? t("restricted") : t("everyone")],
     [t("virusCheck"), file.scan_status === "clean" ? t("scanned") : t("notScanned")],
   ];
@@ -81,8 +82,35 @@ async function FileDetails({ params }: Pick<Props, "params">) {
         {file.text_cut ? <p className="mt-2 text-xs text-text-muted">{t("textCut")}</p> : null}
       </section>
 
+      {file.versions.length > 1 ? (
+        <section aria-labelledby="file-versions">
+          <h2 id="file-versions" className="text-lg font-medium text-navy">
+            {t("versionsTitle")}
+          </h2>
+          <p className="mt-1 mb-3 text-sm text-text-muted">{t("versionsHint")}</p>
+          <ul className="flex flex-col gap-1 text-sm">
+            {file.versions.map((v) => (
+              <li key={v.version} className="break-words">
+                {t("versionLine", {
+                  version: v.version,
+                  date: formatDateTime(v.created_at),
+                  who: v.added_by ?? "–",
+                  size: formatSize(v.size_bytes),
+                })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {perms.has("knowledge.manage") ? (
         <>
+          <section className="rounded-2xl glass-card p-6" aria-labelledby="file-version">
+            <h2 id="file-version" className="mb-4 text-lg font-medium text-navy">
+              {t("versionTitle")}
+            </h2>
+            <VersionForm orgId={orgId} fileId={file.id} name={file.name} />
+          </section>
           <section className="rounded-2xl glass-card p-6" aria-labelledby="file-change">
             <h2 id="file-change" className="mb-4 text-lg font-medium text-navy">
               {t("changeTitle")}

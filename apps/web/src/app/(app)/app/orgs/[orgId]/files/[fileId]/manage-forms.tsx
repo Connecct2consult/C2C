@@ -1,9 +1,85 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
-import { changeFile, deleteFile } from "../actions";
+import { FILE_ACCEPT, MAX_FILE_BYTES, fileError } from "@/lib/files";
+import { changeFile, deleteFile, refreshFiles } from "../actions";
+
+/** Replaces the file's content with a new version of the same type; name, folder and access stay. */
+export function VersionForm({ orgId, fileId, name }: { orgId: string; fileId: string; name: string }) {
+  const t = useTranslations("files");
+  const id = `f${useId()}`;
+  const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  const [working, setWorking] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const ext = name.includes(".") ? `.${name.split(".").pop()?.toLowerCase()}` : FILE_ACCEPT;
+
+  async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const file = new FormData(e.currentTarget).get("file");
+    if (!(file instanceof File) || file.name === "" || working) return;
+    const failed = (code: unknown) => setResult({ ok: false, text: `${file.name}: ${t(`errors.${fileError(code)}`)}` });
+    if (file.size > MAX_FILE_BYTES) return failed("file_too_large");
+    if (file.size === 0) return failed("file_empty");
+    setWorking(true);
+    setResult(null);
+    try {
+      const res = await fetch(`/app/orgs/${orgId}/files/${fileId}/version`, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+      if (res.ok) {
+        setResult({ ok: true, text: t("versionAdded") });
+        form.current?.reset();
+        await refreshFiles(orgId);
+        router.refresh();
+      } else {
+        failed(((await res.json().catch(() => null)) as { code?: string } | null)?.code);
+      }
+    } catch {
+      failed("unknown");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  return (
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-sm text-text-muted">{t("versionHint")}</p>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-file`} className="text-sm font-medium">
+          {t("versionChoose")}
+        </label>
+        <input
+          id={`${id}-file`}
+          name="file"
+          type="file"
+          required
+          accept={ext}
+          className="rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          disabled={working}
+          className="rounded-full bg-navy px-5 py-2 text-sm font-medium text-bg shadow-soft transition-colors hover:bg-navy/90 active:scale-[0.98] disabled:opacity-60"
+        >
+          {working ? t("versionWorking") : t("versionButton")}
+        </button>
+        {result ? (
+          <span role="status" className={`text-sm break-words ${result.ok ? "text-success" : "text-danger"}`}>
+            {result.text}
+          </span>
+        ) : null}
+      </div>
+    </form>
+  );
+}
 
 /** Folder and who may see the file. */
 export function ChangeFileForm({ orgId, fileId, folder, restricted }: { orgId: string; fileId: string; folder: string; restricted: boolean }) {

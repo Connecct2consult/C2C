@@ -113,7 +113,7 @@ only to their author. At most 20 notes or 3,000 characters are used, newest firs
 
 ## 3. Models and routing
 
-`ai/gateway.py` is the only code that calls a model.
+`ai/gateway.py` is the only code that calls a model, with one exception: `modules/knowledge/embed.py` turns file text into meaning numbers for search (E7-3), because the gateway only knows chat answers. It keeps the gateway's rules: one model for every stored number (`AI_EMBEDDING_MODEL`, default `@cf/baai/bge-m3`), Cloudflare only and never a backup (numbers from different models cannot be compared, and backups are not cleared for client data), counted in the same daily units and stopped at the same cap, and no text in the logs. When the allowance is used up, files are still added and found by their words, and the numbers are filled in later.
 
 | Order | Provider | Large model | Small model | May receive client data |
 |---|---|---|---|---|
