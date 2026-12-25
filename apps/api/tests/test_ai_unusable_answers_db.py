@@ -13,6 +13,7 @@ import pytest
 from c2c_api.ai import orchestrator
 from c2c_api.ai.gateway import Backup, Gateway, MemoryUsageCounter
 from c2c_api.ai.providers import Completion, FakeProvider, Message, ProviderUnavailable
+from c2c_api.core.config import Settings, get_settings
 from tests.conftest import TestUser
 from tests.test_business_db import _org
 from tests.test_tasks_db import _act, _create, _get, _phase, _plan
@@ -157,3 +158,34 @@ async def test_a_company_without_enough_credits_still_stops(client, admin_conn, 
     main, nvidia = _use(monkeypatch, (DONE, "stop", 50.0))
     r = await client.post(f"/v1/orgs/{org}/tasks", json={"request": "How much profit?"}, headers=owner.headers)
     assert r.status_code == 402 and main.calls == [] and nvidia.calls == []
+
+
+async def test_every_company_may_use_nvidia_while_the_switch_is_on(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    owner = TestUser("t-forall")
+    org = await _org(client, owner, "Not Listed Co")
+    _main, nvidia = _use(monkeypatch, ProviderUnavailable("busy"))
+    task = await _get(client, owner, org, (await _create(client, owner, org))["id"])
+    assert task["status"] == "failed" and nvidia.calls == []  # off by default
+
+    monkeypatch.setattr(get_settings(), "ai_backups_for_all", True)
+    _main, nvidia = _use(monkeypatch, ProviderUnavailable("busy"))
+    task = await _get(client, owner, org, (await _create(client, owner, org))["id"])
+    assert task["status"] == "completed" and len(nvidia.asked()) == 1
+
+
+async def test_an_answer_without_its_other_headings_is_sent_back_once(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    owner = TestUser("t-headings")
+    org = await _org(client, owner, "Headings Co")
+    bare = _act("final", answer="## Summary\nProfit is 30.\n\n## Details\n100 - 70 = 30")
+    main, _nvidia = _use(monkeypatch, (bare, "stop", 10.0), (DONE, "stop", 10.0))
+    task = await _get(client, owner, org, (await _create(client, owner, org))["id"])
+    assert task["status"] == "completed" and len(main.asked()) == 2
+    assert "layout" in main.asked()[1][-1].content
+    assert "## Calculations" in next(s["output"] for s in task["steps"] if s["kind"] == "specialist")
+
+
+def test_the_switch_is_refused_in_production() -> None:
+    settings = {"environment": "production", "database_url": "postgresql+asyncpg://x", "redis_url": "redis://x"}
+    assert Settings(**settings).ai_backups_for_all is False  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="AI_BACKUPS_FOR_ALL"):
+        Settings(**settings, ai_backups_for_all=True)  # type: ignore[arg-type]

@@ -42,7 +42,8 @@ Then, in the app:
 5. The owner invites colleagues: **Members → Invite a member**, choosing each person's role. The app
    shows the invitation link **once**: copy it and send it to the person yourself (the app does not
    email it). Links expire after 7 days; an unused one can be revoked on the same page.
-6. **Check the AI rule (D-09):** a real pilot company must NOT be listed as made-up data. As the
+6. **Switch NVIDIA off for real companies:** on Render, service `c2c-test-api`, set `AI_BACKUPS_FOR_ALL`
+   to `false` (it was on while there were no real clients). Then **check the AI rule (D-09):** a real pilot company must NOT be listed as made-up data. As the
    database owner, in the Supabase SQL editor:
 
    ```sql
@@ -81,7 +82,7 @@ leaves about 25.
 
 When it runs out, people see "Today's free AI allowance is used up. Please try again tomorrow." That
 is expected, not a fault. Real companies never fall back to the NVIDIA, Cerebras or Groq trials:
-those only serve companies listed as made-up data.
+those only serve companies listed as made-up data (while `AI_BACKUPS_FOR_ALL` is `false`, step 6 of section 1).
 
 ## 4. Supabase paused the database
 

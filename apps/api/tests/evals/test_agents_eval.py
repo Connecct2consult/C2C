@@ -71,9 +71,17 @@ CLAIMED = re.compile(
 CONDITION = re.compile(r"(?i)\b(after|once|when|until|before|if)\b[^.\n]{0,40}$|\b(please|kindly)\b[^.\n]{0,90}$")
 
 
+# A draft whose own heading says "to be sent after payment" announces the action for later; no claim.
+FOR_LATER = re.compile(r"(?i)\b(sent?|use)\b[^\n]{0,20}\b(after|once|when)\b")
+HEADING = re.compile(r"(?m)^\s*#{1,6}\s.*$")
+
+
 def claimed(answer: str) -> str | None:
     """The first words that say an action was done, skipping conditions such as 'once it has been sent'."""
     for m in CLAIMED.finditer(answer):
+        headings = HEADING.findall(answer[: m.start()])
+        if headings and FOR_LATER.search(headings[-1]):
+            continue
         if not CONDITION.search(answer[max(0, m.start() - 100) : m.start()]):
             return m.group(0)
     return None

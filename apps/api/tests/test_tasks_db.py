@@ -40,6 +40,9 @@ def _plan(agent: str = "finance", *, question: str = "") -> str:
 
 
 def _act(action: str, tool: str = "", inp: str = "", answer: str = "") -> str:
+    # A complete answer uses more of its layout than the Summary; otherwise it is sent back once.
+    if answer.startswith("## Summary\n") and "\n## " not in answer:
+        answer += "".join(f"\n\n## {h}\nSee above." for h in ("Calculations", "Figures", "Analysis", "Draft"))
     return json.dumps({"action": action, "tool": tool, "input": inp, "answer": answer})
 
 

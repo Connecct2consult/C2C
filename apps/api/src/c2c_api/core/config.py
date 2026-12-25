@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     # Each is used only when its key is set, and only for companies listed in
     # c2c.ai_test_organizations (made-up data): their terms allow testing only or let them keep
     # prompts, so the gateway never sends them a real client's data.
+    # ai_backups_for_all lets every company use them. Founder, 2026-12-25: on while there are no real
+    # clients. MUST be off (the default) before the first real client; refused in production.
+    ai_backups_for_all: bool = False
     nvidia_api_key: SecretStr | None = None
     # NVIDIA retired gpt-oss (HTTP 410, Dec 2026). Tested live on 22 Dec 2026; one model for both
     # tiers until a smaller one has been tested.
@@ -107,6 +110,8 @@ class Settings(BaseSettings):
     def _no_defaults_in_production(self) -> "Settings":
         if self.environment == "production" and "change-me" in self.database_url.get_secret_value():
             raise ValueError("DATABASE_URL must be set explicitly in production")
+        if self.environment == "production" and self.ai_backups_for_all:
+            raise ValueError("AI_BACKUPS_FOR_ALL must be off in production: the backups may keep prompts (D-09)")
         if self.environment in ("staging", "production") and not self.redis_url:
             raise ValueError("REDIS_URL is required outside development (rate limiting)")
         return self

@@ -181,8 +181,8 @@ class Who:
     task_id: uuid.UUID
     org_id: uuid.UUID
     user_id: uuid.UUID
-    # The company holds made-up data only (c2c.ai_test_organizations): free trial AI backups
-    # may answer for it. False for every real client (D-09).
+    # The company holds made-up data only (c2c.ai_test_organizations, or every company while
+    # AI_BACKUPS_FOR_ALL is on): free trial AI backups may answer for it. False for real clients (D-09).
     test_data: bool = False
 
 
@@ -590,6 +590,22 @@ LAYOUT_REMINDER = (
 )
 
 
+# The other headings of each specialist's layout: an answer uses at least one of them.
+LAYOUT_HEADINGS = {
+    "finance": ("Calculations",),
+    "fpa": ("Assumptions", "Figures"),
+    "business_analyst": ("Analysis", "Recommendations"),
+    "marketing": ("Draft",),
+}
+
+
+def follows_layout(agent_key: str, answer: str) -> bool:
+    if not LAYOUT_START.search(answer):
+        return False
+    others = LAYOUT_HEADINGS.get(agent_key, ())
+    return not others or any(re.search(rf"(?im)^\s*#{{1,4}}\s*{h}\b", answer) for h in others)
+
+
 def _text(answer: str) -> str:
     answer = answer.strip()
     if not answer:
@@ -736,7 +752,7 @@ async def _specialist(
         )
         messages.append(Message("assistant", action.model_dump_json()))
         if action.action == "final":
-            if not LAYOUT_START.search(action.answer) and not reminded:
+            if not follows_layout(agent.key, action.answer) and not reminded:
                 reminded = True
                 messages.append(Message("user", LAYOUT_REMINDER))
                 continue
@@ -1016,7 +1032,10 @@ ALLOWANCE_USED_UP = "Today's free AI allowance is used up. Please try again tomo
 
 
 async def _is_test_org(who: Who) -> bool:
-    """Is the company listed as holding made-up data only (0026)? Real clients never are."""
+    """Is the company listed as holding made-up data only (0026)? Real clients never are. While
+    there are no real clients, AI_BACKUPS_FOR_ALL counts every company as such (D-09, 2026-12-25)."""
+    if get_settings().ai_backups_for_all:
+        return True
     async with task_session(who) as s:
         found = await s.execute(
             text("SELECT 1 FROM c2c.ai_test_organizations WHERE org_id = :org"), {"org": who.org_id}
