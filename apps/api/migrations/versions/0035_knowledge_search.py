@@ -1,6 +1,6 @@
 """Searching company files: pieces of text, their meaning as numbers, and file versions (E7-3 to E7-5).
 
-Revision ID: 0034_knowledge_search
+Revision ID: 0035_knowledge_search
 Revises: 0033_marketing_months
 Create Date: 2026-12-25
 
@@ -26,8 +26,8 @@ results; at up to 500 files a company the exact ranking takes milliseconds. Pure
 
 from alembic import op
 
-revision = "0034_knowledge_search"
-down_revision = "0033_marketing_months"
+revision = "0035_knowledge_search"
+down_revision = "0034_finished_dates"
 branch_labels = None
 depends_on = None
 
