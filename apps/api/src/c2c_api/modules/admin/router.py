@@ -5,8 +5,10 @@
                                      (each wallet against its ledger, E8-7) plus a few totals
                                      (platform.audit.read).
 Both need a two-factor session; listing users is written to the staff activity log.
-Agents, models, prompts, credits, plans, feature flags, integrations and job monitoring arrive
-with the phases that build those parts (4-8).
+  * GET /v1/platform/admin/switches - which parts of C2C are on, read only (platform.audit.read).
+  * GET /v1/platform/admin/jobs     - the AI request queue: ids, company, status, times and failure
+                                     kind, never the request's text or answer (platform.audit.read).
+Integrations arrive with Phase 9.
 """
 
 import time
@@ -147,4 +149,130 @@ async def system_health(actor: Actor = Depends(health_reader)) -> SystemHealth:
         organisations=status["organisations"],
         active_support_grants=status["active_support_grants"],
         audit_entries_24h=status["audit_entries_24h"],
+    )
+
+
+# ---------- switches (E9-3): what is on, read only ----------
+class Switch(BaseModel):
+    """One setting that turns a part of C2C on or off. Only whether it is on, never a key."""
+
+    key: str
+    name: str
+    on: bool
+    detail: str = ""  # a non-secret value such as the provider's name or a number
+
+
+class Switches(BaseModel):
+    environment: str
+    items: list[Switch]
+    note: str
+
+
+@router.get("/switches", response_model=Switches)
+async def switches(actor: Actor = Depends(health_reader)) -> Switches:
+    """The current state of C2C's switches, as the server runs now. They change only through the
+    server's settings (and a restart), never from here."""
+    s = get_settings()
+    # While ai_backups_for_all is on (D-09), the backups serve every company, not only made-up ones.
+    who = "every company, while backups for all is on" if s.ai_backups_for_all else "made-up data only"
+    items = [
+        Switch(key="ai_provider", name="AI provider", on=s.ai_provider != "fake", detail=s.ai_provider),
+        Switch(
+            key="ai_daily_unit_limit",
+            name="Own daily stop at the free AI allowance",
+            on=s.ai_daily_unit_limit > 0,
+            detail=f"{s.ai_daily_unit_limit:g} units a day" if s.ai_daily_unit_limit > 0 else "no stop",
+        ),
+        Switch(key="nvidia", name=f"NVIDIA backup ({who})", on=s.nvidia_api_key is not None),
+        Switch(key="cerebras", name=f"Cerebras backup ({who})", on=s.cerebras_api_key is not None),
+        Switch(key="groq", name=f"Groq backup ({who})", on=s.groq_api_key is not None),
+        Switch(
+            key="ai_backups_for_all",
+            name="Backups for every company (must be off before the first real client)",
+            on=s.ai_backups_for_all,
+        ),
+        Switch(key="files", name="File storage", on=s.supabase_secret_key is not None),
+        Switch(
+            key="virus_scanner",
+            name="Virus scanner for files (off: only made-up companies may upload)",
+            on=s.clamav_host is not None,
+        ),
+        Switch(key="rate_limits", name="Rate limits (Redis)", on=s.redis_url is not None),
+        Switch(key="cal_webhook", name="Consultation bookings (Cal)", on=s.cal_webhook_secret is not None),
+    ]
+    return Switches(
+        environment=s.environment,
+        items=items,
+        note="Read only. A switch changes in the server's settings, followed by a restart.",
+    )
+
+
+# ---------- jobs (E9-3): the AI request queue, no client text ----------
+JOB_LIMIT = 500  # the most platform_ai_runs returns (migration 0017), newest first
+STUCK_MARGIN_SECONDS = 120  # past the per-request time limit, a running request is stuck
+
+
+class Job(BaseModel):
+    """An AI request as a job: ids, company, status, times and failure kind. Never its text, title,
+    file names or answer (those stay with the person who asked)."""
+
+    task_id: uuid.UUID
+    org_id: uuid.UUID
+    org_name: str
+    status: str
+    failure_kind: str | None
+    attempts: int
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class JobsSummary(BaseModel):
+    checked_at: datetime
+    counts: dict[str, int]  # requests not finished, by status
+    # Statuses whose list reached JOB_LIMIT: their count means "500 or more", and for queued the
+    # oldest is unknown (the function returns the newest first), so oldest_queued_at is null.
+    at_least: list[str]
+    oldest_queued_at: datetime | None
+    stuck_after_seconds: int
+    stuck: list[Job]  # running longer than the time limit allows
+    waiting: list[Job]  # queued, oldest first (at most 20)
+    failed_24h: dict[str, int]  # by failure kind
+    recent_failures: list[Job]  # at most 20, newest first
+
+
+async def _runs(actor: Actor, status: str, days: int) -> list[Job]:
+    rows = await actor.session.execute(
+        text("SELECT * FROM c2c.platform_ai_runs(:days, :status, NULL, NULL, NULL, :limit)"),
+        {"days": days, "status": status, "limit": JOB_LIMIT},
+    )
+    return [Job(**{k: r[k] for k in Job.model_fields}) for r in rows.mappings()]
+
+
+@router.get("/jobs", response_model=JobsSummary)
+async def jobs(actor: Actor = Depends(health_reader)) -> JobsSummary:
+    """The queue of AI requests: what waits, what runs too long, what failed in the last day."""
+    now = (await actor.session.execute(text("SELECT now()"))).scalar_one()
+    queued = await _runs(actor, "queued", 366)
+    running = await _runs(actor, "running", 366)
+    needs_input = await _runs(actor, "needs_input", 366)
+    failed = await _runs(actor, "failed", 1)
+    limit = int(get_settings().ai_task_max_seconds) + STUCK_MARGIN_SECONDS
+    stuck = [j for j in running if (now - (j.started_at or j.created_at)).total_seconds() > limit]
+    kinds: dict[str, int] = {}
+    for j in failed:
+        kinds[j.failure_kind or "internal"] = kinds.get(j.failure_kind or "internal", 0) + 1
+    waiting = sorted(queued, key=lambda j: j.created_at)
+    lists = {"queued": queued, "running": running, "needs_input": needs_input, "failed": failed}
+    at_least = [k for k, v in lists.items() if len(v) >= JOB_LIMIT]
+    return JobsSummary(
+        checked_at=now,
+        counts={"queued": len(queued), "running": len(running), "needs_input": len(needs_input)},
+        at_least=at_least,
+        oldest_queued_at=waiting[0].created_at if waiting and "queued" not in at_least else None,
+        stuck_after_seconds=limit,
+        stuck=stuck,
+        waiting=waiting[:20],
+        failed_24h=dict(sorted(kinds.items())),
+        recent_failures=failed[:20],
     )
