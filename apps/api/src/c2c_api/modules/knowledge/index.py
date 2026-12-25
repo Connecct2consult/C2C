@@ -1,4 +1,4 @@
-"""Storing, filling in and searching the pieces of company files (E7-3 to E7-5; migration 0033).
+"""Storing, filling in and searching the pieces of company files (E7-3 to E7-5; migration 0034).
 
 * ``store``: a file's pieces, in the same transaction as the file, so a file and its pieces are
   saved, replaced or deleted together. Deleting a file removes its pieces with it (the database
@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 import uuid
 from dataclasses import dataclass
@@ -71,8 +72,9 @@ async def store(s: AsyncSession, org_id: uuid.UUID, document_id: uuid.UUID, part
 
 
 async def fill(s: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, limit: int = FILL_AT_ONCE) -> int:
-    """Fills in missing numbers for pieces this person may see. Commits after each batch, so work
-    done before the allowance runs out is kept. Returns how many were filled."""
+    """Fills in missing numbers for pieces this person may see, within filling's own daily share.
+    Each batch: read, end the transaction, ask Cloudflare, then write, so no transaction stays open
+    while waiting. Work done before the allowance runs out is kept. Returns how many were filled."""
     embedder = get_embedder()
     done = 0
     while done < limit:
@@ -87,7 +89,10 @@ async def fill(s: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, limit: in
         ).all()
         if not rows:
             break
-        vectors = await embedder.embed([f"{label}\n{content}".strip() for _, label, content in rows])
+        await s.commit()
+        vectors = await embedder.embed([f"{label}\n{content}".strip() for _, label, content in rows], fill=True)
+        await set_user_context(s, user_id)
+        await set_org_context(s, org_id)
         if vectors is None:
             break
         await s.execute(
@@ -141,12 +146,41 @@ def _words_query(question: str) -> str | None:
     return " | ".join(words) or None
 
 
-async def search(s: AsyncSession, org_id: uuid.UUID, question: str, *, manager: bool, limit: int = 5) -> list[Hit]:
+QUESTION_WAIT = 5.0  # seconds to wait for a question's numbers before searching by words alone
+
+
+async def question_vector(question: str) -> list[float] | None:
+    """The question's meaning numbers, or None when they cannot be had quickly (refused, used up,
+    slow): search then goes by words. Call it with no database transaction open."""
+    question = question.strip()[:1000]
+    if not question:
+        return None
+    try:
+        vectors = await asyncio.wait_for(get_embedder().embed([question]), QUESTION_WAIT)
+    except TimeoutError:
+        log.warning("knowledge.question_slow")
+        return None
+    return vectors[0] if vectors else None
+
+
+async def search(
+    s: AsyncSession,
+    org_id: uuid.UUID,
+    question: str,
+    *,
+    manager: bool,
+    limit: int = 5,
+    vector: list[float] | None = None,
+    embed: bool = True,
+) -> list[Hit]:
     """The pieces of this company's files that best answer ``question``, among those this person
-    may see. ``manager`` = may see manager-only files (knowledge.manage)."""
+    may see. ``manager`` = may see manager-only files (knowledge.manage). ``vector``: the question's
+    numbers if already known; with ``embed`` False they are not asked for here."""
     question = question.strip()[:1000]
     words = _words_query(question)
-    vectors = await get_embedder().embed([question]) if question else None
+    if vector is None and embed:
+        vector = await question_vector(question)
+    vectors = [vector] if vector is not None else None
     if words is None and vectors is None:
         return []
     args: dict[str, Any] = {"o": org_id, "manager": manager, "k": CANDIDATES, "limit": limit}

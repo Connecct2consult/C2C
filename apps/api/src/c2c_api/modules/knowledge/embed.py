@@ -25,14 +25,16 @@ from typing import Protocol
 
 import httpx
 import structlog
+from redis.asyncio import Redis
 
-from c2c_api.ai.gateway import CLOUDFLARE_BASE, get_gateway
+from c2c_api.ai.gateway import CLOUDFLARE_BASE, MemoryUsageCounter, RedisUsageCounter, UsageCounter, get_gateway
 from c2c_api.core.config import get_settings
 
 log = structlog.get_logger()
 
 DIMENSIONS = 1024
 BATCH = 16
+REFUSED_PAUSE = 300.0  # after Cloudflare says no (429), seconds before asking again
 # Cloudflare's price list for bge-m3: 1,075 units per million input tokens. Text is counted as one
 # token per 4 characters when Cloudflare does not say.
 UNITS_PER_MILLION_TOKENS = 1075.0
@@ -41,7 +43,7 @@ UNITS_PER_MILLION_TOKENS = 1075.0
 class Embedder(Protocol):
     model: str
 
-    async def embed(self, texts: list[str]) -> list[list[float]] | None: ...
+    async def embed(self, texts: list[str], *, fill: bool = False) -> list[list[float]] | None: ...
 
 
 def _units(tokens: int) -> float:
@@ -54,7 +56,7 @@ class FakeEmbedder:
 
     model: str = "fake-words-1024"
 
-    async def embed(self, texts: list[str]) -> list[list[float]] | None:
+    async def embed(self, texts: list[str], *, fill: bool = False) -> list[list[float]] | None:
         out = []
         for t in texts:
             v = [0.0] * DIMENSIONS
@@ -69,6 +71,7 @@ class FakeEmbedder:
 class CloudflareEmbedder:
     def __init__(self, account: str, token: str, model: str, transport: httpx.AsyncBaseTransport | None = None):
         self.model = model
+        self._refused_until = 0.0
         self._client = httpx.AsyncClient(
             base_url=CLOUDFLARE_BASE.format(account=account),
             headers={"Authorization": f"Bearer {token}"},
@@ -76,12 +79,19 @@ class CloudflareEmbedder:
             transport=transport,
         )
 
-    async def embed(self, texts: list[str]) -> list[list[float]] | None:
+    async def embed(self, texts: list[str], *, fill: bool = False) -> list[list[float]] | None:
+        if time.monotonic() < self._refused_until:  # refused a moment ago: search by words meanwhile
+            log.info("knowledge.embed_skipped", reason="recently_refused", texts=len(texts))
+            return None
         gateway = get_gateway()
         guess = _units(sum(len(t) for t in texts) // 4 + len(texts))
         limit = gateway.daily_unit_limit
         if limit and await gateway.counter.used_today() + guess > limit:
             log.info("knowledge.embed_skipped", reason="daily_limit", texts=len(texts))
+            return None
+        share = get_settings().ai_embedding_fill_daily_units
+        if fill and await fill_counter().used_today() + guess > share:
+            log.info("knowledge.embed_skipped", reason="fill_share", texts=len(texts))
             return None
         started = time.monotonic()
         try:
@@ -90,6 +100,7 @@ class CloudflareEmbedder:
             log.warning("knowledge.embed_failed", error=type(exc).__name__, texts=len(texts))
             return None
         if r.status_code == 429:
+            self._refused_until = time.monotonic() + REFUSED_PAUSE
             log.info("knowledge.embed_skipped", reason="provider_limit", texts=len(texts))
             return None
         if r.status_code >= 400:
@@ -108,6 +119,8 @@ class CloudflareEmbedder:
         tokens = (body.get("usage") or {}).get("prompt_tokens") or sum(len(t) for t in texts) // 4
         units = _units(int(tokens))
         await gateway.counter.add(units)
+        if fill:
+            await fill_counter().add(units)
         log.info(
             "knowledge.embedded",
             model=self.model,
@@ -117,6 +130,15 @@ class CloudflareEmbedder:
             latency_ms=int((time.monotonic() - started) * 1000),
         )
         return [[float(x) for x in v] for v in vectors]
+
+
+@lru_cache
+def fill_counter() -> UsageCounter:
+    """Units used today for filling in pieces' numbers (their own share of the daily units)."""
+    s = get_settings()
+    if s.redis_url:
+        return RedisUsageCounter(Redis.from_url(s.redis_url), f"{s.rate_limit_prefix}:knowledge-fill")
+    return MemoryUsageCounter()
 
 
 @lru_cache

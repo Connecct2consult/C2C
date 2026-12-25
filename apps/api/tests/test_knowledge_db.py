@@ -215,5 +215,35 @@ async def test_cloudflare_numbers_are_checked_and_counted(monkeypatch) -> None: 
     assert await e.embed(["hello"]) is None  # wrong size: never stored
     answers.append(httpx.Response(429, json={"errors": [{"code": 4006}]}))
     assert await e.embed(["hello"]) is None  # allowance used up: try later
+    assert await e.embed(["hello"]) is None and answers == []  # refused a moment ago: not asked again
+    monkeypatch.setattr(embed, "REFUSED_PAUSE", 0.0)
+    e._refused_until = 0.0
     await counter.add(100)
     assert await e.embed(["hello"]) is None and answers == []  # our own cap: not even asked
+
+
+async def test_filling_has_its_own_small_daily_share(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from c2c_api.ai import gateway
+    from c2c_api.core.config import get_settings
+
+    fake_gateway = gateway.Gateway(
+        provider=gateway.FakeProvider(), model_large="l", model_small="s", daily_unit_limit=10_000,
+        counter=gateway.MemoryUsageCounter(),
+    )  # fmt: skip
+    share = gateway.MemoryUsageCounter()
+    monkeypatch.setattr(embed, "get_gateway", lambda: fake_gateway)
+    monkeypatch.setattr(embed, "fill_counter", lambda: share)
+    monkeypatch.setattr(get_settings(), "ai_embedding_fill_daily_units", 1.0)
+    asked: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(1)
+        return httpx.Response(200, json={"data": [{"embedding": [0.1] * 1024}], "usage": {"prompt_tokens": 1000}})
+
+    e = embed.CloudflareEmbedder("acct", "token", "@cf/baai/bge-m3", transport=httpx.MockTransport(handler))
+    assert await e.embed(["piece"], fill=True) is not None  # 1.075 units: the share of 1 is now used
+    assert round(await share.used_today(), 3) == 1.075
+    assert await e.embed(["piece"], fill=True) is None and len(asked) == 1  # the share is used: wait
+    assert await e.embed(["a question"]) is not None and len(asked) == 2  # questions still go
+    assert round(await share.used_today(), 3) == 1.075  # and do not count in the share
+    assert round(await fake_gateway.counter.used_today(), 3) == 2.15  # both count in the daily units
