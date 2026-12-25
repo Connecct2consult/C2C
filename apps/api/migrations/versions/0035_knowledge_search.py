@@ -1,7 +1,7 @@
 """Searching company files: pieces of text, their meaning as numbers, and file versions (E7-3 to E7-5).
 
 Revision ID: 0035_knowledge_search
-Revises: 0033_marketing_months
+Revises: 0034_finished_dates
 Create Date: 2026-12-25
 
 * ``knowledge_chunks``: each file's text cut into pieces of about 1,500 characters, with where each
@@ -21,7 +21,32 @@ removed by people who manage files. Anyone who can see a piece may fill in its m
 
 No similarity index yet: search first narrows to the pieces this person may see in this company,
 then ranks all of them exactly. A shared index ranks first and filters after, which can drop
-results; at up to 500 files a company the exact ranking takes milliseconds. Purely additive.
+results; at up to 500 files a company the exact ranking takes milliseconds.
+
+What applying it does (upgrade):
+
+* ``CREATE EXTENSION vector`` in the schema ``extensions`` (Supabase's own place for it), if it is
+  not there yet, and lets the app use that schema.
+* ``ALTER TABLE c2c.knowledge_documents ADD COLUMN version``: every existing file gets version 1.
+  Nothing else in a file's row changes.
+* ``ALTER TABLE c2c.knowledge_documents DROP CONSTRAINT knowledge_documents_check``: the rule
+  that a file is stored at ``<org>/<id>``. Replaced at once by
+  ``knowledge_documents_storage_path_check``, which allows that path or ``<org>/<id>/v<n>``.
+  Postgres checks every existing file against it; all of them pass, as they use the first form.
+* ``GRANT UPDATE`` of a file's version, size, fingerprint, path and scan and text state, and
+  ``GRANT DELETE`` on ``knowledge_document_parts`` with a policy for file managers: what
+  replacing a file needs. Run only when someone replaces a file, never by the migration.
+* ``INSERT INTO c2c.knowledge_document_versions``: one history row for each existing file
+  (version 1, its size, fingerprint, who added it and when). No other data is written.
+* New tables ``knowledge_chunks`` and ``knowledge_document_versions`` with their policies; both
+  start empty apart from the history rows above.
+* No UPDATE or DELETE of existing rows.
+
+Undo (downgrade): drops the tables ``knowledge_chunks`` and ``knowledge_document_versions``
+(the search pieces and the version history are lost; pieces can be made again from the files'
+text), drops the delete policy and the grants, puts back the old storage rule and drops the
+column ``version``. It stops, changing nothing, if a file is by then stored under a ``/v<n>``
+path. The vector extension stays, as other objects may use it.
 """
 
 from alembic import op
