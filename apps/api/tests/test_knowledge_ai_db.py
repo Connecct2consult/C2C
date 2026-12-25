@@ -6,6 +6,7 @@ it used, and drops one the person may no longer see. Made-up companies and files
 
 import asyncio
 import json
+import uuid
 from collections.abc import Iterator, Sequence
 from typing import Any
 
@@ -225,3 +226,78 @@ async def test_slow_cloudflare_falls_back_to_words_and_replies_fit(client, admin
     )
     (data,) = [json.loads(e["data"]) if isinstance(e["data"], str) else e["data"] for e in events]
     assert len(data["sources"]) == len(given)  # only what the AI was actually given
+
+
+async def test_sources_survive_the_answer_correction(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """The answer is sent back once when answer_checks finds a mistake (here: an invitation with no
+    [date], [time] or [link]). The marks are checked on the answer that is kept, and survive."""
+    actions = iter(
+        [
+            _act("tool", "knowledge.search", "how many days of paid leave a year"),
+            _act("final", answer="## Summary\nEmployees get 25 days of paid leave a year [Leave policy.txt]."),
+        ]
+    )
+    answers = iter(
+        [
+            "You are invited to our leave workshop. We will explain the 25 days [Leave policy.txt].",
+            "You are invited to our leave workshop on [date] at [time], register at [link]. We will explain the"
+            " 25 days [Leave policy.txt]. More in [Invented guide.pdf].",
+        ]
+    )
+
+    def respond(messages: Sequence[Message], schema: dict[str, Any] | None) -> str:
+        phase = _phase(schema)
+        if phase == "plan":
+            return _plan("finance")
+        if phase == "act":
+            return next(actions)
+        return f"{next(answers)}\n\nPrepared by Finance AI"
+
+    fake = _use(monkeypatch, respond)
+    owner = TestUser("kai-fix")
+    org = await _company(client, admin_conn, owner, "Workshop Co")
+    assert (await _add(client, owner, org, "Leave policy.txt", LEAVE.encode())).status_code == 201
+    request = "Write an invitation to our workshop about leave, with how many leave days we get."
+    task = await _get(client, owner, org, (await _create(client, owner, org, request))["id"])
+    assert task["status"] == "completed", task
+    assert sum(1 for c in fake.calls if _phase(c["json_schema"]) == "consolidate") == 2  # sent back once
+    result = task["result"]
+    assert "[date]" in result and "[Leave policy.txt]" in result  # the kept, corrected answer
+    assert "Invented guide" not in result  # an invented source is still removed after the correction
+    assert [s["name"] for s in task["sources"] if s["cited"]] == ["Leave policy.txt"]
+
+
+async def test_deleted_files_are_no_longer_found_by_ai_search(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """Part 18 critical test 8 (E10-1): once a file is deleted, or replaced by a new version, the AI's
+    search cannot find its text, and earlier tasks stop listing it."""
+    owner = TestUser("kai-del")
+    org = await _company(client, admin_conn, owner, "Deleted Co")
+    doc = (await _add(client, owner, org, "Old prices.txt", b"Price list: consulting costs OLDPRICE-450 a day.")).json()
+    assert (await _add(client, owner, org, "Leave policy.txt", LEAVE.encode())).status_code == 201
+
+    def ask() -> Any:
+        actions = iter(
+            [_act("tool", "knowledge.search", "consulting price per day"), _act("final", answer="## Summary\nSee.")]
+        )
+        return _use(monkeypatch, _responder(actions, "450 a day [Old prices.txt]."))
+
+    fake = ask()
+    before = await _get(client, owner, org, (await _create(client, owner, org, "What is our day rate?"))["id"])
+    assert "OLDPRICE-450" in "\n".join(_results(fake))
+    assert [s["name"] for s in before["sources"] if s["cited"]] == ["Old prices.txt"]
+
+    r = await client.delete(f"/v1/orgs/{org}/files/{doc['id']}", headers=owner.headers)
+    assert r.status_code == 204, r.text
+    left = await admin_conn.fetchval(
+        "SELECT count(*) FROM c2c.knowledge_chunks WHERE document_id = $1", uuid.UUID(doc["id"])
+    )
+    assert left == 0  # pieces and their numbers are gone with the file
+
+    fake = ask()
+    after = await _get(client, owner, org, (await _create(client, owner, org, "What is our day rate?"))["id"])
+    seen = "\n".join(_results(fake))
+    assert "OLDPRICE" not in seen and "Old prices" not in seen
+    assert all(s["name"] != "Old prices.txt" for s in after["sources"])
+    assert "Old prices" not in (after["result"] or "")  # its mark matches nothing found now: removed
+    again = await _get(client, owner, org, before["id"])
+    assert all(s["name"] != "Old prices.txt" for s in again["sources"])  # the earlier task no longer lists it
