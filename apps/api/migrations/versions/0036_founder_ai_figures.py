@@ -10,13 +10,13 @@ execution log (migration 0017) returns at most 500 rows and would undercount:
   since when the oldest has waited.
 
 Numbers and times only: never a request, title, answer, approval summary or payload.
-Read-only and purely additive. Provisional number: fixed when the branch merges.
+Read-only: two new functions and their grants; no DROP, UPDATE or DELETE, and no data changes.
 """
 
 from alembic import op
 
-revision = "0035_founder_ai_figures"
-down_revision = "0034_finished_dates"
+revision = "0036_founder_ai_figures"
+down_revision = "0035_company_features"
 branch_labels = None
 depends_on = None
 

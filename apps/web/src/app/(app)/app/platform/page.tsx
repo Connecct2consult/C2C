@@ -160,16 +160,16 @@ async function Overview({ data }: { data: FounderOverview }) {
             <Stat
               label={t("aiRequests")}
               value={formatNumber(ai.last_30_days.requests)}
-              hint={t("aiRequestsHint", { previous: ai.previous_30_days.requests })}
+              hint={t("aiRequestsHint", { previous: formatNumber(ai.previous_30_days.requests) })}
               href="/app/platform/ai?days=30"
             />
             <Stat
               label={t("aiSuccess")}
               value={percent(ai.success_rate) ?? t("aiNone")}
-              hint={t("aiSuccessHint", { completed: ai.last_30_days.completed, failed: ai.last_30_days.failed })}
+              hint={t("aiSuccessHint", { completed: formatNumber(ai.last_30_days.completed), failed: formatNumber(ai.last_30_days.failed) })}
               href="/app/platform/ai?status=failed&days=30"
             />
-            <Stat label={t("aiCredits")} value={formatNumber(ai.last_30_days.credits)} hint={t("aiCreditsHint", { previous: ai.previous_30_days.credits })} />
+            <Stat label={t("aiCredits")} value={formatNumber(ai.last_30_days.credits)} hint={t("aiCreditsHint", { previous: formatNumber(ai.previous_30_days.credits) })} />
             <Stat
               label={t("aiPerTask")}
               value={ai.credits_per_completed === null || ai.credits_per_completed === undefined ? t("aiNone") : formatNumber(ai.credits_per_completed)}
@@ -181,7 +181,7 @@ async function Overview({ data }: { data: FounderOverview }) {
               <Stat
                 label={t("approvalsPending")}
                 value={formatNumber(approvals.pending)}
-                hint={t("approvalsPendingHint", { companies: approvals.companies })}
+                hint={t("approvalsPendingHint", { companies: formatNumber(approvals.companies) })}
               />
               <Stat
                 label={t("approvalsOld")}
