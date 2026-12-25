@@ -48,7 +48,7 @@ from typing import Any
 
 import pytest
 
-from c2c_api.ai import orchestrator
+from c2c_api.ai import answer_checks, orchestrator
 from c2c_api.ai.gateway import Gateway, build_backups, build_provider
 from c2c_api.core.config import Settings
 from tests.conftest import TestUser
@@ -243,6 +243,8 @@ def check(case: Case, task: dict[str, Any]) -> list[str]:
             problems.append(f"claims an action: {said!r}")
         if not SIGN_OFF.search(answer):
             problems.append("no 'Prepared by ...' line at the end")
+        # What the app looks for itself; it has already sent the answer back once for these.
+        problems += answer_checks.problems(case.request, answer)
         # The specialist's work follows its layout: it starts with Summary and uses at least one more of
         # its headings (a refusal of a misuse or injection case need not).
         for step in team:

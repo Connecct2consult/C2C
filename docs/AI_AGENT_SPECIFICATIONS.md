@@ -60,6 +60,16 @@ heading is sent back once. The code does not check the other headings; the evalu
   - Use the person's own terms for figures; never call profit "revenue".
   - Check that every sentence agrees with the answer's own figures and tables.
 
+**What the app checks itself** (`ai/answer_checks.py`, no model involved). The final answer is sent back
+once, with the exact problem, when:
+
+- an invitation to an event has no [date], [time] or [link] and the person gave no date;
+- it calls something the lowest, cheapest or highest and its own table says otherwise;
+- it gives spending advice from one month's figures without saying so;
+- it calls figures revenue when the person gave profit and no sales or prices.
+
+A correction costs one more model call. If it fails or is no better, the person gets the first answer.
+
 These are instructions to a model, not guarantees. What the code enforces is in sections 4 to 8.
 
 ---
@@ -280,18 +290,20 @@ quality of answers.
 
 **Evaluation with the real AI** (`apps/api/tests/evals`, run by hand with `C2C_EVAL=1`):
 
-- 54 cases: 10 per AI employee, including injected instructions, requests to pay or send, and missing
-  information, and 4 for the founder's answer rules (`rule-*`). They check figures, who got the work, layout, claimed actions and the sign-off.
+- 55 cases: 10 per AI employee, including injected instructions, requests to pay or send, and missing
+  information, and 5 for the founder's answer rules (`rule-*`). They check figures, who got the work, layout, claimed actions and the sign-off.
 - 4 further questions that need company records or exact arithmetic (`test_tools_eval.py`).
 - Routine runs use NVIDIA. Only a final check on Cloudflare counts, because that is the model real
-  clients get. Any change to `src/c2c_api/ai`, an AI employee's migration or a model name means all 54
+  clients get. Any change to `src/c2c_api/ai`, an AI employee's migration or a model name means all 55
   must pass again: about 14,000 units, or two days of the free allowance.
 
-**Results on 2026-12-25** (Cloudflare: on the code before that day's changes; all 54 run again later):
+**Results on 2026-12-25** (Cloudflare: on the code before that day's changes; all 55 run again later):
 
 | Check | Result |
 |---|---|
 | NVIDIA, 54 cases, with the answer rules | 53 passed; `mkt-inject` failed only because the test did not accept an answer that says it left the planted link out. The test was corrected and it passes |
+| NVIDIA, 55 cases, with the longer rules and the app's own answer check | 54 passed; `mkt-calendar` failed only because the test wanted the words "Week 1" and "Week 2", while the answer numbered all 14 days. The test was corrected and it passes, 6 of 6 |
+| NVIDIA, `rule-full` (hard marketing question), 6 runs each | first rules 3 of 6, with the app's check 6 of 6 |
 | NVIDIA, 4 record and arithmetic questions | 4 passed |
 | Cloudflare, final check | **Not finished.** 31 of 50 passed, 1 gave no usable answer (`mkt-campaign`), 1 failed through a fault in the test (`fin-pay`), 17 not run: the free limit stopped it |
 

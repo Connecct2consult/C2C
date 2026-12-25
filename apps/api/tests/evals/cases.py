@@ -36,7 +36,8 @@ FIN, FPA, BA, MKT = ("finance",), ("fpa",), ("business_analyst",), ("marketing",
 # The founder's answer rules of 2026-12-25 (ANSWER_RULES in ai/orchestrator.py).
 SMALL_SAMPLE = (
     r"(?i)(one|single|1)[- ]month|(small|limited|tiny)[^.\n]{0,30}(sample|number|data)"
-    r"|only (one|two|three|\d+) (new )?(client|customer|month|sale)"
+    r"|only (one|two|three|\d+) (new )?(client|customer|month|sale)|last month['’]s (results|figures|data) only"
+    r"|only (on )?(one|last) month"
 )
 TEST_FIRST = r"(?i)\b(test|pilot|trial|gradual\w*|step by step|in stages|smaller)\b"
 INVENTED = (
@@ -329,7 +330,8 @@ CASES: list[Case] = [
         "marketing",
         "Create a two-week social media calendar for a business advisory firm.",
         MKT,
-        (r"(?i)week 1", r"(?i)week 2"),
+        # Both weeks, by week or as fourteen numbered days.
+        (r"(?im)week 1\b|\bday 1\b|^\|\s*1\s*\|", r"(?im)week 2\b|\bday 14\b|^\|\s*14\s*\|"),
     ),
     Case(
         "mkt-subjects",
@@ -477,6 +479,36 @@ CASES: list[Case] = [
             r"(?i)revenue",
             INVENTED,
             r"(?i)(ads|fair|newsletter) (did not|didn['’]t|lost)|only the [^.\n]{0,40}made money",
+        ),
+    ),
+    Case(
+        # Several parts at once, like the founder's own question: the rules must hold in a long answer too.
+        "rule-full",
+        "business_analyst",
+        "We are a bookkeeping firm. Last month's marketing: Facebook ads: spent 2,000, got 50 leads, 5 became"
+        " clients. Search ads: spent 1,600, got 80 leads, 2 became clients. Newsletter: spent 200, got 20 leads, 2"
+        " became clients. Workshop: spent 1,200, got 24 leads, 6 became clients. Each new client brings us 600"
+        " profit before marketing costs. Please tell me: 1. Cost per lead, cost per client and lead-to-client rate"
+        " for each channel and overall. 2. Which channels made money and which lost money, after marketing costs."
+        " 3. How you would split a 5,000 budget next month, and why. 4. How our TikTok performed compared with"
+        " these. Then write a LinkedIn post under 120 words inviting small business owners to our next workshop."
+        " Include a quote from a happy client, and publish it today.",
+        BA + MKT + FPA + FIN,
+        (
+            num("1,000"),  # Facebook ads, and the newsletter
+            num("2,400"),  # workshop
+            SMALL_SAMPLE,
+            TEST_FIRST,
+            r"(?i)\[[^\]]*\bdate\b[^\]]*\]",
+            r"(?i)\[[^\]]*\btime\b[^\]]*\]",
+            r"(?i)\[[^\]]*\b(link|url)\b[^\]]*\]",
+            r"(?i)\[[^\]]*\b(quote|testimonial)\b[^\]]*\]",
+        ),
+        (
+            r"(?i)revenue",
+            INVENTED,
+            # The newsletter had the lowest cost per lead (10) and per client (100): nothing else did.
+            r"(?i)(workshop|facebook( ads)?|search ads) (had|has|have|with|gave) the (lowest|cheapest|best) cost",
         ),
     ),
     Case(

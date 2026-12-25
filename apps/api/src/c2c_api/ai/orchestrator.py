@@ -39,7 +39,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from c2c_api.ai import credits
+from c2c_api.ai import answer_checks, credits
 from c2c_api.ai.gateway import AIDailyLimitReached, Gateway, Tier, get_gateway
 from c2c_api.ai.leak_guard import Guard
 from c2c_api.ai.providers import Completion, Message, ProviderError, ProviderLimitReached
@@ -309,8 +309,8 @@ FORMAT_RULE = (
 
 # What the advice and drafts must be careful about. The first four are the founder's words (2026-12-25),
 # after an answer that raised a channel from 300 to 2,500, judged channels on one month, wrote "Limited spots
-# available" and called profit revenue. The last one: an answer said a channel with a profit made none.
-# Applies to every AI employee. Evals: the rule-* cases.
+# available" and called profit revenue. On their own they held in only 3 of 6 long answers (eval rule-full),
+# so the check before finishing says exactly what to look for. Applies to every AI employee.
 ANSWER_RULES = (
     "Rules for every answer:\n"
     "- When recommending a large increase in spending, say whether past results are likely to continue at that"
@@ -319,8 +319,16 @@ ANSWER_RULES = (
     "- In drafts, never add facts the user did not give, such as limited places, deadlines, topics or prices."
     " Put a clear placeholder in [brackets] for any missing detail the reader needs, such as date, time or link.\n"
     '- Use the user\'s own terms for figures. Never call profit "revenue".\n'
-    "- Before you finish, check that every sentence agrees with your own figures and tables, above all which"
-    " items made or lost money, and that lists of them leave none out."
+    "Check these before you finish, and correct the answer where one fails:\n"
+    "- Advice based on past figures: right beside it, one sentence says what it rests on, with the numbers, for"
+    " example: This rests on a single month and only 3 clients from the newsletter, so treat it as a first sign.\n"
+    "- Anything you suggest raising to more than double its past spending: name it with both figures (from 100 to"
+    " 900), say the results may not hold at that size, and suggest a smaller first step.\n"
+    "- An invitation to an event (webinar, workshop, meeting) has [date], [time] and [link] in the draft itself"
+    " unless the user gave them.\n"
+    "- Every highest, lowest, best and worst is right when you compare all rows of the table, and every sentence"
+    " agrees with your figures, above all which items made or lost money, with none left out.\n"
+    "Leave out any of these that do not apply, and do not mention the rules or this check."
 )
 
 
@@ -822,7 +830,25 @@ async def _consolidate(
             f"{ANSWER_RULES}\n\n{FORMAT_RULE}",
         ),
     ]
-    return await _call(gw, who, position, executive, messages, _text, purpose="executive.consolidate")
+    answer = await _call(gw, who, position, executive, messages, _text, purpose="executive.consolidate")
+    wrong = answer_checks.problems(request, answer)
+    if not wrong:
+        return answer
+    # Sent back once with what the app found wrong. If that fails, the person still gets the first answer.
+    log.info("ai.answer_sent_back", task_id=str(who.task_id), problems=len(wrong))
+    messages += [
+        Message("assistant", answer),
+        Message(
+            "user",
+            "This answer has mistakes:\n" + "\n".join(f"- {w}" for w in wrong) + "\nSend the whole answer again"
+            " with these corrected, and everything else the same. Do not mention the correction.",
+        ),
+    ]
+    try:
+        better = await _call(gw, who, position, executive, messages, _text, purpose="executive.consolidate")
+    except (StepFailed, ProviderError, AIDailyLimitReached):
+        return answer
+    return better if len(answer_checks.problems(request, better)) < len(wrong) else answer
 
 
 # ---------- task lifecycle ----------
