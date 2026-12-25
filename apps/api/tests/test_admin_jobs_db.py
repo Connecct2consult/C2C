@@ -8,6 +8,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from c2c_api import cli
+from c2c_api.core.config import get_settings
+from c2c_api.modules.admin import router as admin_router
 from tests.conftest import TestUser
 from tests.test_business_db import _org
 from tests.test_support_db import _staff
@@ -32,6 +34,11 @@ async def test_switches_and_jobs_show_state_but_no_client_text(client, monkeypat
         assert {"ai_provider", "ai_backups_for_all", "nvidia", "virus_scanner", "files", "rate_limits"} <= set(keys)
         assert keys["ai_provider"]["detail"] == "fake" and keys["ai_provider"]["on"] is False  # tests run on fake
         assert all(isinstance(s["on"], bool) and len(s["detail"]) <= 40 for s in sw["items"])  # never a key
+        for on, who in ((False, "made-up data only"), (True, "every company")):  # names follow the switch
+            monkeypatch.setattr(get_settings(), "ai_backups_for_all", on)
+            sw = (await client.get("/v1/platform/admin/switches", headers=admin.mfa_headers)).json()
+            names = {s["key"]: s["name"] for s in sw["items"]}
+            assert all(who in names[k] for k in ("nvidia", "cerebras", "groq")), names
 
         ids = [(await _create(client, owner, org, f"{SECRET} job {n}"))["id"] for n in range(4)]
         now = datetime.now(UTC)
@@ -71,6 +78,21 @@ async def test_switches_and_jobs_show_state_but_no_client_text(client, monkeypat
         body = json.dumps(jobs)
         assert SECRET not in body  # no request text, title, answer or error wording
         assert not {"request", "title", "result", "error"} & set(mine)
+        assert "queued" not in jobs["at_least"] or jobs["oldest_queued_at"] is None
+
+        # More waiting than the function returns (newest first): the count is "at least", and the
+        # oldest is unknown rather than wrong.
+        monkeypatch.setattr(admin_router, "JOB_LIMIT", 2)
+        await _create(client, owner, org, f"{SECRET} job extra")
+        await admin_conn.execute(
+            "UPDATE c2c.tasks SET status = 'queued', result = NULL, started_at = NULL, finished_at = NULL"
+            " WHERE org_id = $1 AND id <> ALL($2::uuid[])",
+            uuid.UUID(org),
+            [running, stuck, failed],
+        )
+        capped = (await client.get("/v1/platform/admin/jobs", headers=admin.mfa_headers)).json()
+        assert "queued" in capped["at_least"] and capped["counts"]["queued"] == 2
+        assert capped["oldest_queued_at"] is None
     finally:
         await cli.revoke(emp.email)
         await cli.revoke(admin.email)

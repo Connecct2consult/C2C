@@ -52,6 +52,10 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
     canHealth ? api<Jobs>("/v1/platform/admin/jobs") : Promise.resolve(null),
   ]);
   const aiWork = await getTranslations("aiWork");
+  // A failure kind this page has no wording for yet is shown as the system names it.
+  const reason = (k: string) => (aiWork.has(`reason.${k}`) ? aiWork(`reason.${k}`) : k);
+  // A list that reached the most the AI log returns is counted as "at least".
+  const count = (k: string, n: number) => (jobs?.at_least.includes(k) ? t("atLeast", { count: formatNumber(n) }) : formatNumber(n));
   const jobRow = (j: Job) => (
     <li key={j.task_id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
       <Link href={`/app/platform/ai/${j.task_id}`} className="font-mono text-xs text-navy hover:underline">
@@ -59,7 +63,7 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
       </Link>
       <span>{j.org_name}</span>
       <span className="text-text-muted">{formatDateTime(j.started_at ?? j.created_at)} UTC</span>
-      {j.failure_kind ? <span className="text-danger">{aiWork(`reason.${j.failure_kind}`)}</span> : null}
+      {j.failure_kind ? <span className="text-danger">{reason(j.failure_kind)}</span> : null}
     </li>
   );
   const users = result.items;
@@ -165,16 +169,18 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
             {QUEUE.map((k) => (
               <div key={k} className="rounded-2xl glass-card p-4">
                 <dt className="text-sm text-text-muted">{t(`queue.${k}`)}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">{formatNumber(jobs.counts[k] ?? 0)}</dd>
+                <dd className="mt-1 text-xl font-semibold tabular-nums">{count(k, jobs.counts[k] ?? 0)}</dd>
               </div>
             ))}
             <div className={`rounded-lg border bg-surface p-4 ${jobs.stuck.length ? "border-danger/60" : "border-border"}`}>
               <dt className="text-sm text-text-muted">{t("stuck", { minutes: Math.round(jobs.stuck_after_seconds / 60) })}</dt>
-              <dd className={`mt-1 text-xl font-semibold tabular-nums ${jobs.stuck.length ? "text-danger" : ""}`}>{formatNumber(jobs.stuck.length)}</dd>
+              <dd className={`mt-1 text-xl font-semibold tabular-nums ${jobs.stuck.length ? "text-danger" : ""}`}>{count("running", jobs.stuck.length)}</dd>
             </div>
           </dl>
           {jobs.oldest_queued_at ? (
             <p className="mt-2 text-sm text-text-muted">{t("oldestQueued", { date: formatDateTime(jobs.oldest_queued_at) })}</p>
+          ) : jobs.at_least.includes("queued") ? (
+            <p className="mt-2 text-sm text-text-muted">{t("oldestUnknown")}</p>
           ) : null}
           {jobs.stuck.length ? (
             <div role="alert" className="mt-3">
@@ -194,7 +200,7 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
               <>
                 <p className="mt-1 text-sm">
                   {Object.entries(jobs.failed_24h)
-                    .map(([k, n]) => `${aiWork(`reason.${k}`)}: ${formatNumber(n)}`)
+                    .map(([k, n]) => `${reason(k)}: ${count("failed", n)}`)
                     .join(" · ")}
                 </p>
                 <ul className="mt-1 flex flex-col gap-1">{jobs.recent_failures.map(jobRow)}</ul>

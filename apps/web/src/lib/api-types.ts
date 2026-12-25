@@ -2703,6 +2703,8 @@ export interface components {
         };
         /** JobsSummary */
         JobsSummary: {
+            /** At Least */
+            at_least: string[];
             /**
              * Checked At
              * Format: date-time

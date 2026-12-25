@@ -3135,6 +3135,8 @@
     "stuckTitle": "Running longer than the time limit allows",
     "waitingTitle": "Waiting to start (oldest first)",
     "oldestQueued": "Oldest waiting since {date} UTC",
+    "oldestUnknown": "Too many are waiting to show the oldest: the AI work log lists the newest 500.",
+    "atLeast": "{count} or more",
     "failedTitle": "Failed in the last 24 hours",
     "noFailures": "None.",
     "allRuns": "All AI requests",

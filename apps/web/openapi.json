@@ -3220,6 +3220,13 @@
       },
       "JobsSummary": {
         "properties": {
+          "at_least": {
+            "items": {
+              "type": "string"
+            },
+            "title": "At Least",
+            "type": "array"
+          },
           "checked_at": {
             "format": "date-time",
             "title": "Checked At",
@@ -3280,6 +3287,7 @@
         "required": [
           "checked_at",
           "counts",
+          "at_least",
           "oldest_queued_at",
           "stuck_after_seconds",
           "stuck",

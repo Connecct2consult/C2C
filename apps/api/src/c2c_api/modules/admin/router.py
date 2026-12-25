@@ -173,6 +173,8 @@ async def switches(actor: Actor = Depends(health_reader)) -> Switches:
     """The current state of C2C's switches, as the server runs now. They change only through the
     server's settings (and a restart), never from here."""
     s = get_settings()
+    # While ai_backups_for_all is on (D-09), the backups serve every company, not only made-up ones.
+    who = "every company, while backups for all is on" if s.ai_backups_for_all else "made-up data only"
     items = [
         Switch(key="ai_provider", name="AI provider", on=s.ai_provider != "fake", detail=s.ai_provider),
         Switch(
@@ -181,9 +183,9 @@ async def switches(actor: Actor = Depends(health_reader)) -> Switches:
             on=s.ai_daily_unit_limit > 0,
             detail=f"{s.ai_daily_unit_limit:g} units a day" if s.ai_daily_unit_limit > 0 else "no stop",
         ),
-        Switch(key="nvidia", name="NVIDIA backup (made-up data only)", on=s.nvidia_api_key is not None),
-        Switch(key="cerebras", name="Cerebras backup (made-up data only)", on=s.cerebras_api_key is not None),
-        Switch(key="groq", name="Groq backup (made-up data only)", on=s.groq_api_key is not None),
+        Switch(key="nvidia", name=f"NVIDIA backup ({who})", on=s.nvidia_api_key is not None),
+        Switch(key="cerebras", name=f"Cerebras backup ({who})", on=s.cerebras_api_key is not None),
+        Switch(key="groq", name=f"Groq backup ({who})", on=s.groq_api_key is not None),
         Switch(
             key="ai_backups_for_all",
             name="Backups for every company (must be off before the first real client)",
@@ -206,7 +208,7 @@ async def switches(actor: Actor = Depends(health_reader)) -> Switches:
 
 
 # ---------- jobs (E9-3): the AI request queue, no client text ----------
-JOB_LIMIT = 500
+JOB_LIMIT = 500  # the most platform_ai_runs returns (migration 0017), newest first
 STUCK_MARGIN_SECONDS = 120  # past the per-request time limit, a running request is stuck
 
 
@@ -228,6 +230,9 @@ class Job(BaseModel):
 class JobsSummary(BaseModel):
     checked_at: datetime
     counts: dict[str, int]  # requests not finished, by status
+    # Statuses whose list reached JOB_LIMIT: their count means "500 or more", and for queued the
+    # oldest is unknown (the function returns the newest first), so oldest_queued_at is null.
+    at_least: list[str]
     oldest_queued_at: datetime | None
     stuck_after_seconds: int
     stuck: list[Job]  # running longer than the time limit allows
@@ -258,10 +263,13 @@ async def jobs(actor: Actor = Depends(health_reader)) -> JobsSummary:
     for j in failed:
         kinds[j.failure_kind or "internal"] = kinds.get(j.failure_kind or "internal", 0) + 1
     waiting = sorted(queued, key=lambda j: j.created_at)
+    lists = {"queued": queued, "running": running, "needs_input": needs_input, "failed": failed}
+    at_least = [k for k, v in lists.items() if len(v) >= JOB_LIMIT]
     return JobsSummary(
         checked_at=now,
         counts={"queued": len(queued), "running": len(running), "needs_input": len(needs_input)},
-        oldest_queued_at=waiting[0].created_at if waiting else None,
+        at_least=at_least,
+        oldest_queued_at=waiting[0].created_at if waiting and "queued" not in at_least else None,
         stuck_after_seconds=limit,
         stuck=stuck,
         waiting=waiting[:20],
