@@ -1,4 +1,4 @@
-"""Storing, filling in and searching the pieces of company files (E7-3 to E7-5; migration 0035).
+"""Storing, filling in and searching the pieces of company files (E7-3 to E7-5; migration 0037).
 
 * ``store``: a file's pieces, in the same transaction as the file, so a file and its pieces are
   saved, replaced or deleted together. Deleting a file removes its pieces with it (the database

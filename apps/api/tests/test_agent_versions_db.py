@@ -194,7 +194,7 @@ async def test_answer_checks_were_added_and_the_earlier_versions_kept(admin_conn
             " WHERE a.key = $1",
             key,
         )
-        # Later versions: Marketing AI 0033 (below); all three 0036 (file search, same instructions).
+        # Later versions: Marketing AI 0033 (below); all three 0038 (file search, same instructions).
         assert new["active"] == new["version"] + 1 + (key == "marketing"), key
         old = await admin_conn.fetchrow(
             "SELECT system_prompt, model_tier, allowed_tools FROM c2c.agent_versions"
@@ -227,7 +227,7 @@ async def test_marketing_groups_long_plans_by_month(admin_conn) -> None:  # type
     )
     new, old = rows
     assert "migration 0033" in new["note"] and new["max_output_tokens"] == old["max_output_tokens"]
-    # The active version (0036, file search) keeps these instructions.
+    # The active version (0038, file search) keeps these instructions.
     active = await admin_conn.fetchval("SELECT system_prompt FROM c2c.agents WHERE key = 'marketing'")
     assert active == new["system_prompt"]
     start = "Group a calendar or plan "

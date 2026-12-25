@@ -22,7 +22,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("dashboard"))("title") };
 }
 
-const LATER = ["knowledge", "billing", "finance"] as const;
+const LATER = ["billing", "finance"] as const;
 /** The approvals list returns at most this many (approvals router limit). */
 const APPROVAL_LIMIT = 200;
 const CARD_ICONS: Record<string, IconName> = {

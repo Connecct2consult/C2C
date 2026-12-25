@@ -164,7 +164,7 @@ request holds its permission. Anything else is refused and recorded on the reque
 | `business.summary` | Counts of clients, projects, service requests and deliverables, by status | `business.read` | The same three |
 | `business.records` | Up to 25 names or titles with status and due date, or priority and category for service requests; optionally only open or overdue | `business.read` | The same three |
 | `reports.latest` | Numbers and period of the newest saved business report | `business.read` | The same three |
-| `knowledge.search` | Up to 4 whole passages (about 1,500 characters each) from the company's own files that answer a question, best match first, each with its source (file, and page or sheet). Only files the person who asked may see: managers-only files only for people with `knowledge.manage`. Records which files it found on the task (`knowledge.found`) | `knowledge.read` | Finance, FP&A, Business Analyst, Marketing (migration 0036; Marketing may make 2 tool calls, the others one more than before) |
+| `knowledge.search` | Up to 4 whole passages (about 1,500 characters each) from the company's own files that answer a question, best match first, each with its source (file, and page or sheet). Only files the person who asked may see: managers-only files only for people with `knowledge.manage`. Records which files it found on the task (`knowledge.found`) | `knowledge.read` | Finance, FP&A, Business Analyst, Marketing (migration 0038; Marketing may make 2 tool calls, the others one more than before) |
 | `actions.propose` | Asks a person to approve a change (section 5) | `business.read` | **Nobody yet** |
 
 The five tools in use only read. They never return contact details, descriptions or private notes.

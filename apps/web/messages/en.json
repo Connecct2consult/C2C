@@ -2862,10 +2862,6 @@
         "name": "AI employees",
         "when": "Phase 5"
       },
-      "knowledge": {
-        "name": "AI answers that use your files",
-        "when": "Phase 7"
-      },
       "billing": {
         "name": "Paying for plans and credits by card",
         "when": "Phase 8"
