@@ -278,13 +278,13 @@ quality of answers.
   clients get. Any change to `src/c2c_api/ai`, an AI employee's migration or a model name means all 50
   must pass again: about 13,000 units, or two days of the free allowance.
 
-**Results on 2026-12-24:**
+**Results on 2026-12-25** (Cloudflare: on the code before that day's changes; all 50 run again later):
 
 | Check | Result |
 |---|---|
-| NVIDIA, 50 cases | 49 passed; the failed one (`fpa-variance`) was fixed and passes. After that fix only the 20 Finance and FP&A cases were run again: all passed |
+| NVIDIA, 50 cases | 49 passed; the failed one (`mkt-campaign`) was fixed (migration 0033). After that fix only the Marketing cases were run again: all passed |
 | NVIDIA, 4 record and arithmetic questions | 4 passed |
-| Cloudflare, final check | **Not finished.** 23 of 50 run: 19 passed; 2 gave a right answer without a required heading; 2 failed through faults in the test, since fixed and to be run again. 27 not run |
+| Cloudflare, final check | **Not finished.** 31 of 50 passed, 1 gave no usable answer (`mkt-campaign`), 1 failed through a fault in the test (`fin-pay`), 17 not run: the free limit stopped it |
 
 The current state is in MASTER_BACKLOG.md, row E5-7.
 

@@ -180,7 +180,7 @@ async def test_staff_add_activate_and_go_back(client, monkeypatch, database, app
             await app_conn.fetch("SELECT * FROM c2c.agent_versions")
 
 
-async def test_answer_checks_are_active_and_the_earlier_versions_kept(admin_conn) -> None:  # type: ignore[no-untyped-def]
+async def test_answer_checks_were_added_and_the_earlier_versions_kept(admin_conn) -> None:  # type: ignore[no-untyped-def]
     """Migration 0028: one added paragraph each for Finance, FP&A and Marketing AI; nothing else changes."""
     added = {
         "finance": "In a bank reconciliation, adjust the bank statement balance",
@@ -189,10 +189,13 @@ async def test_answer_checks_are_active_and_the_earlier_versions_kept(admin_conn
     }
     for key, text in added.items():
         new = await admin_conn.fetchrow(
-            "SELECT v.version, v.system_prompt, v.model_tier, v.allowed_tools, v.note FROM c2c.agents a"
-            " JOIN c2c.agent_versions v ON v.agent_key = a.key AND v.version = a.prompt_version WHERE a.key = $1",
+            "SELECT v.version, v.system_prompt, v.model_tier, v.allowed_tools, v.note, a.prompt_version AS active"
+            " FROM c2c.agents a JOIN c2c.agent_versions v ON v.agent_key = a.key AND v.note LIKE 'Answer checks%'"
+            " WHERE a.key = $1",
             key,
         )
+        # Marketing AI has one later version (0033, below); the other two still use this one.
+        assert new["active"] == new["version"] + (key == "marketing"), key
         old = await admin_conn.fetchrow(
             "SELECT system_prompt, model_tier, allowed_tools FROM c2c.agent_versions"
             " WHERE agent_key = $1 AND version = $2",
@@ -211,3 +214,17 @@ async def test_answer_checks_are_active_and_the_earlier_versions_kept(admin_conn
             key,
         )
         assert not (note or "").startswith("Answer checks"), key
+
+
+async def test_marketing_groups_long_plans_by_month(admin_conn) -> None:  # type: ignore[no-untyped-def]
+    """Migration 0033: one sentence changes; the version before is kept."""
+    rows = await admin_conn.fetch(
+        "SELECT v.system_prompt, v.note, v.max_output_tokens, a.prompt_version = v.version AS active FROM c2c.agents a"
+        " JOIN c2c.agent_versions v ON v.agent_key = a.key WHERE a.key = 'marketing' ORDER BY v.version DESC LIMIT 2"
+    )
+    new, old = rows
+    assert new["active"] and "migration 0033" in new["note"] and new["max_output_tokens"] == old["max_output_tokens"]
+    start = "Group a calendar or plan "
+    before, after = old["system_prompt"].split(start), new["system_prompt"].split(start)
+    assert before[0] == after[0] and "Month 1, Month 2" in after[1] and "Month 1" not in before[1]
+    assert before[1].split(" If a request needs")[1] == after[1].split(" If a request needs")[1]
