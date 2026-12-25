@@ -3872,7 +3872,7 @@
       "failed": "C2C could not read text from this file. You can still download it."
     },
     "moreText": "Only the beginning is shown here.",
-    "textCut": "This file is very long, so C2C read only the first part.",
+    "textCut": "C2C could not read all of this file, so some of its text is missing here.",
     "versionsTitle": "Earlier versions",
     "versionsHint": "Only the newest version's content is kept. Earlier ones are listed here.",
     "versionLine": "Version {version}: {date}, {who}, {size}",

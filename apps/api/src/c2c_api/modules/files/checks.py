@@ -15,8 +15,10 @@ MAX_ZIP_ENTRIES = 3000
 KINDS = ("pdf", "docx", "xlsx", "csv", "txt", "png", "jpg")
 # Name endings that are another name for a kind.
 _ALIASES = {"jpeg": "jpg"}
-# Pictures are read by text recognition (E7-7); larger ones would take too long on the free server.
-MAX_PIXELS = 40_000_000
+# Pictures are read by text recognition (E7-7) next to the API in 512 MB. A PNG must be unpacked at
+# full size (4 bytes a pixel); a JPEG is unpacked straight at the reading size, so it may be larger.
+# Measured 2026-12-26 at 0.1 CPU: a see-through 25 MP PNG peaks at about 345 MB, a 40 MP JPEG at 236.
+MAX_PIXELS = {"png": 20_000_000, "jpg": 40_000_000}
 MEDIA_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -115,5 +117,6 @@ def _check_picture(kind: str, data: bytes, wrong: FileRefused) -> None:
             width, height = image.size
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
         raise wrong from exc
-    if width * height > MAX_PIXELS:
-        raise FileRefused("This picture is too large: at most 40 million pixels.", code="file_too_large")
+    if width * height > MAX_PIXELS[kind]:
+        limit = MAX_PIXELS[kind] // 1_000_000
+        raise FileRefused(f"This picture is too large: at most {limit} million pixels.", code="file_too_large")
