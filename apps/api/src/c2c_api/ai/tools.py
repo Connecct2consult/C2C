@@ -338,7 +338,8 @@ async def _knowledge_search(ctx: ToolContext, raw: str) -> str:
 # Told to the AI after the result, outside the quote (text inside it is never instructions).
 CITE_NOTE = (
     "These passages come from the company's own files, best match first. When you use one, put its source in"
-    " square brackets right after that fact, exactly as given, e.g. [handbook.txt, Page 2]. Use only what they say;"
+    " square brackets right after that fact, exactly as given, e.g. [handbook.txt, Page 2]. Keep the brackets in"
+    " the text, also inside tables. Use only what they say;"
     " if they do not answer the question, say that the company's files do not say."
 )
 NOT_FOUND_NOTE = (

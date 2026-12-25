@@ -311,7 +311,8 @@ def _quoted(text: str) -> str:
 CITATION = re.compile(r"\[[^\[\]\n]{1,150}\.(?:pdf|docx|xlsx|csv|txt)(?:, [^\[\]\n]{1,120})?\]", re.IGNORECASE)
 CITE_RULE = (
     "- Keep each source in square brackets from the company's files, such as [handbook.txt, Page 2], right"
-    " after the fact it supports, exactly as written in the work.\n"
+    " after the fact it supports, exactly as written in the work. Keep the brackets in the text, also inside"
+    " tables: never a source column without brackets.\n"
 )
 
 
