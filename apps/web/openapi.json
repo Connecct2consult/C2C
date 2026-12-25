@@ -2645,6 +2645,17 @@
             ],
             "title": "Text Status",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/FileVersion"
+            },
+            "title": "Versions",
+            "type": "array"
           }
         },
         "required": [
@@ -2657,10 +2668,12 @@
           "scan_status",
           "text_status",
           "text_cut",
+          "version",
           "created_at",
           "added_by",
           "parts",
-          "more_text"
+          "more_text",
+          "versions"
         ],
         "title": "FileDetail",
         "type": "object"
@@ -2735,6 +2748,10 @@
             ],
             "title": "Text Status",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -2747,6 +2764,7 @@
           "scan_status",
           "text_status",
           "text_cut",
+          "version",
           "created_at",
           "added_by"
         ],
@@ -2832,6 +2850,42 @@
           }
         },
         "title": "FilePatch",
+        "type": "object"
+      },
+      "FileVersion": {
+        "properties": {
+          "added_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added By"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "size_bytes",
+          "created_at",
+          "added_by"
+        ],
+        "title": "FileVersion",
         "type": "object"
       },
       "FounderOverview": {
@@ -6059,6 +6113,76 @@
           "role"
         ],
         "title": "RoleChange",
+        "type": "object"
+      },
+      "SearchHit": {
+        "properties": {
+          "by_meaning": {
+            "title": "By Meaning",
+            "type": "boolean"
+          },
+          "by_words": {
+            "title": "By Words",
+            "type": "boolean"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "document_id",
+          "name",
+          "folder",
+          "label",
+          "content",
+          "score",
+          "by_meaning",
+          "by_words"
+        ],
+        "title": "SearchHit",
+        "type": "object"
+      },
+      "SearchResult": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "pending"
+        ],
+        "title": "SearchResult",
         "type": "object"
       },
       "SearchResults": {
@@ -9598,6 +9722,69 @@
         "tags": [
           "files"
         ]
+      },
+      "put": {
+        "description": "A new version: same name, folder and access; new content, text and search pieces. The old\nstored copy is removed once the new one is saved.",
+        "operationId": "replace_file_v1_orgs__org_id__files__file_id__content_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replace File",
+        "tags": [
+          "files"
+        ]
       }
     },
     "/v1/orgs/{org_id}/invitations": {
@@ -9696,6 +9883,72 @@
         "summary": "Revoke Invitation",
         "tags": [
           "organizations"
+        ]
+      }
+    },
+    "/v1/orgs/{org_id}/knowledge/search": {
+      "get": {
+        "operationId": "search_v1_orgs__org_id__knowledge_search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "knowledge"
         ]
       }
     },
