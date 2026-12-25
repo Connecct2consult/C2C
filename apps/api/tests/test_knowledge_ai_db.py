@@ -194,6 +194,9 @@ def test_quote_marks_inside_material_cannot_end_the_quote() -> None:
     # An invented source is removed; a real one stays.
     text = "A [real.txt, Page 1]. B [invented.pdf]. C [real.txt]."
     assert orchestrator.keep_found_marks(text, {"real.txt, Page 1"}) == "A [real.txt, Page 1]. B . C ."
+    # Placeholders in drafts use square brackets too: they are never taken for sources.
+    draft = "Dear [Client name], we meet on [date]; book at [link]. Totals in [Q3 report] and [see attached]."
+    assert orchestrator.keep_found_marks(draft, set()) == draft
 
 
 async def test_slow_cloudflare_falls_back_to_words_and_replies_fit(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
