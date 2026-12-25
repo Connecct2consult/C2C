@@ -3672,6 +3672,23 @@ export interface components {
             q: string;
             staff: components["schemas"]["StaffResults"] | null;
         };
+        /**
+         * SourceOut
+         * @description A passage from the company's files that the AI read for this task (E7-6).
+         */
+        SourceOut: {
+            /** Cited */
+            cited: boolean;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+        };
         /** StaffOut */
         StaffOut: {
             /** Display Name */
@@ -3907,6 +3924,11 @@ export interface components {
             result: string | null;
             /** Simulated */
             simulated: boolean;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["SourceOut"][];
             /** Started At */
             started_at: string | null;
             /** Status */
