@@ -153,6 +153,8 @@ class Project(Timestamped, Base):
     due_date: Mapped[date | None] = mapped_column(Date)
     description: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    # When the status became a finished one (0034); set only by the database.
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ServiceRequest(Timestamped, Base):
@@ -166,6 +168,8 @@ class ServiceRequest(Timestamped, Base):
     priority: Mapped[str] = mapped_column(Text, server_default="normal")
     status: Mapped[str] = mapped_column(Text, server_default="submitted")
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    # When the status became a finished one (0034); set only by the database.
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Deliverable(Timestamped, Base):
@@ -178,6 +182,8 @@ class Deliverable(Timestamped, Base):
     due_date: Mapped[date | None] = mapped_column(Date)
     description: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+    # When the status became a finished one (0034); set only by the database.
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SalesLead(Timestamped, Base):

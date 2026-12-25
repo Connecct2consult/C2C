@@ -160,8 +160,7 @@ CATALOGUE: list[Metric] = [
         formula=(
             "Projects and deliverables whose due date falls in the period. Finished = projects with status "
             f"{_list(FINISHED_PROJECT)}, deliverables with status {_list(FINISHED_DELIVERABLE)}, at the moment "
-            "the report was made. Records have no completion date yet, so this does not say whether the work "
-            "was finished on time."
+            "the report was made."
         ),
         source="c2c.projects, c2c.deliverables (due_date, status)",
         period=UTC_NOTE,
@@ -172,6 +171,28 @@ CATALOGUE: list[Metric] = [
             "ReportMetrics.deliverables_due",
             "ReportMetrics.deliverables_due_finished",
             "ReportLists.due_in_period",
+        ],
+    ),
+    Metric(
+        id="reports.on_time",
+        area="reports",
+        name="Finished on time",
+        meaning="Of the work due in the period that is finished, how much was finished by its due date.",
+        formula=(
+            "Projects and deliverables due in the period and finished when the report was made. On time = "
+            "finished on or before the due date (UTC day); late = after it. The day is kept from the moment "
+            "the status becomes finished; work finished before C2C kept that day is "
+            "counted as 'day not known', never guessed. Reports made before then do not have these numbers."
+        ),
+        source="c2c.projects, c2c.deliverables (due_date, status, completed_at)",
+        period=UTC_NOTE,
+        shown_on=REPORT,
+        fields=[
+            "ReportMetrics.projects_due_on_time",
+            "ReportMetrics.projects_due_late",
+            "ReportMetrics.deliverables_due_on_time",
+            "ReportMetrics.deliverables_due_late",
+            "ReportMetrics.due_finished_day_unknown",
         ],
     ),
     Metric(
