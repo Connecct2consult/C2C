@@ -62,6 +62,48 @@ def test_an_invitation_needs_date_time_and_link() -> None:
     assert problems("How did our webinar do?", "It did well.") == []
 
 
+TOTALS = """| Channel | Spend | Clients | Cost per client | Profit after costs |
+|---|---|---|---|---|
+| Ads | 2,400 | 6 | 400 | 600 |
+| Search | 1,800 | 3 | 600 | -300 |
+| Overall | 4,200 | {clients} | 466.7 | 300 |
+"""
+
+
+def test_a_total_that_does_not_add_up_is_found() -> None:
+    [problem] = problems("How did we do?", TOTALS.format(clients=200))
+    assert '200 for "Clients"' in problem and "add up to 9" in problem
+    assert problems("How did we do?", TOTALS.format(clients=9)) == []  # cost per client is not added up
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "| Item | Amount |\n|---|---|\n| Sales | 900 |\n| Costs | 400 |\n| Total costs | 400 |",  # not a grand total
+        "| Item | Amount |\n|---|---|\n| A | 9 |\n| B | 4 |\n| Total A and B | 13 |\n| Total | 13 |",  # has a subtotal
+        "| Month | Profit |\n|---|---|\n| May | 33.3 |\n| June | 33.3 |\n| July | 33.3 |\n| Total | 100 |",  # rounding
+        "| Month | Profit margin |\n|---|---|\n| May | 10 |\n| June | 20 |\n| Total | 15 |",
+        "| Channel | Clients |\n|---|---|\n| Ads | 9 |\n| Search | [add figure] |\n| Total | 12 |",
+    ],
+)
+def test_other_totals_are_left_alone(table: str) -> None:
+    assert problems("How did we do?", table) == []
+
+
+def test_a_rise_that_is_a_fall_is_found() -> None:
+    [problem] = problems("Plan it.", "LinkedIn ads would rise from 2,400 to 2,000.")
+    assert "goes down" in problem
+    assert len(problems("Plan it.", "Cut the search budget from 500 to 800.")) == 1
+    for fine in (
+        "Spend would rise from 300 to 1,000.",
+        "Reduce the budget from 1,600 to 500.",
+        "Sales grew from 900 to 1.2 million.",
+        "Change spend from 2,400 to 2,000.",
+        "The rate rose from 5% to 7%.",
+    ):
+        assert problems("Plan it.", fine) == []
+
+
 def test_spending_advice_from_one_month_says_so() -> None:
     asked = "Last month flyers cost 200 and got 2 clients. How should we split 5,000 next month?"
     [problem] = problems(asked, "Put 3,000 into flyers and 2,000 into ads.")

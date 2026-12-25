@@ -1,10 +1,12 @@
 """Mistakes in a final answer that the app can find itself, without a model (founder, 2026-12-25).
 
 The answer rules (``ANSWER_RULES`` in the orchestrator) are instructions, and a model does not always
-follow them. Four kinds of slip can be checked with certainty from the text alone:
+follow them. Six kinds of slip can be checked with certainty from the text alone:
 
 * an invitation to an event without a place for its date, time or link;
 * "the webinar had the lowest cost per client" when the answer's own table has a lower one;
+* a total row that is not the sum of the rows above it;
+* something that would "rise from 2,400 to 2,000", or fall to more;
 * spending advice from one month's figures that does not say so;
 * figures called revenue when the person spoke of profit and never of revenue.
 
@@ -38,6 +40,21 @@ _SMALL_SAMPLE = re.compile(
 )
 _TOTALS = re.compile(r"(?i)^(overall|totals?|average|all\b|combined|sum\b)")
 
+# Columns whose total is the sum of the rows: amounts and counts, never rates, averages or "per" figures.
+_ADDS_UP = re.compile(
+    r"(?i)\b(spend|spending|spent|budget|leads|clients|customers|orders|visits|profit|revenue|sales|amount|hours|units)\b"
+)
+_NOT_ADDED = re.compile(
+    r"(?i)\bper\b|/|%|\b(rate|average|avg|mean|share|margin|ratio|cumulative|running|change|growth)\b"
+)
+_GRAND_TOTAL = re.compile(r"(?i)^(overall|total|totals|overall total|total overall|grand total|all channels)$")
+_MOVE = re.compile(
+    r"(?i)\b(ris(?:e|es|ing)|rose|increas(?:e|es|ed|ing)|grow(?:s|n|ing)?|grew|rais(?:e|es|ed|ing)"
+    r"|fall(?:s|en|ing)?|fell|drop(?:s|ped|ping)?|decreas(?:e|es|ed|ing)|reduc(?:e|es|ed|ing)|cut(?:s|ting)?)\b"
+    r"(?: [a-z]+){0,3}? from (-?\d[\d,]*(?:\.\d+)?)(%?) to (-?\d[\d,]*(?:\.\d+)?)(%?)"
+    r"(?![\d,.]*\d)(?!\s*(?:k|m|bn|million|thousand)\b)"
+)
+
 
 def _number(text: str) -> float:
     return float(text.replace(",", ""))
@@ -47,18 +64,21 @@ def _plain(text: str) -> str:
     return re.sub(r"[*_`]", "", text).strip()
 
 
-def _columns(answer: str) -> list[tuple[str, dict[str, float]]]:
-    """Every table column made of figures only: its heading and its value for each row, without totals."""
+def _tables(answer: str) -> list[list[list[str]]]:
+    """The answer's tables, as rows of plain cells: the heading, the line under it, then the rows."""
     tables: list[list[list[str]]] = [[]]
     for line in answer.splitlines():
         if line.strip().startswith("|"):
             tables[-1].append([_plain(c) for c in line.strip().strip("|").split("|")])
         elif tables[-1]:
             tables.append([])
+    return [t for t in tables if len(t) >= 4]  # at least two rows to compare
+
+
+def _columns(answer: str) -> list[tuple[str, dict[str, float]]]:
+    """Every table column made of figures only: its heading and its value for each row, without totals."""
     found = []
-    for table in tables:
-        if len(table) < 4:  # heading, line and at least two rows to compare
-            continue
+    for table in _tables(answer):
         head, rows = table[0], [r for r in table[2:] if r[0] and not _TOTALS.match(r[0])]
         for n, name in enumerate(head[1:], start=1):
             figures = {r[0].lower(): _FIGURE.match(r[n]) if n < len(r) else None for r in rows}
@@ -102,6 +122,42 @@ def _wrong_extremes(answer: str) -> list[str]:
     return problems
 
 
+def _wrong_totals(answer: str) -> list[str]:
+    problems = []
+    for table in _tables(answer):
+        head, rows, last = table[0], table[2:-1], table[-1]
+        # Only a last row that is the total of everything, with no subtotals above it.
+        if len(rows) < 2 or not _GRAND_TOTAL.match(last[0]) or any(_TOTALS.match(r[0]) for r in rows):
+            continue
+        for n, name in enumerate(head[1:], start=1):
+            if not _ADDS_UP.search(name) or _NOT_ADDED.search(name):
+                continue
+            figures = [_FIGURE.match(r[n]) if n < len(r) and "%" not in r[n] else None for r in [*rows, last]]
+            if not all(figures):
+                continue
+            *parts, total = [_number(f.group(0)) for f in figures if f]
+            # Room for rounding in each row.
+            if abs(sum(parts) - total) > max(abs(total) * 0.01, 0.5 * len(parts)):
+                problems.append(
+                    f'In your table, the "{last[0]}" row says {total:,g} for "{name}", but the rows above it add up'
+                    f" to {sum(parts):,g}. Correct the figure that is wrong, here and wherever you use it."
+                )
+    return problems
+
+
+def _wrong_direction(answer: str) -> list[str]:
+    problems = []
+    for m in _MOVE.finditer(_plain(answer)):
+        word, before, after = m.group(1).lower(), _number(m.group(2)), _number(m.group(4))
+        up = word.startswith(("ris", "ros", "incr", "gr", "rais"))
+        if m.group(3) == m.group(5) and before != after and (after > before) != up:
+            problems.append(
+                f'You wrote "{m.group(0)}", but {before:,g} to {after:,g} goes {"down" if up else "up"}:'
+                " say it the right way round, and check the advice still makes sense."
+            )
+    return problems
+
+
 def _renamed_profit(request: str, answer: str) -> list[str]:
     # Only when the person gave a profit figure and nothing that revenue could be worked out from.
     if not _GAVE_PROFIT.search(request) or _GAVE_SALES.search(request):
@@ -114,7 +170,8 @@ def _renamed_profit(request: str, answer: str) -> list[str]:
 
 def problems(request: str, answer: str) -> list[str]:
     """What is wrong with ``answer``, each as a sentence the model can act on (empty = nothing found)."""
-    found = _wrong_extremes(answer) + _renamed_profit(request, answer)
+    found = _wrong_extremes(answer) + _wrong_totals(answer) + _wrong_direction(answer)
+    found += _renamed_profit(request, answer)
     if _ONE_MONTH.search(request) and _SPENDING.search(request) and not _SMALL_SAMPLE.search(answer):
         found.append(
             "The spending advice rests on a single month, and the answer does not say so. Add one sentence right beside"

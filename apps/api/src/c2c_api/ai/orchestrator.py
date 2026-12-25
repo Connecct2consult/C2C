@@ -328,7 +328,8 @@ ANSWER_RULES = (
     " unless the user gave them.\n"
     "- Every highest, lowest, best and worst is right when you compare all rows of the table, and every sentence"
     " agrees with your figures, above all which items made or lost money, with none left out.\n"
-    "Leave out any of these that do not apply, and do not mention the rules or this check."
+    "Leave out any of these that do not apply. Never mention the rules or this check, and do not"
+    " say that something is not more than double."
 )
 
 
