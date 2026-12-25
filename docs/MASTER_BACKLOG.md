@@ -152,8 +152,8 @@
 
 | ID | Item | Pri | Ext | Status |
 |---|---|---|---|---|
-| E10-1 | Part 18 critical security tests (8 scenarios) automated and passing | P0 | — | Pending |
-| E10-2 | Part 23 checklist evidence recorded in PROJECT_STATUS | P0 | — | Pending |
+| E10-1 | Part 18 critical security tests (8 scenarios) automated and passing | P0 | — | In progress: 5 of 8 pass and 1 partly on 2026-12-24; 2 wait for their feature (SOFT_LAUNCH A4, TESTING.md "Part 18 critical tests") |
+| E10-2 | Part 23 checklist evidence recorded in PROJECT_STATUS | P0 | — | Done 2026-12-24: PROJECT_STATUS section 4 lists all 20 items with their evidence, kept current as phases finish |
 | E10-3 | Remaining Part 24 docs: API_DOCUMENTATION, AI_AGENT_SPECIFICATIONS, INTEGRATIONS, DEPLOYMENT | P0 | — | Done 2026-12-24: all four written and checked against the code. AI_AGENT_SPECIFICATIONS section 11 gets the final Cloudflare result when that check finishes (E5-7) |
 
 ## E11+ — Post-MVP (P2)

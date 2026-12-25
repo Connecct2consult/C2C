@@ -101,18 +101,23 @@ only to their author. At most 20 notes or 3,000 characters are used, newest firs
 | 3 | Cerebras | `gpt-oss-120b` | the same | **No** |
 | 4 | Groq | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` | **No** |
 
-- A backup is used only when its key is set, the providers before it have reached their limits, **and**
-  the company is listed in `c2c.ai_test_organizations` (made-up data). A company not on that list is
-  treated as real, and its requests never go to a backup. The app cannot change the list; only the
-  database owner can.
-- Other Cloudflare errors do not switch to a backup. The call is retried (section 7).
+- A backup is used only when its key is set, the providers before it could not do the job (limit
+  reached, an error, or an answer that cannot be used; founder, 2026-12-25), **and** the company is
+  listed in `c2c.ai_test_organizations` (made-up data). A company not on that list is treated as real,
+  and its requests never go to a backup. The app cannot change the list; only the database owner can.
+- **Exception while there are no real clients (founder, 2026-12-25):** `AI_BACKUPS_FOR_ALL=true` on the
+  test link lets every company use the backups. It is off by default, refused in production, and must be
+  switched off before the first real client (PILOT_RUNBOOK section 1, step 6).
+- An answer cut off at the length limit is recorded as `cut_off` and asked for again in a shorter form.
+  Unusable answers do not count towards what the company can afford, only towards the fixed limits.
 - With `AI_PROVIDER=fake` (the default) no model is called and answers are labelled as simulated.
   Automated tests and CI use this.
 
 ### The daily allowance
 
-Cloudflare's free plan gives **10,000 units ("neurons") a day, shared by every company**, and resets at
-00:00 UTC. It refuses calls past that and never charges.
+Cloudflare's free plan gives **10,000 units ("neurons") a day, shared by every company**. It refuses
+calls past that and never charges. Its documentation says it resets at 00:00 UTC, but on 2026-12-25 it
+refused calls after 4,000 units that day, the morning after a day of about 8,900 (D-09).
 
 - `AI_DAILY_UNIT_LIMIT` (10,000) is our own stop. All of it is used before any backup (founder,
   2026-12-24).

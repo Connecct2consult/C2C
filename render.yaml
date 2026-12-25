@@ -52,6 +52,10 @@ services:
         sync: false
       - key: CLOUDFLARE_AI_TOKEN
         sync: false
+      # NVIDIA may answer for every company while there are no real clients (founder, 2026-12-25).
+      # Set to "false" before the first real client (D-09, PILOT_RUNBOOK section 1).
+      - key: AI_BACKUPS_FOR_ALL
+        value: "true"
 
   - type: web
     name: c2c-test-web
