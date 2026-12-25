@@ -48,6 +48,7 @@ async function CompanyPlan({ params }: Props) {
             idempotencyKey={crypto.randomUUID()}
             plans={plans.filter((p) => p.available).map(({ key, name }) => ({ key, name }))}
             current={org.plan_name ?? null}
+            features={org.plan_features ?? null}
           />
         </div>
       </section>

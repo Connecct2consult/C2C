@@ -108,7 +108,7 @@ async def test_unsafe_request_id_is_replaced(unit_client) -> None:  # type: igno
 def _metric_models() -> dict[str, type]:
     from c2c_api.modules.admin.router import SystemHealth
     from c2c_api.modules.business.router import BusinessDashboard, BusinessSummary
-    from c2c_api.modules.platform.router import CustomerStats, EnquiryStats
+    from c2c_api.modules.platform.router import AiPeriod, AiStats, ApprovalStats, CustomerStats, EnquiryStats
     from c2c_api.modules.reports.router import ReportContent, ReportLists, ReportMetrics
     from c2c_api.modules.sales.router import PipelineSummary
     from c2c_api.modules.tasks.router import CreditsOut, UsageGroup, UsageTotals
@@ -120,6 +120,9 @@ def _metric_models() -> dict[str, type]:
             BusinessDashboard,
             CustomerStats,
             EnquiryStats,
+            AiPeriod,
+            AiStats,
+            ApprovalStats,
             PipelineSummary,
             CreditsOut,
             UsageTotals,
@@ -147,6 +150,8 @@ NOT_METRICS = {
     "ReportContent.lists",
     "CreditsOut.transactions",
     "UsageGroup.key",
+    "AiStats.last_30_days",
+    "AiStats.previous_30_days",
 }
 
 

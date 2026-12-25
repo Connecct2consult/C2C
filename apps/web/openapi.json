@@ -869,6 +869,76 @@
         "title": "AgentVersionOut",
         "type": "object"
       },
+      "AiPeriod": {
+        "description": "AI requests created in a window, by status, and the credits they used.",
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requests",
+          "completed",
+          "failed",
+          "credits"
+        ],
+        "title": "AiPeriod",
+        "type": "object"
+      },
+      "AiStats": {
+        "description": "AI requests across all companies (staff function platform_ai_summary). Success rate =\ncompleted / (completed + failed), null when none finished; requests still waiting, running\nor asking a question count in requests only. Credits per completed request = credits used\nby all of the window's requests / completed, null when none completed.",
+        "properties": {
+          "credits_per_completed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits Per Completed"
+          },
+          "last_30_days": {
+            "$ref": "#/components/schemas/AiPeriod"
+          },
+          "previous_30_days": {
+            "$ref": "#/components/schemas/AiPeriod"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          }
+        },
+        "required": [
+          "last_30_days",
+          "previous_30_days",
+          "success_rate",
+          "credits_per_completed"
+        ],
+        "title": "AiStats",
+        "type": "object"
+      },
       "Amount": {
         "properties": {
           "amount": {
@@ -1181,6 +1251,43 @@
           "decided_at"
         ],
         "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ApprovalStats": {
+        "description": "Approval requests still waiting for a decision, across all companies.",
+        "properties": {
+          "companies": {
+            "title": "Companies",
+            "type": "integer"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "pending_over_2_days": {
+            "title": "Pending Over 2 Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "pending_over_2_days",
+          "companies",
+          "oldest_pending_at"
+        ],
+        "title": "ApprovalStats",
         "type": "object"
       },
       "AuditEntry": {
@@ -2903,6 +3010,26 @@
       "FounderOverview": {
         "description": "Each section is present only for staff holding its permission; null otherwise.",
         "properties": {
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approvals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "customers": {
             "anyOf": [
               {
@@ -3190,6 +3317,166 @@
           "expires_at"
         ],
         "title": "InviteOut",
+        "type": "object"
+      },
+      "Job": {
+        "description": "An AI request as a job: ids, company, status, times and failure kind. Never its text, title,\nfile names or answer (those stay with the person who asked).",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failure_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Kind"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "org_id": {
+            "format": "uuid",
+            "title": "Org Id",
+            "type": "string"
+          },
+          "org_name": {
+            "title": "Org Name",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "org_id",
+          "org_name",
+          "status",
+          "failure_kind",
+          "attempts",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "JobsSummary": {
+        "properties": {
+          "at_least": {
+            "items": {
+              "type": "string"
+            },
+            "title": "At Least",
+            "type": "array"
+          },
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "failed_24h": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Failed 24H",
+            "type": "object"
+          },
+          "oldest_queued_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Queued At"
+          },
+          "recent_failures": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "title": "Recent Failures",
+            "type": "array"
+          },
+          "stuck": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "title": "Stuck",
+            "type": "array"
+          },
+          "stuck_after_seconds": {
+            "title": "Stuck After Seconds",
+            "type": "integer"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "title": "Waiting",
+            "type": "array"
+          }
+        },
+        "required": [
+          "checked_at",
+          "counts",
+          "at_least",
+          "oldest_queued_at",
+          "stuck_after_seconds",
+          "stuck",
+          "waiting",
+          "failed_24h",
+          "recent_failures"
+        ],
+        "title": "JobsSummary",
         "type": "object"
       },
       "LeadDetail": {
@@ -4554,6 +4841,20 @@
             ],
             "title": "Plan Credits"
           },
+          "plan_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Features"
+          },
           "plan_name": {
             "anyOf": [
               {
@@ -4819,6 +5120,35 @@
         "title": "PlanEndIn",
         "type": "object"
       },
+      "PlanFeaturesIn": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "enum": [
+                "ai_requests",
+                "files",
+                "reports"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "features",
+          "reason"
+        ],
+        "title": "PlanFeaturesIn",
+        "type": "object"
+      },
       "PlanIn": {
         "additionalProperties": false,
         "properties": {
@@ -5005,6 +5335,25 @@
       "PlanStartIn": {
         "additionalProperties": false,
         "properties": {
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "ai_requests",
+                    "files",
+                    "reports"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
           "monthly_cents": {
             "anyOf": [
               {
@@ -6754,6 +7103,61 @@
           "total"
         ],
         "title": "SupportView",
+        "type": "object"
+      },
+      "Switch": {
+        "description": "One setting that turns a part of C2C on or off. Only whether it is on, never a key.",
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "on"
+        ],
+        "title": "Switch",
+        "type": "object"
+      },
+      "Switches": {
+        "properties": {
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Switch"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "items",
+          "note"
+        ],
+        "title": "Switches",
         "type": "object"
       },
       "SystemHealth": {
@@ -11788,6 +12192,50 @@
         ]
       }
     },
+    "/v1/platform/admin/jobs": {
+      "get": {
+        "description": "The queue of AI requests: what waits, what runs too long, what failed in the last day.",
+        "operationId": "jobs_v1_platform_admin_jobs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Jobs",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/platform/admin/switches": {
+      "get": {
+        "description": "The current state of C2C's switches, as the server runs now. They change only through the\nserver's settings (and a restart), never from here.",
+        "operationId": "switches_v1_platform_admin_switches_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Switches"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Switches",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/platform/admin/users": {
       "get": {
         "description": "Newest first. The directory is small (C2C's own users), so it is filtered here.",
@@ -12531,9 +12979,56 @@
         ]
       }
     },
+    "/v1/platform/orgs/{org_id}/plan/features": {
+      "put": {
+        "description": "Changes only the features of the company's current plan. Price, credits and the month stay as\nthey are, and no credits are given (changing the plan itself does that).",
+        "operationId": "change_features_v1_platform_orgs__org_id__plan_features_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanFeaturesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Features",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
     "/v1/platform/overview": {
       "get": {
-        "description": "Real counts only (spec Part 11: every metric from database records with a defined rule).\nRevenue, recurring revenue, churn and AI usage arrive with billing and AI phases.",
+        "description": "Real counts only (spec Part 11: every metric from database records with a defined rule).\nAI requests and waiting approvals for staff who may read the AI log (platform.audit.read).\nRevenue, recurring revenue and churn arrive with card payments (Phase 8).",
         "operationId": "founder_overview_v1_platform_overview_get",
         "responses": {
           "200": {

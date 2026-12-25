@@ -104,6 +104,72 @@ def test_a_rise_that_is_a_fall_is_found() -> None:
         assert problems("Plan it.", fine) == []
 
 
+SPLIT = """| Channel | Spend | Clients |
+|---|---|---|
+| Ads | 2,400 | 6 |
+| Newsletter | 300 | 2 |
+
+| Channel | {heading} | Reason |
+|---|---|---|
+| Ads | 2,000 | Made a profit |
+| **Newsletter** | {spend} | {reason} |
+
+{said}
+"""
+NAMED = "Newsletter goes from 300 to 1,000. Results may not hold at that size, so test 500 first."
+GENERAL = "If you more than double any channel, results may not hold at that size; start with a smaller test."
+
+
+def _split(heading: str = "Suggested spend", spend: str = "1,000", reason: str = "Low cost", said: str = "") -> str:
+    return SPLIT.format(heading=heading, spend=spend, reason=reason, said=said)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        _split(said=GENERAL),  # the founder's question, 2026-12-25: warned in general, the channel not named
+        _split(heading="Proposed spend next month", spend="1,000 (17%)"),
+        _split(heading="Recommended budget", spend="601"),
+    ],
+)
+def test_a_big_jump_in_spending_is_named(answer: str) -> None:
+    [problem] = problems("How should we split it?", answer)
+    assert "newsletter from 300 to" in problem and "ads" not in problem
+
+
+PAST = "| Channel | Spend |\n|---|---|\n| Ads | 2,400 |\n| Newsletter | 300 |\n\n"
+
+
+def test_a_big_jump_in_a_list_is_named_too() -> None:
+    split = PAST + "## Suggested split for next month\n\n- Ads: 2,000\n- **Newsletter**: 1,000 (cheapest)\n\n"
+    [problem] = problems("How should we split it?", split + GENERAL)
+    assert "newsletter from 300 to 1,000" in problem
+    # A calculation that happens to hold both figures does not name the jump.
+    assert len(problems("How should we split it?", f"- Newsletter: 1,300 - 300 = 1,000\n\n{split}{GENERAL}")) == 1
+    assert problems("How should we split it?", split + NAMED) == []
+    assert problems("How did we do?", PAST + "Profit by channel:\n\n- Ads: 600\n- Newsletter: 700\n") == []
+
+
+def test_a_named_jump_still_needs_a_caution() -> None:
+    [problem] = problems("How should we split it?", _split(said="Raise the newsletter from 300 to 1,000."))
+    assert "may not hold" in problem
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        _split(said=NAMED),
+        _split(reason="Up from 300 to 1,000: a first test at 500 is safer"),
+        _split(spend="600"),  # exactly double is not more than double
+        _split(heading="Suggested time"),
+        _split(heading="Proposed share of budget"),
+        _split(spend="[add figure]"),
+    ],
+)
+def test_other_spending_advice_is_left_alone(answer: str) -> None:
+    assert problems("How should we split it?", answer) == []
+
+
 def test_spending_advice_from_one_month_says_so() -> None:
     asked = "Last month flyers cost 200 and got 2 clients. How should we split 5,000 next month?"
     [problem] = problems(asked, "Put 3,000 into flyers and 2,000 into ads.")

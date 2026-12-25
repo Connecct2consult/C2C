@@ -1028,6 +1028,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jobs
+         * @description The queue of AI requests: what waits, what runs too long, what failed in the last day.
+         */
+        get: operations["jobs_v1_platform_admin_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/admin/switches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Switches
+         * @description The current state of C2C's switches, as the server runs now. They change only through the
+         *     server's settings (and a restart), never from here.
+         */
+        get: operations["switches_v1_platform_admin_switches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/admin/users": {
         parameters: {
             query?: never;
@@ -1272,6 +1313,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/orgs/{org_id}/plan/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Features
+         * @description Changes only the features of the company's current plan. Price, credits and the month stay as
+         *     they are, and no credits are given (changing the plan itself does that).
+         */
+        put: operations["change_features_v1_platform_orgs__org_id__plan_features_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/overview": {
         parameters: {
             query?: never;
@@ -1282,7 +1344,8 @@ export interface paths {
         /**
          * Founder Overview
          * @description Real counts only (spec Part 11: every metric from database records with a defined rule).
-         *     Revenue, recurring revenue, churn and AI usage arrive with billing and AI phases.
+         *     AI requests and waiting approvals for staff who may read the AI log (platform.audit.read).
+         *     Revenue, recurring revenue and churn arrive with card payments (Phase 8).
          */
         get: operations["founder_overview_v1_platform_overview_get"];
         put?: never;
@@ -1847,6 +1910,35 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * AiPeriod
+         * @description AI requests created in a window, by status, and the credits they used.
+         */
+        AiPeriod: {
+            /** Completed */
+            completed: number;
+            /** Credits */
+            credits: number;
+            /** Failed */
+            failed: number;
+            /** Requests */
+            requests: number;
+        };
+        /**
+         * AiStats
+         * @description AI requests across all companies (staff function platform_ai_summary). Success rate =
+         *     completed / (completed + failed), null when none finished; requests still waiting, running
+         *     or asking a question count in requests only. Credits per completed request = credits used
+         *     by all of the window's requests / completed, null when none completed.
+         */
+        AiStats: {
+            /** Credits Per Completed */
+            credits_per_completed: number | null;
+            last_30_days: components["schemas"]["AiPeriod"];
+            previous_30_days: components["schemas"]["AiPeriod"];
+            /** Success Rate */
+            success_rate: number | null;
+        };
         /** Amount */
         Amount: {
             /** Amount */
@@ -1941,6 +2033,20 @@ export interface components {
             summary: string;
             /** Task Id */
             task_id: string | null;
+        };
+        /**
+         * ApprovalStats
+         * @description Approval requests still waiting for a decision, across all companies.
+         */
+        ApprovalStats: {
+            /** Companies */
+            companies: number;
+            /** Oldest Pending At */
+            oldest_pending_at: string | null;
+            /** Pending */
+            pending: number;
+            /** Pending Over 2 Days */
+            pending_over_2_days: number;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -2561,6 +2667,8 @@ export interface components {
          * @description Each section is present only for staff holding its permission; null otherwise.
          */
         FounderOverview: {
+            ai?: components["schemas"]["AiStats"] | null;
+            approvals?: components["schemas"]["ApprovalStats"] | null;
             customers: components["schemas"]["CustomerStats"] | null;
             enquiries: components["schemas"]["EnquiryStats"] | null;
             /**
@@ -2667,6 +2775,68 @@ export interface components {
             id: string;
             /** Role */
             role: string;
+        };
+        /**
+         * Job
+         * @description An AI request as a job: ids, company, status, times and failure kind. Never its text, title,
+         *     file names or answer (those stay with the person who asked).
+         */
+        Job: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failure Kind */
+            failure_kind: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+        };
+        /** JobsSummary */
+        JobsSummary: {
+            /** At Least */
+            at_least: string[];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Failed 24H */
+            failed_24h: {
+                [key: string]: number;
+            };
+            /** Oldest Queued At */
+            oldest_queued_at: string | null;
+            /** Recent Failures */
+            recent_failures: components["schemas"]["Job"][];
+            /** Stuck */
+            stuck: components["schemas"]["Job"][];
+            /** Stuck After Seconds */
+            stuck_after_seconds: number;
+            /** Waiting */
+            waiting: components["schemas"]["Job"][];
         };
         /** LeadDetail */
         LeadDetail: {
@@ -3080,6 +3250,8 @@ export interface components {
             name: string;
             /** Plan Credits */
             plan_credits?: number | null;
+            /** Plan Features */
+            plan_features?: string[] | null;
             /** Plan Name */
             plan_name?: string | null;
             /** Plan Next Credits At */
@@ -3183,6 +3355,13 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** PlanFeaturesIn */
+        PlanFeaturesIn: {
+            /** Features */
+            features: ("ai_requests" | "files" | "reports")[];
+            /** Reason */
+            reason: string;
+        };
         /** PlanIn */
         PlanIn: {
             /** Available */
@@ -3235,6 +3414,8 @@ export interface components {
         };
         /** PlanStartIn */
         PlanStartIn: {
+            /** Features */
+            features?: ("ai_requests" | "files" | "reports")[] | null;
             /** Monthly Cents */
             monthly_cents?: number | null;
             /** Monthly Credits */
@@ -3857,6 +4038,32 @@ export interface components {
             service_requests: components["schemas"]["RequestOut"][];
             /** Total */
             total: number;
+        };
+        /**
+         * Switch
+         * @description One setting that turns a part of C2C on or off. Only whether it is on, never a key.
+         */
+        Switch: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** On */
+            on: boolean;
+        };
+        /** Switches */
+        Switches: {
+            /** Environment */
+            environment: string;
+            /** Items */
+            items: components["schemas"]["Switch"][];
+            /** Note */
+            note: string;
         };
         /** SystemHealth */
         SystemHealth: {
@@ -6677,6 +6884,46 @@ export interface operations {
             };
         };
     };
+    jobs_v1_platform_admin_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobsSummary"];
+                };
+            };
+        };
+    };
+    switches_v1_platform_admin_switches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Switches"];
+                };
+            };
+        };
+    };
     list_users_v1_platform_admin_users_get: {
         parameters: {
             query?: {
@@ -7064,6 +7311,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PlanEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_features_v1_platform_orgs__org_id__plan_features_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanFeaturesIn"];
             };
         };
         responses: {
