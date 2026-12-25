@@ -6,9 +6,10 @@
   Cloudflare's free plan also refuses calls past its own allowance and never charges, so the cap
   is a courtesy that turns "provider error" into a clear message, not the only protection.
 * A provider not cleared for client data (``allowed_for_client_data``) never receives it.
-* Free backups (NVIDIA, Cerebras, Groq; D-09) are tried in order when the main provider's
-  allowance is used up (our cap or its HTTP 429). None is cleared for client data, so they only
-  ever answer for companies holding made-up data (``client_data=False``).
+* Free backups (NVIDIA, Cerebras, Groq; D-09) are tried in order when the main provider cannot do
+  the job: its allowance is used up (our cap or its HTTP 429), it fails, or its answer could not be
+  used (``skip``). None is cleared for client data, so they only ever answer for companies holding
+  made-up data (``client_data=False``).
 * Each call is logged with provider, model, purpose, organisation, tokens, units and timing.
   Prompt and answer text are never logged.
 """
@@ -16,7 +17,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, Literal, Protocol
@@ -145,15 +146,20 @@ class Gateway:
         max_tokens: int = 1500,
         temperature: float = 0.2,
         json_schema: dict[str, Any] | None = None,
+        skip: Collection[str] = (),
     ) -> Completion:
         """``client_data``: the messages contain a client organisation's data (the default, to be
-        safe). ``purpose``: a short label such as ``executive.plan`` for the usage log."""
+        safe). ``purpose``: a short label such as ``executive.plan`` for the usage log. ``skip``:
+        providers whose last answer to this could not be used: they are asked last, so another
+        one answers if this company may use one."""
         routes = [Backup(self.provider, self.model_large, self.model_small), *self.backups]
         routes = [r for r in routes if r.provider.allowed_for_client_data or not client_data]
         if not routes:
             raise ClientDataNotAllowed(f"{self.provider.name} may not receive client data")
+        routes.sort(key=lambda r: r.provider.name in skip)  # stable: the others keep their order
         capped = self.daily_unit_limit > 0 and await self.counter.used_today() >= self.daily_unit_limit
-        last: ProviderError | None = None
+        limited: ProviderError | None = None
+        failed: ProviderError | None = None  # the first failure that is not a used-up allowance
         for route in routes:
             if capped and route.provider is self.provider:
                 continue  # our own daily stop applies to the main provider (its units)
@@ -172,15 +178,19 @@ class Gateway:
                     error=type(exc).__name__,
                     status=exc.status,
                 )
+                exc.provider, exc.model = route.provider.name, model
                 if isinstance(exc, ProviderLimitReached):
-                    last = exc  # this one's allowance is used up: try the next
-                    continue
-                raise
+                    limited = exc
+                else:
+                    failed = failed or exc
+                continue  # this one cannot do it: try the next
             break
         else:
-            if capped or last is None:
-                raise AIDailyLimitReached("today's AI allowance is used up; it resets at 00:00 UTC")
-            raise last
+            if failed is not None:
+                raise failed
+            if capped or limited is None:
+                raise AIDailyLimitReached("today's AI allowance is used up")
+            raise limited
         # The cap counts provider units (Cloudflare neurons); simulated answers cost nothing.
         if result.units > 0:
             await self.counter.add(result.units)

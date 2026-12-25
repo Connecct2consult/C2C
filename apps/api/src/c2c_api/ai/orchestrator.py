@@ -30,7 +30,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -479,13 +479,17 @@ async def _check_limits(who: Who) -> None:
             cap = Decimal(str(settings.ai_task_max_credits))
             spent = credits.price(Decimal(units), int(tools), credits.Rates.current())
             allowed = await credits.task_budget(s, who.task_id)
+            # Unusable answers count towards the fixed limit, not towards what the company can afford:
+            # a bad answer must not stop the request before another try (D-09).
+            unusable = await credits.unusable_units(s, who.task_id)
+            affordable = credits.price(Decimal(units) - unusable, int(tools), credits.Rates.current())
             if spent >= cap:
                 reason = (
                     "credits",
                     f"This request reached its limit of {cap.normalize():f} AI credits."
                     " Try splitting it into smaller requests.",
                 )
-            elif spent >= allowed:
+            elif affordable >= allowed:
                 # It used all the credits it could set aside: the company had fewer left.
                 reason = (
                     "budget",
@@ -502,6 +506,12 @@ async def _check_limits(who: Who) -> None:
 
 
 # ---------- model calls ----------
+CUT_OFF_REMINDER = (
+    "Your last answer was too long and was cut off before the end, so it could not be used. Answer again in the"
+    " same format, at most half as long: keep every result and required heading, and shorten the explanations."
+)
+
+
 async def _call[T](
     gw: Gateway,
     who: Who,
@@ -515,6 +525,8 @@ async def _call[T](
 ) -> T:
     last: ProviderError | None = None
     call = CallInfo(agent.key, purpose, gw.provider.name, gw.model_for(agent.tier))
+    unusable: set[str] = set()  # providers whose answer could not be used: ask another one if we may
+    ask = messages
     for delay in [0.0, *RETRY_DELAYS]:
         if delay:
             await asyncio.sleep(pause(delay, last))
@@ -524,19 +536,21 @@ async def _call[T](
             budget.calls += 1
         try:
             result = await gw.complete(
-                messages,
+                ask,
                 purpose=purpose,
                 tier=agent.tier,
                 org_id=who.org_id,
                 client_data=not who.test_data,
                 max_tokens=agent.max_output_tokens,
                 json_schema=json_schema,
+                skip=unusable,
             )
         except AIDailyLimitReached:
             raise
         except ProviderError as exc:
+            asked = replace(call, provider=exc.provider or call.provider, model=exc.model or call.model)
             await _record_call(
-                who, position, call, None, error=str(exc), outcome="provider_error", error_kind=type(exc).__name__
+                who, position, asked, None, error=str(exc), outcome="provider_error", error_kind=type(exc).__name__
             )
             if not exc.retryable:
                 raise
@@ -545,15 +559,21 @@ async def _call[T](
         try:
             value = parse(result.text)
         except (ValidationError, ValueError) as exc:
+            cut_off = result.finish_reason == "length"
             await _record_call(
                 who,
                 position,
                 call,
                 result,
-                error="The answer did not have the required form",
+                error="The answer was too long and was cut off"
+                if cut_off
+                else "The answer did not have the required form",
                 outcome="invalid_answer",
-                error_kind=type(exc).__name__,
+                error_kind="cut_off" if cut_off else type(exc).__name__,
             )
+            unusable.add(result.provider)
+            # The same question would be cut off again at the same place: ask for a shorter answer.
+            ask = [*messages, Message("user", CUT_OFF_REMINDER)] if cut_off else messages
             last = InvalidAnswer(f"{agent.key}: answer in the wrong form ({type(exc).__name__})")
             continue
         await _record_call(who, position, call, result)

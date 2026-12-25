@@ -233,12 +233,34 @@ async def test_our_daily_stop_skips_only_the_main_provider() -> None:
         await with_backups(main, limited("groq"), limit=10, used=50).complete(MSGS, purpose="t", client_data=False)
 
 
-async def test_other_failures_do_not_fall_back() -> None:
+async def test_a_failure_goes_to_the_backup_but_never_with_client_data() -> None:
+    for status in (500, 400):
+        nvidia = backup("nvidia")
+        gw = with_backups(cloudflare_like(lambda request, s=status: httpx.Response(s)), nvidia)
+        assert (await gw.complete(MSGS, purpose="test", client_data=False)).provider == "nvidia"
+        nvidia.calls.clear()
+        with pytest.raises(ProviderError) as caught:
+            await gw.complete(MSGS, purpose="test")
+        assert nvidia.calls == [] and caught.value.provider == "cloudflare" and caught.value.model == "cf-small"
+
+
+async def test_a_failure_is_not_reported_as_a_used_up_allowance() -> None:
     broken = cloudflare_like(lambda request: httpx.Response(500))
-    nvidia = backup("nvidia")
     with pytest.raises(ProviderUnavailable):
-        await with_backups(broken, nvidia).complete(MSGS, purpose="test", client_data=False)
-    assert nvidia.calls == []
+        await with_backups(broken, limited("nvidia")).complete(MSGS, purpose="test", client_data=False)
+
+
+async def test_a_provider_with_an_unusable_answer_is_asked_last() -> None:
+    main, nvidia = FakeProvider(name="cloudflare"), backup("nvidia")
+    gw = with_backups(main, nvidia)
+    skip = {"cloudflare"}
+    assert (await gw.complete(MSGS, purpose="t", client_data=False, skip=skip)).provider == "nvidia"
+    assert main.calls == []
+    # A real client has no other provider: the same one is asked again.
+    assert (await gw.complete(MSGS, purpose="t", skip=skip)).provider == "cloudflare"
+    # The backup cannot answer: the main one gets another try.
+    gw = with_backups(main, limited("nvidia"))
+    assert (await gw.complete(MSGS, purpose="t", client_data=False, skip=skip)).provider == "cloudflare"
 
 
 def test_backups_built_only_from_keys_and_never_for_client_data() -> None:

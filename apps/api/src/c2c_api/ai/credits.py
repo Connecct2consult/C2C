@@ -115,5 +115,11 @@ async def task_budget(session: AsyncSession, task_id: uuid.UUID) -> Decimal:
     return Decimal(value)
 
 
+async def unusable_units(session: AsyncSession, task_id: uuid.UUID) -> Decimal:
+    """Units this task used for answers that could not be used (migration 0032)."""
+    value = (await session.execute(text("SELECT c2c.task_unusable_units(:task)"), {"task": task_id})).scalar_one()
+    return Decimal(value)
+
+
 async def wallet(session: AsyncSession, org_id: uuid.UUID) -> CreditWallet | None:
     return (await session.execute(select(CreditWallet).where(CreditWallet.org_id == org_id))).scalar_one_or_none()
