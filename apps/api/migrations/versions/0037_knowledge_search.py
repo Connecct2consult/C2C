@@ -19,6 +19,13 @@ its file, so pieces of a manager-only file stay hidden from everyone else. Piece
 removed by people who manage files. Anyone who can see a piece may fill in its missing numbers
 (only ever from empty to filled), so a search can complete them.
 
+Faster access rules: every rule here, and the existing rule for seeing files (0030), asks "may
+this person read (or manage) files in this company?" for the current company, written as
+``(SELECT c2c.has_org_permission(c2c.current_org_id(), ...))``, next to ``org_id =
+c2c.current_org_id()``. PostgreSQL then works it out once per query instead of once per row; the
+answer is the same, because the row must belong to the current company anyway. Searching 50,000
+pieces was measured before and after (``tests/load/test_knowledge_speed.py``).
+
 No similarity index yet: search first narrows to the pieces this person may see in this company,
 then ranks all of them exactly. A shared index ranks first and filters after, which can drop
 results; at up to 500 files a company the exact ranking takes milliseconds.
@@ -40,11 +47,15 @@ What applying it does (upgrade):
   (version 1, its size, fingerprint, who added it and when). No other data is written.
 * New tables ``knowledge_chunks`` and ``knowledge_document_versions`` with their policies; both
   start empty apart from the history rows above.
+* ``ALTER POLICY knowledge_documents_select``: changes the existing rule for who may see a file
+  (0030) to the faster wording above. Only how it is written changes; who may see which file stays
+  the same (``tests/test_knowledge_access_db.py``).
 * No UPDATE or DELETE of existing rows.
 
 Undo (downgrade): drops the tables ``knowledge_chunks`` and ``knowledge_document_versions``
 (the search pieces and the version history are lost; pieces can be made again from the files'
-text), drops the delete policy and the grants, puts back the old storage rule and drops the
+text), drops the delete policy and the grants, puts back the earlier wording of
+the rule for seeing files, puts back the old storage rule and drops the
 column ``version``. It stops, changing nothing, if a file is by then stored under a ``/v<n>``
 path. The vector extension stays, as other objects may use it.
 """
@@ -71,7 +82,12 @@ GRANT UPDATE (version, size_bytes, sha256, storage_path, scan_status, text_statu
   ON c2c.knowledge_documents TO c2c_app;
 GRANT DELETE ON c2c.knowledge_document_parts TO c2c_app;
 CREATE POLICY knowledge_parts_delete ON c2c.knowledge_document_parts FOR DELETE TO c2c_app
-  USING (org_id = c2c.current_org_id() AND c2c.has_org_permission(org_id, 'knowledge.manage'));
+  USING (org_id = c2c.current_org_id() AND (SELECT c2c.has_org_permission(c2c.current_org_id(), 'knowledge.manage')));
+-- Asked once per query, not once per row: see "Faster access rules" above.
+ALTER POLICY knowledge_documents_select ON c2c.knowledge_documents
+  USING (org_id = c2c.current_org_id()
+         AND (SELECT c2c.has_org_permission(c2c.current_org_id(), 'knowledge.read'))
+         AND (NOT restricted OR (SELECT c2c.has_org_permission(c2c.current_org_id(), 'knowledge.manage'))));
 
 CREATE TABLE c2c.knowledge_document_versions (
   document_id uuid NOT NULL,
@@ -119,17 +135,17 @@ CREATE POLICY knowledge_versions_select ON c2c.knowledge_document_versions FOR S
          AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
 CREATE POLICY knowledge_versions_insert ON c2c.knowledge_document_versions FOR INSERT TO c2c_app
   WITH CHECK (org_id = c2c.current_org_id() AND created_by = c2c.current_user_id()
-              AND c2c.has_org_permission(org_id, 'knowledge.manage')
+              AND (SELECT c2c.has_org_permission(c2c.current_org_id(), 'knowledge.manage'))
               AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
 
 CREATE POLICY knowledge_chunks_select ON c2c.knowledge_chunks FOR SELECT TO c2c_app
   USING (org_id = c2c.current_org_id()
          AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
 CREATE POLICY knowledge_chunks_insert ON c2c.knowledge_chunks FOR INSERT TO c2c_app
-  WITH CHECK (org_id = c2c.current_org_id() AND c2c.has_org_permission(org_id, 'knowledge.manage')
+  WITH CHECK (org_id = c2c.current_org_id() AND (SELECT c2c.has_org_permission(c2c.current_org_id(), 'knowledge.manage'))
               AND EXISTS (SELECT 1 FROM c2c.knowledge_documents d WHERE d.id = document_id));
 CREATE POLICY knowledge_chunks_delete ON c2c.knowledge_chunks FOR DELETE TO c2c_app
-  USING (org_id = c2c.current_org_id() AND c2c.has_org_permission(org_id, 'knowledge.manage'));
+  USING (org_id = c2c.current_org_id() AND (SELECT c2c.has_org_permission(c2c.current_org_id(), 'knowledge.manage')));
 -- Filling in missing numbers only: a filled piece cannot be changed this way.
 CREATE POLICY knowledge_chunks_fill ON c2c.knowledge_chunks FOR UPDATE TO c2c_app
   USING (embedding IS NULL AND org_id = c2c.current_org_id()
@@ -155,6 +171,9 @@ def downgrade() -> None:
         """
         DROP TABLE IF EXISTS c2c.knowledge_chunks, c2c.knowledge_document_versions;
         DROP POLICY IF EXISTS knowledge_parts_delete ON c2c.knowledge_document_parts;
+        ALTER POLICY knowledge_documents_select ON c2c.knowledge_documents
+          USING (org_id = c2c.current_org_id() AND c2c.has_org_permission(org_id, 'knowledge.read')
+                 AND (NOT restricted OR c2c.has_org_permission(org_id, 'knowledge.manage')));
         REVOKE DELETE ON c2c.knowledge_document_parts FROM c2c_app;
         REVOKE UPDATE (version, size_bytes, sha256, storage_path, scan_status, text_status, text_cut)
           ON c2c.knowledge_documents FROM c2c_app;
