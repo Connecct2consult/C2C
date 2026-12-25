@@ -181,7 +181,7 @@ CATALOGUE: list[Metric] = [
         formula=(
             "Projects and deliverables due in the period and finished when the report was made. On time = "
             "finished on or before the due date (UTC day); late = after it. The day is kept from the moment "
-            "the status becomes finished; work finished before C2C kept that day (25 December 2026) is "
+            "the status becomes finished; work finished before C2C kept that day is "
             "counted as 'day not known', never guessed. Reports made before then do not have these numbers."
         ),
         source="c2c.projects, c2c.deliverables (due_date, status, completed_at)",

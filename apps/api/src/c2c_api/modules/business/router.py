@@ -116,7 +116,7 @@ class ProjectOut(BaseModel):
     description: str | None
     created_at: datetime
     updated_at: datetime
-    completed_at: datetime | None = None  # when it was finished; empty if not, or finished before 0036
+    completed_at: datetime | None = None  # when it was finished; empty if not, or finished before 0034
 
 
 class RequestIn(_In):
@@ -149,7 +149,7 @@ class RequestOut(BaseModel):
     project_name: str | None = None
     created_at: datetime
     updated_at: datetime
-    completed_at: datetime | None = None  # when it was finished; empty if not, or finished before 0036
+    completed_at: datetime | None = None  # when it was finished; empty if not, or finished before 0034
 
 
 class DeliverableIn(_In):
@@ -179,7 +179,7 @@ class DeliverableOut(BaseModel):
     description: str | None
     created_at: datetime
     updated_at: datetime
-    completed_at: datetime | None = None  # when it was finished; empty if not, or finished before 0036
+    completed_at: datetime | None = None  # when it was finished; empty if not, or finished before 0034
 
 
 class ClientPage(BaseModel):

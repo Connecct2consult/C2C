@@ -9,7 +9,7 @@ catalogue (modules/metrics, area "reports").
 Dates are UTC calendar days. "Created in the period" uses each record's created_at; "due in the
 period" uses its due date. Work due in the period is counted as finished *now* (when the report
 was made), and, from content version 2 on, as finished on time (on or before its due date), late,
-or on a day not known (finished before finishing days were kept, migration 0036).
+or on a day not known (finished before finishing days were kept, migration 0034).
 """
 
 import uuid

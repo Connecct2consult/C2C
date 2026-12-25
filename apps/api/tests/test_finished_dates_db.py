@@ -1,4 +1,4 @@
-"""When work was finished (backlog E9-6, migration 0036) against a real PostgreSQL: the database
+"""When work was finished (backlog E9-6, migration 0034) against a real PostgreSQL: the database
 keeps the moment a project, request or deliverable becomes finished, keeps it while it stays
 finished, clears it when the work is reopened, and never lets anyone set it by hand. Reports then
 count finished work due in the period as on time, late, or finished on a day not known."""
@@ -74,7 +74,7 @@ async def test_reports_say_on_time_late_or_day_not_known(client, admin_conn) -> 
     open_ = await _post(client, owner, f"{base}/projects", {"name": "Open one", "due_date": tomorrow})
     for p in (late, on_time, unknown):
         await _patch(client, owner, f"{base}/projects/{p['id']}", {"status": "completed"})
-    # Finished before 0036: simulate with the trigger off, as the migration left such rows.
+    # Finished before 0034: simulate with the trigger off, as the migration left such rows.
     await admin_conn.execute("SET session_replication_role = replica")
     await admin_conn.execute("UPDATE c2c.projects SET completed_at = NULL WHERE id = $1", uuid.UUID(unknown["id"]))
     await admin_conn.execute("SET session_replication_role = DEFAULT")

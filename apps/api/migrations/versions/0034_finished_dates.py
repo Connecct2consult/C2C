@@ -10,8 +10,8 @@ count them as "finished, day not known" rather than guessing. Additive.
 
 from alembic import op
 
-revision = "0036_finished_dates"
-down_revision = "0035_agents_read_files"
+revision = "0034_finished_dates"
+down_revision = "0033_marketing_months"
 branch_labels = None
 depends_on = None
 
