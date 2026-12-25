@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, func, select, text
 
 from c2c_api.ai import credits, orchestrator
+from c2c_api.ai.tools import source_label
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
@@ -37,6 +38,7 @@ LIST_LIMIT = 50
 # Ledger entries that change what the company owns (reserve and release only set credits aside).
 BALANCE_KINDS = ("grant", "adjust", "commit", "expire")
 EVENT_LIMIT = 200
+SOURCES_LIMIT = 20
 FINISHED = ("completed", "failed", "needs_input")
 # Live progress: how often the stream looks for new events, how often it sends a keep-alive line,
 # and how long one connection stays open (the browser reconnects after that if still running).
@@ -93,6 +95,15 @@ class EventOut(BaseModel):
     message: str
 
 
+class SourceOut(BaseModel):
+    """A passage from the company's files that the AI read for this task (E7-6)."""
+
+    document_id: uuid.UUID
+    name: str
+    label: str
+    cited: bool  # the answer names it, as [name, label]
+
+
 class TaskOut(TaskSummaryOut):
     request: str
     result: str | None
@@ -108,6 +119,7 @@ class TaskOut(TaskSummaryOut):
     started_at: datetime | None
     steps: list[StepOut]
     events: list[EventOut]
+    sources: list[SourceOut] = []
     # The conversation: earlier requests it follows (oldest first) and the follow-ups made on it.
     earlier: list[TaskSummaryOut] = []
     follow_ups: list[TaskSummaryOut] = []
@@ -163,6 +175,45 @@ async def _get(ctx: OrgContext, task_id: uuid.UUID) -> Task:
     return task
 
 
+async def _sources(ctx: OrgContext, t: Task) -> list[SourceOut]:
+    """Files the AI found for this task (knowledge.search events), only those this person may still
+    see: a file deleted or made managers-only since then is left out, name and all."""
+    rows = (
+        await ctx.session.execute(
+            select(TaskEvent.data).where(TaskEvent.task_id == t.id, TaskEvent.type == "knowledge.found")
+        )
+    ).scalars()
+    found: dict[tuple[str, str], str] = {}
+    for data in rows:
+        items = data.get("sources") if isinstance(data, dict) else None
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict) and item.get("document_id"):
+                found.setdefault((str(item["document_id"]), str(item.get("label", ""))), str(item.get("name", "")))
+    if not found:
+        return []
+    ids = list({doc for doc, _ in found})
+    visible = {
+        str(r)
+        for r in (
+            await ctx.session.execute(
+                text("SELECT id FROM c2c.knowledge_documents WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": ids}
+            )
+        ).scalars()
+    }
+    answer = t.result or ""
+    out = [
+        SourceOut(
+            document_id=uuid.UUID(doc),
+            name=name,
+            label=label,
+            cited=f"[{source_label(name, label)}]" in answer,
+        )
+        for (doc, label), name in found.items()
+        if doc in visible
+    ]
+    return sorted(out, key=lambda s: (not s.cited, s.name, s.label))[:SOURCES_LIMIT]
+
+
 async def _out(ctx: OrgContext, t: Task) -> TaskOut:
     steps = (
         await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == t.id).order_by(TaskStep.position))
@@ -208,6 +259,7 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
             for s in steps
         ],
         events=[EventOut(id=e.id, at=e.at, type=e.type, message=e.message) for e in reversed(list(events))],
+        sources=await _sources(ctx, t),
     )
 
 

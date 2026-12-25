@@ -161,9 +161,12 @@ request holds its permission. Anything else is refused and recorded on the reque
 | `business.summary` | Counts of clients, projects, service requests and deliverables, by status | `business.read` | The same three |
 | `business.records` | Up to 25 names or titles with status and due date, or priority and category for service requests; optionally only open or overdue | `business.read` | The same three |
 | `reports.latest` | Numbers and period of the newest saved business report | `business.read` | The same three |
+| `knowledge.search` | Up to 4 passages (800 characters each) from the company's own files that answer a question, best match first, each with its source (file, and page or sheet). Only files the person who asked may see: managers-only files only for people with `knowledge.manage`. Records which files it found on the task (`knowledge.found`) | `knowledge.read` | Finance, FP&A, Business Analyst, Marketing (migration 0035; Marketing may make 2 tool calls, the others one more than before) |
 | `actions.propose` | Asks a person to approve a change (section 5) | `business.read` | **Nobody yet** |
 
-The four tools in use only read. They never return contact details, descriptions or private notes.
+The five tools in use only read. They never return contact details, descriptions or private notes.
+
+**Answers from files (E7-6).** The result of `knowledge.search` tells the AI to put each passage's source in square brackets right after the fact, as `[Leave policy.txt]` or `[handbook.pdf, Page 2]`, to use only what the passages say, and to say so when the files do not answer. When the specialists' work has such sources, the Executive AI is told to keep them in the final answer. File text is the client's data: it is shown inside the `<<<` `>>>` quote, and any `<<<` or `>>>` in a file is changed so it cannot end the quote early (tested with instructions hidden in a file). The task's answer lists its sources (`sources` in GET `/tasks/{id}`), linked to the files, and leaves out any file the person may no longer see.
 
 ---
 
@@ -318,7 +321,6 @@ The current state is in MASTER_BACKLOG.md, row E5-7.
 
 | What | Waiting for |
 |---|---|
-| Searching the company's documents (`knowledge.search`) | Knowledge Hub (E7), which waits for file storage |
 | Reading financial records (`finance.read_records`) | C2C stores no financial records yet |
 | AI employees asking for approval of changes | Giving them `actions.propose`, then a new evaluation |
 | Sales, Operations and Communication AI | E5-8, after the first release |

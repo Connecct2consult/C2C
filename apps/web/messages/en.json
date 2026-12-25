@@ -3612,6 +3612,8 @@
       "answerLabel": "My answer:"
     },
     "checkNote": "Written by AI. Check figures and conclusions before relying on them.",
+    "sourcesTitle": "From your files",
+    "sourcesLookedAt": "Files looked at",
     "failedGeneric": "This request could not be completed.",
     "failedNoRetry": "Trying this request again would not help. Please send a smaller request, or contact C2C support.",
     "inProgress": "The AI team is working on your request. This page updates by itself.",
@@ -3796,7 +3798,7 @@
   "files": {
     "title": "Files",
     "loading": "Loading files…",
-    "intro": "Your company's documents, kept private to your company. The AI employees do not use them yet.",
+    "intro": "Your company's documents, kept private to your company. The AI employees read the files you may see when they answer, and say which file each fact came from.",
     "addTitle": "Add files",
     "choose": "Choose files",
     "chooseHint": "PDF, Word (.docx), Excel (.xlsx), CSV or text, up to 8 MB each.",

@@ -6308,6 +6308,36 @@
         "title": "SearchResults",
         "type": "object"
       },
+      "SourceOut": {
+        "description": "A passage from the company's files that the AI read for this task (E7-6).",
+        "properties": {
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "name",
+          "label",
+          "cited"
+        ],
+        "title": "SourceOut",
+        "type": "object"
+      },
       "StaffOut": {
         "properties": {
           "display_name": {
@@ -6941,6 +6971,14 @@
           "simulated": {
             "title": "Simulated",
             "type": "boolean"
+          },
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
           },
           "started_at": {
             "anyOf": [
