@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { ApiError, api } from "@/lib/api";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { type FounderOverview, STAGES, percent } from "@/lib/sales";
 import { STAFF_SCREENS, StaffMfaNotice, requireStaff } from "./staff";
 
@@ -11,8 +11,8 @@ export async function generateMetadata() {
   return { title: (await getTranslations("staff"))("homeTitle") };
 }
 
-const OVERVIEW_PERMS = ["platform.orgs.read", "platform.enquiries.read", "platform.sales.read"];
-const LATER = ["revenue", "costs", "churn", "ai", "approvals"] as const;
+const OVERVIEW_PERMS = ["platform.orgs.read", "platform.enquiries.read", "platform.sales.read", "platform.audit.read"];
+const LATER = ["revenue", "costs", "churn"] as const;
 
 /** One figure and the rule that produced it (spec: every metric has a defined calculation). */
 function Stat({ label, value, hint, href }: { label: string; value: string; hint: string; href?: string }) {
@@ -39,7 +39,7 @@ function Stat({ label, value, hint, href }: { label: string; value: string; hint
 async function Overview({ data }: { data: FounderOverview }) {
   const t = await getTranslations("staff");
   const s = await getTranslations("sales");
-  const { customers, enquiries, sales } = data;
+  const { customers, enquiries, sales, ai, approvals } = data;
   const grid = "grid grid-cols-2 gap-3 lg:grid-cols-4";
   return (
     <div className="flex flex-col gap-8">
@@ -143,6 +143,53 @@ async function Overview({ data }: { data: FounderOverview }) {
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {ai ? (
+        <section aria-labelledby="ov-ai">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="ov-ai" className="text-lg font-medium">
+              {t("aiTitle")}
+            </h2>
+            <Link href="/app/platform/ai" className="text-sm text-navy hover:underline">
+              {t("viewAiLog")}
+            </Link>
+          </div>
+          <dl className={grid}>
+            <Stat
+              label={t("aiRequests")}
+              value={formatNumber(ai.last_30_days.requests)}
+              hint={t("aiRequestsHint", { previous: ai.previous_30_days.requests })}
+              href="/app/platform/ai?days=30"
+            />
+            <Stat
+              label={t("aiSuccess")}
+              value={percent(ai.success_rate) ?? t("aiNone")}
+              hint={t("aiSuccessHint", { completed: ai.last_30_days.completed, failed: ai.last_30_days.failed })}
+              href="/app/platform/ai?status=failed&days=30"
+            />
+            <Stat label={t("aiCredits")} value={formatNumber(ai.last_30_days.credits)} hint={t("aiCreditsHint", { previous: ai.previous_30_days.credits })} />
+            <Stat
+              label={t("aiPerTask")}
+              value={ai.credits_per_completed === null || ai.credits_per_completed === undefined ? t("aiNone") : formatNumber(ai.credits_per_completed)}
+              hint={t("aiPerTaskHint")}
+            />
+          </dl>
+          {approvals ? (
+            <dl className={`${grid} mt-3`}>
+              <Stat
+                label={t("approvalsPending")}
+                value={formatNumber(approvals.pending)}
+                hint={t("approvalsPendingHint", { companies: approvals.companies })}
+              />
+              <Stat
+                label={t("approvalsOld")}
+                value={formatNumber(approvals.pending_over_2_days)}
+                hint={approvals.oldest_pending_at ? t("approvalsOldHint", { date: formatDateTime(approvals.oldest_pending_at) }) : t("approvalsNoneHint")}
+              />
+            </dl>
+          ) : null}
         </section>
       ) : null}
 
