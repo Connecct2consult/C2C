@@ -7,12 +7,7 @@ import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDate, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
-import {
-  REPORT_LISTS,
-  type Report,
-  finishedShare,
-  itemHref,
-} from "@/lib/reports";
+import { REPORT_LISTS, type Report, finishedShare, itemHref } from "@/lib/reports";
 import type { Me } from "@/lib/types";
 import { DeleteReportForm } from "./delete-form";
 
@@ -29,29 +24,15 @@ const CREATED = [
   ["deliverables", "deliverables_created"],
   ["clients", "clients_created"],
 ] as const;
-const STATUS_KINDS = [
-  "clients",
-  "projects",
-  "service_requests",
-  "deliverables",
-] as const;
+const STATUS_KINDS = ["clients", "projects", "service_requests", "deliverables"] as const;
 
-function Counts({
-  counts,
-  label,
-}: {
-  counts: Record<string, number>;
-  label: (k: string) => string;
-}) {
-  const entries = Object.entries(counts).sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
-  );
+function Counts({ counts, label }: { counts: Record<string, number>; label: (k: string) => string }) {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {entries.map(([k, n]) => (
         <li key={k}>
-          {label(k)}{" "}
-          <span className="font-semibold tabular-nums">{formatNumber(n)}</span>
+          {label(k)} <span className="font-semibold tabular-nums">{formatNumber(n)}</span>
         </li>
       ))}
     </ul>
@@ -77,39 +58,23 @@ async function ReportView({ params }: Pick<Props, "params">) {
   const b = await getTranslations("business");
   const app = await getTranslations("app");
   const { metrics: m, lists, truncated, generated_on } = report.content;
-  const status = (k: string) =>
-    b.has(`options.status.${k}`) ? b(`options.status.${k}`) : k;
+  const status = (k: string) => (b.has(`options.status.${k}`) ? b(`options.status.${k}`) : k);
   const how = (id: string) => (
-    <Link
-      href={`/app/metrics#${id}`}
-      className="text-xs text-navy hover:underline"
-    >
+    <Link href={`/app/metrics#${id}`} className="text-xs text-navy hover:underline">
       {app("howCalculated")}
     </Link>
   );
-  const due = (
-    label: string,
-    finished: number,
-    total: number,
-    onTime?: number | null,
-    late?: number | null,
-  ) => {
+  const due = (label: string, finished: number, total: number, onTime?: number | null, late?: number | null) => {
     const share = finishedShare(finished, total);
     return (
       <div>
         <p className="text-sm text-text-muted">{label}</p>
-        <p className="font-display text-3xl text-navy tabular-nums">
-          {formatNumber(total)}
-        </p>
+        <p className="font-display text-3xl text-navy tabular-nums">{formatNumber(total)}</p>
         <p className="text-xs text-text-muted">
-          {share === null
-            ? t("finishedNone")
-            : t("finishedOf", { finished, due: total, share })}
+          {share === null ? t("finishedNone") : t("finishedOf", { finished, due: total, share })}
         </p>
         {onTime != null && late != null && finished > 0 ? (
-          <p className="text-xs text-text-muted">
-            {t("onTimeLate", { onTime, late })}
-          </p>
+          <p className="text-xs text-text-muted">{t("onTimeLate", { onTime, late })}</p>
         ) : null}
       </div>
     );
@@ -118,18 +83,11 @@ async function ReportView({ params }: Pick<Props, "params">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-display text-3xl text-navy break-words">
-          {report.title}
-        </h1>
+        <h1 className="font-display text-3xl text-navy break-words">{report.title}</h1>
         <p className="mt-1 text-sm">
-          {t("period", {
-            start: formatDate(report.period_start),
-            end: formatDate(report.period_end),
-          })}
+          {t("period", { start: formatDate(report.period_start), end: formatDate(report.period_end) })}
         </p>
-        <p className="text-sm text-text-muted">
-          {t("madeOn", { date: formatDate(generated_on) })}
-        </p>
+        <p className="text-sm text-text-muted">{t("madeOn", { date: formatDate(generated_on) })}</p>
       </div>
 
       <section aria-labelledby="rep-numbers" className="flex flex-col gap-4">
@@ -144,12 +102,8 @@ async function ReportView({ params }: Pick<Props, "params">) {
           <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {CREATED.map(([kind, key]) => (
               <li key={kind}>
-                <p className="text-sm text-text-muted">
-                  {t(`createdKinds.${kind}`)}
-                </p>
-                <p className="font-display text-3xl text-navy tabular-nums">
-                  {formatNumber(m[key])}
-                </p>
+                <p className="text-sm text-text-muted">{t(`createdKinds.${kind}`)}</p>
+                <p className="font-display text-3xl text-navy tabular-nums">{formatNumber(m[key])}</p>
               </li>
             ))}
           </ul>
@@ -157,10 +111,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
             <div>
               <p className="mb-1 text-sm text-text-muted">{t("byCategory")}</p>
               {Object.keys(m.requests_by_category).length ? (
-                <Counts
-                  counts={m.requests_by_category}
-                  label={(k) => b(`options.category.${k}`)}
-                />
+                <Counts counts={m.requests_by_category} label={(k) => b(`options.category.${k}`)} />
               ) : (
                 <p className="text-sm">{t("noneInPeriod")}</p>
               )}
@@ -168,10 +119,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
             <div>
               <p className="mb-1 text-sm text-text-muted">{t("byPriority")}</p>
               {Object.keys(m.requests_by_priority).length ? (
-                <Counts
-                  counts={m.requests_by_priority}
-                  label={(k) => b(`options.priority.${k}`)}
-                />
+                <Counts counts={m.requests_by_priority} label={(k) => b(`options.priority.${k}`)} />
               ) : (
                 <p className="text-sm">{t("noneInPeriod")}</p>
               )}
@@ -186,13 +134,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
               {how("reports.due")}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              {due(
-                t("dueProjects"),
-                m.projects_due_finished,
-                m.projects_due,
-                m.projects_due_on_time,
-                m.projects_due_late,
-              )}
+              {due(t("dueProjects"), m.projects_due_finished, m.projects_due, m.projects_due_on_time, m.projects_due_late)}
               {due(
                 t("dueDeliverables"),
                 m.deliverables_due_finished,
@@ -202,13 +144,9 @@ async function ReportView({ params }: Pick<Props, "params">) {
               )}
             </div>
             {m.projects_due_on_time == null ? (
-              <p className="mt-3 text-xs text-text-muted">
-                {t("onTimeNotKept")}
-              </p>
+              <p className="mt-3 text-xs text-text-muted">{t("onTimeNotKept")}</p>
             ) : m.due_finished_day_unknown ? (
-              <p className="mt-3 text-xs text-text-muted">
-                {t("onTimeUnknown", { n: m.due_finished_day_unknown })}
-              </p>
+              <p className="mt-3 text-xs text-text-muted">{t("onTimeUnknown", { n: m.due_finished_day_unknown })}</p>
             ) : null}
           </div>
           <div className={box}>
@@ -216,9 +154,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
               <h3 className="font-medium">{t("overdueTitle")}</h3>
               {how("reports.overdue")}
             </div>
-            <p
-              className={`mt-3 font-display text-3xl text-navy tabular-nums ${m.overdue_open > 0 ? "text-danger" : ""}`}
-            >
+            <p className={`mt-3 font-display text-3xl text-navy tabular-nums ${m.overdue_open > 0 ? "text-danger" : ""}`}>
               {formatNumber(m.overdue_open)}
             </p>
             <p className="text-xs text-text-muted">{t("overdueHint")}</p>
@@ -234,9 +170,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
           <dl className="mt-3 grid gap-3 sm:grid-cols-2">
             {STATUS_KINDS.map((k) => (
               <div key={k}>
-                <dt className="text-sm text-text-muted">
-                  {t(`kindsStatus.${k}`)}
-                </dt>
+                <dt className="text-sm text-text-muted">{t(`kindsStatus.${k}`)}</dt>
                 <dd>
                   {Object.keys(m.status_now[k]).length ? (
                     <Counts counts={m.status_now[k]} label={status} />
@@ -264,10 +198,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
             return (
               <div key={name} className={box}>
                 <h3 className="font-medium">
-                  {t(`lists.${name}`)}{" "}
-                  <span className="text-text-muted tabular-nums">
-                    ({formatNumber(items.length)})
-                  </span>
+                  {t(`lists.${name}`)} <span className="text-text-muted tabular-nums">({formatNumber(items.length)})</span>
                 </h3>
                 {items.length === 0 ? (
                   <p className="mt-2 text-sm">{t("listEmpty")}</p>
@@ -275,27 +206,18 @@ async function ReportView({ params }: Pick<Props, "params">) {
                   <ul className="mt-2 divide-y divide-border">
                     {items.map((item) => (
                       <li key={`${item.kind}-${item.id}`} className="py-2">
-                        <Link
-                          href={itemHref(orgId, item)}
-                          className="break-words text-navy hover:underline"
-                        >
+                        <Link href={itemHref(orgId, item)} className="break-words text-navy hover:underline">
                           {item.title}
                         </Link>
                         <p className="text-xs text-text-muted">
                           {t(`kinds.${item.kind}`)} · {status(item.status)} ·{" "}
-                          {dated
-                            ? t("dueOn", { date: formatDate(item.date) })
-                            : t("addedOn", { date: formatDate(item.date) })}
+                          {dated ? t("dueOn", { date: formatDate(item.date) }) : t("addedOn", { date: formatDate(item.date) })}
                         </p>
                       </li>
                     ))}
                   </ul>
                 )}
-                {truncated.includes(name) ? (
-                  <p className="mt-2 text-xs text-text-muted">
-                    {t("truncated")}
-                  </p>
-                ) : null}
+                {truncated.includes(name) ? <p className="mt-2 text-xs text-text-muted">{t("truncated")}</p> : null}
               </div>
             );
           })}
@@ -303,10 +225,7 @@ async function ReportView({ params }: Pick<Props, "params">) {
       </section>
 
       {perms.has("business.delete") ? (
-        <section
-          aria-labelledby="rep-delete"
-          className={`${box} border-danger/40`}
-        >
+        <section aria-labelledby="rep-delete" className={`${box} border-danger/40`}>
           <h2 id="rep-delete" className="mb-3 text-lg font-medium">
             {t("deleteTitle")}
           </h2>
