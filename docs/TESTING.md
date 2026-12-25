@@ -54,6 +54,12 @@ Totals on 2026-12-14: **77 API tests (3 need Redis), 55 web unit tests, 9 browse
 | 7 | Revoked credentials cannot keep being used | `test_tenancy_db.py` (revoked and expired invitations; a member who leaves loses access); `test_security_critical_db.py` (removed by the owner: every endpoint 404 with the same sign-in); `test_support_db.py` (ended support access 404 at once; staff role revoked); `test_security_critical_db.py` (signed out: the same token gets 401 at once; another person's or an expired session does not count) | **Yes.** The API checks the token's Supabase session still exists (`c2c.current_session_is_active`, migration 0027) |
 | 8 | Deleted documents are no longer retrievable through AI search | — | **Pending with files and knowledge (Phase 7, E7)** |
 
+## Speed check (E13-1)
+
+`C2C_LOAD=1 uv run pytest tests/load -s` (in `apps/api`, about a minute) fills a throwaway database with 1,000 made-up companies and one very large one (5,000 clients, 10,000 deliverables, 3,000 AI tasks), then times every page's data and fails if a usual time is over 200 ms. It is not part of the normal tests or CI. It measures the API and the database on one computer, without the internet, the sign-in service or the AI, so it shows what grows with data, not what a visitor waits on the free server.
+
+Result 2026-12-26, before and after migration 0037 and the two list fixes: large company's overview 1,771 to 101 ms, approvals (200) 1,570 to 64 ms, search 1,144 to 69 ms, staff overview 2,240 to 164 ms, 20 overviews at once 8.5 s to 0.7 s (slowest). `tests/test_access_checks_db.py` compares what seven kinds of people can read under the old and the new access rules: identical.
+
 ## Not yet tested (honest gaps)
 - (Done 2026-12-12: all 45 API tests also pass on Supabase's PostgreSQL 17 with `TEST_DATABASE_URL`.)
 - mypy (blocked locally by Smart App Control; runs in CI).

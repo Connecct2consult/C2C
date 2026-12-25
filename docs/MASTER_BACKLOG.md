@@ -169,4 +169,4 @@
 | E12-1 | Hindi, Spanish, French, Arabic translations + RTL QA | Translators |
 | E12-2 | Voice interface, meeting intelligence | — |
 | E12-3 | n8n customer automations (licence check, D-11) | — |
-| E13-1 | Load/performance tests, backup + restore drills, runbooks, hosting (D-13), production deploy (**approval required**) | Hosting accounts |
+| E13-1 | Load/performance tests, backup + restore drills, runbooks, hosting (D-13), production deploy (**approval required**) | Hosting accounts. Speed check done 2026-12-26 (`apps/api/tests/load`, 1,000 made-up companies and one very large one): the access rules were asked for every row and are now asked once (migration 0037), the approvals list and the people list read less. Large company's overview 1.8 s to 0.1 s, staff overview 2.2 s to 0.2 s, in the API and database alone. **Left:** pages in the staff company list (all companies are sent at once), a check on the real hosting, the rest of this item |

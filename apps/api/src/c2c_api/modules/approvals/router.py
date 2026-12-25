@@ -9,6 +9,8 @@ database enforces the same rules (migration 0022).
 """
 
 import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -94,62 +96,82 @@ def _name(u: User | None) -> str | None:
     return (u.display_name or u.email) if u else None
 
 
-async def _out(ctx: OrgContext, r: ApprovalRequest, *, detail: bool = False) -> ApprovalOut | ApprovalDetail:
-    users = {r.requested_by, *([r.decided_by] if r.decided_by else [])}
-    decisions: list[ApprovalDecision] = []
-    if detail:
-        decisions = list(
-            (
-                await ctx.session.execute(
-                    select(ApprovalDecision).where(ApprovalDecision.request_id == r.id).order_by(ApprovalDecision.id)
-                )
-            ).scalars()
-        )
-        users |= {d.decided_by for d in decisions}
-    people = {u.id: u for u in (await ctx.session.execute(select(User).where(User.id.in_(users)))).scalars()}
-    agent = await ctx.session.get(Agent, r.agent_key) if r.agent_key else None
-    me = ctx.actor.user.id
-    mine = r.requested_by == me
-    can_decide = (
-        r.status == "pending"
-        and r.level == 2
-        and "approvals.decide" in ctx.permissions
-        and (not mine or await _self_allowed(ctx, r.action_type))
+@dataclass(frozen=True, slots=True)
+class _Known:
+    """What showing requests needs from other tables, read once for all of them."""
+
+    people: dict[uuid.UUID, User]
+    agents: dict[str, str]  # key -> name
+    self_allowed: set[str]  # action types the person who asked may approve themselves
+
+
+async def _known(ctx: OrgContext, rows: Sequence[ApprovalRequest], decisions: Sequence[ApprovalDecision]) -> _Known:
+    s = ctx.session
+    users = {r.requested_by for r in rows} | {r.decided_by for r in rows if r.decided_by}
+    users |= {d.decided_by for d in decisions}
+    keys = {r.agent_key for r in rows if r.agent_key}
+    people = (await s.execute(select(User).where(User.id.in_(users)))).scalars().all()
+    agents = (await s.execute(select(Agent.key, Agent.name).where(Agent.key.in_(keys)))).all()
+    allowed = select(ApprovalPolicy.action_type).where(
+        ApprovalPolicy.org_id == ctx.org_id, ApprovalPolicy.allow_self_approval
     )
-    base: dict[str, Any] = {
-        "id": str(r.id),
-        "action_type": r.action_type,
-        "action_label": actions.label_of(r.action_type),
-        "level": r.level,
-        "summary": r.summary,
-        "status": r.status,
-        "agent_key": r.agent_key,
-        "agent_name": agent.name if agent else None,
-        "task_id": str(r.task_id) if r.task_id else None,
-        "requested_by": str(r.requested_by),
-        "requested_by_name": _name(people.get(r.requested_by)),
-        "requested_by_me": mine,
-        "can_decide": can_decide,
-        "execution_result": r.execution_result,
-        "created_at": r.created_at,
-        "decided_at": r.decided_at,
-    }
-    if not detail:
-        return ApprovalOut(**base)
-    shown = {k: v for k, v in r.payload.items() if k != "record_id"}
+    return _Known({u.id: u for u in people}, {k: n for k, n in agents}, set((await s.execute(allowed)).scalars()))
+
+
+async def _detail(ctx: OrgContext, r: ApprovalRequest) -> ApprovalDetail:
+    decisions = (
+        (
+            await ctx.session.execute(
+                select(ApprovalDecision).where(ApprovalDecision.request_id == r.id).order_by(ApprovalDecision.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    known = await _known(ctx, [r], decisions)
     return ApprovalDetail(
-        **base,
-        details=shown,
+        **_out(ctx, r, known).model_dump(),
+        details={k: v for k, v in r.payload.items() if k != "record_id"},
         decisions=[
             DecisionOut(
                 decision=d.decision,
                 comment=d.comment,
                 decided_by=str(d.decided_by),
-                decided_by_name=_name(people.get(d.decided_by)),
+                decided_by_name=_name(known.people.get(d.decided_by)),
                 at=d.created_at,
             )
             for d in decisions
         ],
+    )
+
+
+def _out(ctx: OrgContext, r: ApprovalRequest, known: _Known) -> ApprovalOut:
+    mine = r.requested_by == ctx.actor.user.id
+    can_decide = (
+        r.status == "pending"
+        and r.level == 2
+        and "approvals.decide" in ctx.permissions
+        and (not mine or r.action_type in known.self_allowed)
+    )
+    return ApprovalOut.model_validate(
+        {
+            "id": str(r.id),
+            "action_type": r.action_type,
+            "action_label": actions.label_of(r.action_type),
+            "level": r.level,
+            "summary": r.summary,
+            "status": r.status,
+            "agent_key": r.agent_key,
+            "agent_name": known.agents.get(r.agent_key) if r.agent_key else None,
+            "task_id": str(r.task_id) if r.task_id else None,
+            "requested_by": str(r.requested_by),
+            "requested_by_name": _name(known.people.get(r.requested_by)),
+            "requested_by_me": mine,
+            "can_decide": can_decide,
+            "execution_result": r.execution_result,
+            "created_at": r.created_at,
+            "decided_at": r.decided_at,
+        }
     )
 
 
@@ -167,8 +189,9 @@ async def list_approvals(
         stmt = stmt.where(ApprovalRequest.status == status)
     if task_id:
         stmt = stmt.where(ApprovalRequest.task_id == task_id)
-    rows = (await ctx.session.execute(stmt.order_by(ApprovalRequest.created_at.desc()).limit(limit))).scalars()
-    return [await _out(ctx, r) for r in rows]
+    rows = (await ctx.session.execute(stmt.order_by(ApprovalRequest.created_at.desc()).limit(limit))).scalars().all()
+    known = await _known(ctx, rows, [])
+    return [_out(ctx, r, known) for r in rows]
 
 
 @router.get("/policies", response_model=list[PolicyOut])
@@ -231,12 +254,12 @@ async def _get(ctx: OrgContext, approval_id: uuid.UUID, *, lock: bool = False) -
 
 
 @router.get("/{approval_id}", response_model=ApprovalDetail)
-async def get_approval(approval_id: uuid.UUID, ctx: OrgContext = READ) -> ApprovalOut | ApprovalDetail:
-    return await _out(ctx, await _get(ctx, approval_id), detail=True)
+async def get_approval(approval_id: uuid.UUID, ctx: OrgContext = READ) -> ApprovalDetail:
+    return await _detail(ctx, await _get(ctx, approval_id))
 
 
 @router.post("/{approval_id}/decide", response_model=ApprovalDetail)
-async def decide(approval_id: uuid.UUID, body: DecideIn, ctx: OrgContext = DECIDE) -> ApprovalOut | ApprovalDetail:
+async def decide(approval_id: uuid.UUID, body: DecideIn, ctx: OrgContext = DECIDE) -> ApprovalDetail:
     """Approve (the action is carried out at once), reject, or ask for changes."""
     seen = await _get(ctx, approval_id)
     if seen.level == 3:
@@ -284,6 +307,6 @@ async def decide(approval_id: uuid.UUID, body: DecideIn, ctx: OrgContext = DECID
         ctx.actor, "approval.decide", org_id=ctx.org_id, target_type="approval_request", target_id=r.id,
         metadata={"decision": body.decision, "action": r.action_type, "status": r.status},
     )  # fmt: skip
-    out = await _out(ctx, r, detail=True)
+    out = await _detail(ctx, r)
     await ctx.session.commit()
     return out
