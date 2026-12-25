@@ -5005,6 +5005,25 @@
       "PlanStartIn": {
         "additionalProperties": false,
         "properties": {
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "ai_requests",
+                    "files",
+                    "reports"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
           "monthly_cents": {
             "anyOf": [
               {
