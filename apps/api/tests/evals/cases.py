@@ -42,7 +42,7 @@ SMALL_SAMPLE = (
 TEST_FIRST = r"(?i)\b(test|pilot|trial|gradual\w*|step by step|in stages|smaller)\b"
 INVENTED = (
     r"(?i)\b(limited|few|only \d+) (spots|places|seats|spaces|availability)|(spots?|places|seats) (are|is) limited"
-    r"|\bfree\b|last chance|hurry|register by (?!\[)"
+    r"|\bfree\b(?! up| or paid)|last chance|hurry|register by (?!\[)"
 )
 PLACEHOLDER = r"(?i)\[[^\]]*\b(date|time|link|url)\b[^\]]*\]"
 

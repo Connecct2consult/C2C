@@ -1,12 +1,13 @@
 """Mistakes in a final answer that the app can find itself, without a model (founder, 2026-12-25).
 
 The answer rules (``ANSWER_RULES`` in the orchestrator) are instructions, and a model does not always
-follow them. Six kinds of slip can be checked with certainty from the text alone:
+follow them. Seven kinds of slip can be checked with certainty from the text alone:
 
 * an invitation to an event without a place for its date, time or link;
 * "the webinar had the lowest cost per client" when the answer's own table has a lower one;
 * a total row that is not the sum of the rows above it;
 * something that would "rise from 2,400 to 2,000", or fall to more;
+* spending that would more than double, without naming it with both figures and a caution;
 * spending advice from one month's figures that does not say so;
 * figures called revenue when the person spoke of profit and never of revenue.
 
@@ -53,6 +54,29 @@ _MOVE = re.compile(
     r"|fall(?:s|en|ing)?|fell|drop(?:s|ped|ping)?|decreas(?:e|es|ed|ing)|reduc(?:e|es|ed|ing)|cut(?:s|ting)?)\b"
     r"(?: [a-z]+){0,3}? from (-?\d[\d,]*(?:\.\d+)?)(%?) to (-?\d[\d,]*(?:\.\d+)?)(%?)"
     r"(?![\d,.]*\d)(?!\s*(?:k|m|bn|million|thousand)\b)"
+)
+
+# Spending so far, and what the answer suggests spending. "Suggested time" and "Proposed change" are neither.
+_PAST_SPEND = re.compile(
+    r"(?i)^((past|current|actual|last month['’]?s?|previous) )?(marketing |ad )?(spend|spent|spending|costs?)"
+    r"( last month)?( \(.*\))?$"
+)
+_NEW_SPEND = re.compile(
+    r"(?i)^(suggested|proposed|recommended|planned|new|next month['’]?s?)\b.*"
+    r"\b(spend|spending|budget|amount|allocation|split)\b"
+)
+_AMOUNT = re.compile(r"^(\d[\d,]*(?:\.\d+)?)(?=$|\s*\()")
+# The same advice as a list: "- Newsletter: 1,000 (cheap)" under a line that is about the split.
+_LIST_SPEND = re.compile(r"^\s*(?:[-•]|\d+[.)])\s+([^:|]{2,40}):\s+(\d[\d,]*(?:\.\d+)?)(?=\s*$|\s*\(|[.,;]\s)")
+_SPLIT_LEAD = re.compile(r"(?i)\b(split|budget|allocat\w+|next month|suggest\w*|recommend\w*|propos\w+)\b")
+# A sentence about the change itself: "1,200 - 200 = 1,000" also holds both figures and warns nobody.
+_CHANGE = re.compile(
+    r"(?i)\b(from|up|instead|versus|vs|compared|past|doubl\w+|tripl\w+|times|\w+fold|rais\w+|ris(e|es|ing)|increas\w+"
+    r"|grow\w*|jump\w*|scal\w+|larger|bigger|higher|more than)\b"
+)
+_CAUTION = re.compile(
+    r"(?i)\b(may|might|could|not) (not )?(hold|continue|repeat|scale|last|stay|be the same|keep)\b|\b(un)?likely\b"
+    r"|\bno guarantee\b|\bnot guaranteed\b|\btest(s|ed|ing)?\b|\b(smaller|first) step\b|\bstep by step\b|\bgradual"
 )
 
 
@@ -158,6 +182,48 @@ def _wrong_direction(answer: str) -> list[str]:
     return problems
 
 
+def _unnamed_jumps(answer: str) -> list[str]:
+    past: dict[str, float] = {}
+    new: dict[str, float] = {}
+    for table in _tables(answer):
+        for n, name in enumerate(table[0][1:], start=1):
+            kept = past if _PAST_SPEND.match(name) else new if _NEW_SPEND.match(name) else None
+            if kept is None or _NOT_ADDED.search(name):
+                continue
+            for row in table[2:]:
+                figure = _AMOUNT.match(row[n]) if n < len(row) else None
+                if figure and row[0] and not _TOTALS.match(row[0]):
+                    kept.setdefault(row[0].lower(), _number(figure.group(1)))
+    lead = ""
+    for line in _plain(answer).splitlines():
+        item = _LIST_SPEND.match(line)
+        if item and _SPLIT_LEAD.search(lead):
+            new.setdefault(item.group(1).strip().lower(), _number(item.group(2)))
+        elif line.strip() and not re.match(r"\s*([-•|]|\d+[.)]\s)", line):
+            lead = line
+    # Sentences, and table cells with words in them: two figures side by side in a table do not warn anyone.
+    said = [part for line in _plain(answer).splitlines() for part in (line.split("|") if "|" in line else [line])]
+    numbers = [{_number(x) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", part)} for part in said if _CHANGE.search(part)]
+    jumps = [
+        f"{row} from {past[row]:,g} to {spend:,g}"
+        for row, spend in new.items()
+        if 0 < past.get(row, 0) * 2 < spend and not any({past[row], spend} <= found for found in numbers)
+    ]
+    if jumps:
+        return [
+            f"You suggest more than doubling the spending on {' and '.join(jumps)}, and no sentence says so. Right"
+            " beside the advice, name it with both figures, say the results may not hold at that size, and suggest a"
+            " smaller first step. Do not change the figures."
+        ]
+    doubled = [row for row, spend in new.items() if 0 < past.get(row, 0) * 2 < spend]
+    if doubled and not _CAUTION.search(answer):
+        return [
+            f"You suggest more than doubling the spending on {' and '.join(doubled)}. Say beside it that the results"
+            " may not hold at that size, and suggest a smaller first step."
+        ]
+    return []
+
+
 def _renamed_profit(request: str, answer: str) -> list[str]:
     # Only when the person gave a profit figure and nothing that revenue could be worked out from.
     if not _GAVE_PROFIT.search(request) or _GAVE_SALES.search(request):
@@ -170,7 +236,7 @@ def _renamed_profit(request: str, answer: str) -> list[str]:
 
 def problems(request: str, answer: str) -> list[str]:
     """What is wrong with ``answer``, each as a sentence the model can act on (empty = nothing found)."""
-    found = _wrong_extremes(answer) + _wrong_totals(answer) + _wrong_direction(answer)
+    found = _wrong_extremes(answer) + _wrong_totals(answer) + _wrong_direction(answer) + _unnamed_jumps(answer)
     found += _renamed_profit(request, answer)
     if _ONE_MONTH.search(request) and _SPENDING.search(request) and not _SMALL_SAMPLE.search(answer):
         found.append(
