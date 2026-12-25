@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, func, select, text
 
 from c2c_api.ai import credits, orchestrator
-from c2c_api.ai.tools import found_sources, source_label
+from c2c_api.ai.tools import conversation, found_sources, source_label
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
@@ -177,11 +177,20 @@ async def _get(ctx: OrgContext, task_id: uuid.UUID) -> Task:
 
 async def _sources(ctx: OrgContext, t: Task) -> list[SourceOut]:
     """Files the AI was given for this task, only those this person may see now: a file deleted or
-    made managers-only since then is left out entirely. The answer's own text is not changed."""
+    made managers-only since then is left out entirely. From the earlier requests of the same
+    conversation, only those this answer cites. The answer's own text is not changed."""
     answer = t.result or ""
+    own = await found_sources(ctx.session, t.id)
+    seen = {(d, label) for d, _, label in own}
+    earlier = await conversation(ctx.session, t.id, orchestrator.CONVERSATION_TURNS)
     out = [
         SourceOut(document_id=doc, name=name, label=label, cited=f"[{source_label(name, label)}]" in answer)
-        for doc, name, label in await found_sources(ctx.session, t.id)
+        for doc, name, label in own
+    ]
+    out += [
+        SourceOut(document_id=doc, name=name, label=label, cited=True)
+        for doc, name, label in await found_sources(ctx.session, earlier[1:])
+        if (doc, label) not in seen and f"[{source_label(name, label)}]" in answer
     ]
     return sorted(out, key=lambda s: (not s.cited, s.name, s.label))[:SOURCES_LIMIT]
 

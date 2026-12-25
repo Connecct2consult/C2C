@@ -301,3 +301,61 @@ async def test_deleted_files_are_no_longer_found_by_ai_search(client, admin_conn
     assert "Old prices" not in (after["result"] or "")  # its mark matches nothing found now: removed
     again = await _get(client, owner, org, before["id"])
     assert all(s["name"] != "Old prices.txt" for s in again["sources"])  # the earlier task no longer lists it
+
+
+async def test_the_whole_passage_reaches_the_ai(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """A piece is about 1,500 characters. The answer may sit at its very end, so the AI gets the
+    whole piece, never only its beginning."""
+    filler = " ".join(f"Rule {n}: staff book travel through the office and keep every receipt." for n in range(19))
+    text = f"Travel policy\n\n{filler} Hotel nights are paid up to ZEBRA-170 a night."
+    assert 1300 < len(text) < 1500  # one piece
+    owner = TestUser("kai-long")
+    org = await _company(client, admin_conn, owner, "Long Co")
+    assert (await _add(client, owner, org, "Travel policy.txt", text.encode())).status_code == 201
+    pieces = await admin_conn.fetchval(
+        "SELECT count(*) FROM c2c.knowledge_chunks c JOIN c2c.knowledge_documents d ON d.id = c.document_id"
+        " WHERE d.org_id = $1",
+        uuid.UUID(org),
+    )
+    assert pieces == 1
+    actions = iter([_act("tool", "knowledge.search", "hotel nights paid"), _act("final", answer="## Summary\nSee.")])
+    fake = _use(monkeypatch, _responder(actions, "Up to 170 a night [Travel policy.txt]."))
+    task = await _get(client, owner, org, (await _create(client, owner, org, "How much may a hotel night cost?"))["id"])
+    assert task["status"] == "completed", task
+    given = _found(_results(fake)[0])["found"]
+    assert text.index("ZEBRA-170") > 1200 and "ZEBRA-170" in given[0]["text"]  # in the last 200
+
+
+async def test_a_follow_up_keeps_the_sources_of_the_earlier_answer(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """ "Make that shorter" may not search again: the marks of the earlier answer in the same
+    conversation stay, invented ones still go, and the follow-up lists the earlier source it cites."""
+    owner = TestUser("kai-follow")
+    org = await _company(client, admin_conn, owner, "Follow Co")
+    assert (await _add(client, owner, org, "Leave policy.txt", LEAVE.encode())).status_code == 201
+    actions = iter([_act("tool", "knowledge.search", "paid leave days"), _act("final", answer="## Summary\nSee.")])
+    _use(monkeypatch, _responder(actions))
+    first = await _get(client, owner, org, (await _create(client, owner, org, "How much paid leave do we get?"))["id"])
+    assert "[Leave policy.txt]" in first["result"]
+
+    actions = iter([_act("final", answer="## Summary\nShorter.")])  # no search this time
+    _use(monkeypatch, _responder(actions, "25 days [Leave policy.txt]. See also [Made up.pdf]."))
+    r = await client.post(
+        f"/v1/orgs/{org}/tasks",
+        json={"request": "Make that shorter.", "follows_task_id": first["id"]},
+        headers=owner.headers,
+    )
+    assert r.status_code == 202, r.text
+    await orchestrator.drain()
+    second = await _get(client, owner, org, r.json()["id"])
+    assert second["status"] == "completed", second
+    assert "[Leave policy.txt]" in second["result"]  # a real source from earlier in the conversation
+    assert "Made up" not in second["result"]
+    assert [(s["name"], s["cited"]) for s in second["sources"]] == [("Leave policy.txt", True)]
+
+
+def test_long_file_names_keep_their_extension() -> None:
+    label = tools.source_label("Quarterly board pack " * 10 + "final.pdf", "Page 3")
+    name = label.split(", Page 3")[0]
+    assert len(name) <= tools.NAME_MAX and name.endswith("final.pdf")
+    assert orchestrator.CITATION.fullmatch(f"[{label}]")
+    assert orchestrator.keep_found_marks(f"Revenue rose [{label}].", {label}) == f"Revenue rose [{label}]."

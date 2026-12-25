@@ -48,6 +48,7 @@ from c2c_api.ai.tools import (
     ToolContext,
     ToolInputError,
     after_result,
+    conversation,
     found_sources,
     has_permission,
     source_label,
@@ -320,9 +321,12 @@ def keep_found_marks(answer: str, found: set[str]) -> str:
 
 
 async def _found(who: Who) -> set[str]:
-    """The sources knowledge.search gave the AI for this task, as cited ("name, place")."""
+    """The sources knowledge.search gave the AI for this task and the earlier requests of the same
+    conversation, as cited ("name, place"): a follow-up such as "make that shorter" may keep marks
+    from the earlier answer without searching again."""
     async with task_session(who) as s:
-        return {source_label(name, label) for _, name, label in await found_sources(s, who.task_id)}
+        tasks = await conversation(s, who.task_id, CONVERSATION_TURNS)
+        return {source_label(name, label) for _, name, label in await found_sources(s, tasks)}
 
 
 DATA_NOTE = (
@@ -717,7 +721,7 @@ async def _use_tool(who: Who, position: int, agent: AgentSpec, action: Action, u
                 " you do it yourself.",
                 tool=name,
             )  # fmt: skip
-        return output[:4000]
+        return output[: tool.max_output]
 
 
 # ---------- the three steps ----------

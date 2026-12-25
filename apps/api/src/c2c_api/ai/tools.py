@@ -31,7 +31,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.ai import actions
 from c2c_api.core import notify
-from c2c_api.db.models import ApprovalRequest, BusinessReport, Client, Deliverable, Project, ServiceRequest, TaskEvent
+from c2c_api.db.models import (
+    ApprovalRequest,
+    BusinessReport,
+    Client,
+    Deliverable,
+    Project,
+    ServiceRequest,
+    Task,
+    TaskEvent,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +63,7 @@ class Tool:
     looks_up: str = ""  # what it reads in C2C, told to the Executive AI so it assigns instead of asking
     # Slow outside work (an AI call) done before the database session opens; its result is ctx.prepared.
     prepare: Callable[[str], Awaitable[Any]] | None = None
+    max_output: int = 4000  # characters of its reply the model is given at most
 
 
 class ToolInputError(ValueError):
@@ -250,8 +260,9 @@ async def _reports_latest(ctx: ToolContext, _: str) -> str:
 
 # ---------- knowledge.search (E7-4, E7-6) ----------
 KNOWLEDGE_HITS = 4
-KNOWLEDGE_TEXT = 800  # characters of each passage at most
-KNOWLEDGE_ROOM = 3800  # the reply must fit in what a tool may return (4,000), so whole passages only
+# Whole passages only (a piece is about 1,500 characters, chunks.SIZE): a part cut off could be the
+# very sentence that answers. As many as fit, best first; four fit in this room.
+KNOWLEDGE_ROOM = 7000
 NAME_MAX = 100
 
 
@@ -262,9 +273,16 @@ def _clean(text: str, limit: int) -> str:
     return re.sub(r"\s+", " ", text).strip()[:limit]
 
 
+def _short_name(name: str) -> str:
+    """A long file name is shortened in the middle, so its end and its extension stay: a mark for
+    it must still look like a file to be checked."""
+    name = _clean(name, 10_000)
+    return name if len(name) <= NAME_MAX else f"{name[: NAME_MAX - 31].rstrip()}...{name[-28:].lstrip()}"
+
+
 def source_label(name: str, label: str) -> str:
     """How a source is cited, without the brackets: "handbook.txt, Page 2" (or the name alone)."""
-    name, label = _clean(name, NAME_MAX), _clean(label, 60)
+    name, label = _short_name(name), _clean(label, 60)
     return f"{name}, {label}" if label else name
 
 
@@ -291,7 +309,7 @@ async def _knowledge_search(ctx: ToolContext, raw: str) -> str:
     found: list[dict[str, str]] = []
     given: list[Any] = []
     for h in hits:
-        item = {"source": source_label(h.name, h.label), "text": h.content[:KNOWLEDGE_TEXT]}
+        item = {"source": source_label(h.name, h.label), "text": h.content}
         if len(json.dumps({"found": [*found, item]}, ensure_ascii=False)) > KNOWLEDGE_ROOM:
             break
         found.append(item)
@@ -336,14 +354,26 @@ def after_result(tool: str, output: str) -> str:
     return NOT_FOUND_NOTE if output == '{"found": []}' else CITE_NOTE
 
 
-async def found_sources(session: AsyncSession, task_id: UUID) -> list[tuple[UUID, str, str]]:
-    """(file id, name, place) of every passage knowledge.search gave the AI for a task, once each, in
-    order. Only files this session may see now: one deleted or made managers-only since then is
-    left out entirely."""
+async def conversation(session: AsyncSession, task_id: UUID, turns: int) -> list[UUID]:
+    """The task and the earlier requests it follows up on (at most ``turns``), newest first. Row
+    Level Security keeps them to this person's own requests."""
+    ids = [task_id]
+    parent = await session.scalar(select(Task.follows_task_id).where(Task.id == task_id))
+    while parent is not None and parent not in ids and len(ids) <= turns:
+        ids.append(parent)
+        parent = await session.scalar(select(Task.follows_task_id).where(Task.id == parent))
+    return ids
+
+
+async def found_sources(session: AsyncSession, task_ids: UUID | list[UUID]) -> list[tuple[UUID, str, str]]:
+    """(file id, name, place) of every passage knowledge.search gave the AI for these tasks, once
+    each, in order. Only files this session may see now: one deleted or made managers-only since
+    then is left out entirely."""
+    ids = [task_ids] if isinstance(task_ids, UUID) else task_ids
     rows = (
         await session.execute(
             select(TaskEvent.data)
-            .where(TaskEvent.task_id == task_id, TaskEvent.type == "knowledge.found")
+            .where(TaskEvent.task_id.in_(ids), TaskEvent.type == "knowledge.found")
             .order_by(TaskEvent.id)
         )
     ).scalars()
@@ -488,6 +518,7 @@ TOOLS: dict[str, Tool] = {
             _knowledge_search,
             "what the company's own files say (policies, contracts, price lists and other documents they added)",
             _question_vector,
+            KNOWLEDGE_ROOM,
         ),
         Tool(
             "actions.propose",
