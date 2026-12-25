@@ -164,7 +164,16 @@ request holds its permission. Anything else is refused and recorded on the reque
 
 The five tools in use only read. They never return contact details, descriptions or private notes.
 
-**Answers from files (E7-6).** The result of `knowledge.search` tells the AI to put each passage's source in square brackets right after the fact, as `[Leave policy.txt]` or `[handbook.pdf, Page 2]`, to use only what the passages say, and to say so when the files do not answer. When the specialists' work has such sources, the Executive AI is told to keep them in the final answer. File text is the client's data: it is shown inside the `<<<` `>>>` quote, and any `<<<` or `>>>` in a file is changed so it cannot end the quote early (tested with instructions hidden in a file). The task's answer lists its sources (`sources` in GET `/tasks/{id}`), linked to the files, and leaves out any file the person may no longer see.
+**Answers from files (E7-6).**
+
+- The rule on citing is in code, not in the instructions. After a `knowledge.search` result, and outside its `<<<` `>>>` quote, the AI is told to put each passage's source in square brackets right after the fact, as `[Leave policy.txt]` or `[handbook.pdf, Page 2]`. It is also told to use only what the passages say. When nothing is found it is told to say the files do not say, and not to guess. Other requests are unchanged.
+- Only when the task found passages is the Executive AI told to keep the sources. Before the answer is saved, a `[file.ext, place]` mark that names no passage given in this task is removed, because the AI can invent sources.
+- File text and file names are the client's data. `_quoted` changes any `<<<` or `>>>` inside material so it cannot end the quote early; this covers every use and is tested with instructions hidden in a file. Names lose line breaks, brackets and angle brackets and are cut to 100 characters.
+- The task's timeline (`knowledge.found`) keeps only file ids, piece ids and places. It never keeps names, search words or file text.
+- `sources` in GET `/tasks/{id}` looks the names up when the task is read, under the reader's own access. A file deleted or made managers-only since then is left out entirely. **Limit:** the answer's own text stays as it was written, so it may still name such a file.
+- The question's meaning numbers are asked for before the database session opens, with a 5-second wait. When Cloudflare is slow, refuses (4006) or the allowance is used up, the search goes by words.
+- Only whole passages that fit in the 4,000-character tool reply are given, and only those are recorded as sources.
+- Embedding calls count in the gateway's daily units. They are not written to the task's usage, so they are not charged as credits.
 
 ---
 
