@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, func, select, text
 
 from c2c_api.ai import credits, orchestrator
-from c2c_api.ai.tools import source_label
+from c2c_api.ai.tools import found_sources, source_label
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
@@ -176,40 +176,12 @@ async def _get(ctx: OrgContext, task_id: uuid.UUID) -> Task:
 
 
 async def _sources(ctx: OrgContext, t: Task) -> list[SourceOut]:
-    """Files the AI found for this task (knowledge.search events), only those this person may still
-    see: a file deleted or made managers-only since then is left out, name and all."""
-    rows = (
-        await ctx.session.execute(
-            select(TaskEvent.data).where(TaskEvent.task_id == t.id, TaskEvent.type == "knowledge.found")
-        )
-    ).scalars()
-    found: dict[tuple[str, str], str] = {}
-    for data in rows:
-        items = data.get("sources") if isinstance(data, dict) else None
-        for item in items if isinstance(items, list) else []:
-            if isinstance(item, dict) and item.get("document_id"):
-                found.setdefault((str(item["document_id"]), str(item.get("label", ""))), str(item.get("name", "")))
-    if not found:
-        return []
-    ids = list({doc for doc, _ in found})
-    visible = {
-        str(r)
-        for r in (
-            await ctx.session.execute(
-                text("SELECT id FROM c2c.knowledge_documents WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": ids}
-            )
-        ).scalars()
-    }
+    """Files the AI was given for this task, only those this person may see now: a file deleted or
+    made managers-only since then is left out entirely. The answer's own text is not changed."""
     answer = t.result or ""
     out = [
-        SourceOut(
-            document_id=uuid.UUID(doc),
-            name=name,
-            label=label,
-            cited=f"[{source_label(name, label)}]" in answer,
-        )
-        for (doc, label), name in found.items()
-        if doc in visible
+        SourceOut(document_id=doc, name=name, label=label, cited=f"[{source_label(name, label)}]" in answer)
+        for doc, name, label in await found_sources(ctx.session, t.id)
     ]
     return sorted(out, key=lambda s: (not s.cited, s.name, s.label))[:SOURCES_LIMIT]
 
