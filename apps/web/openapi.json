@@ -869,6 +869,76 @@
         "title": "AgentVersionOut",
         "type": "object"
       },
+      "AiPeriod": {
+        "description": "AI requests created in a window, by status, and the credits they used.",
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requests",
+          "completed",
+          "failed",
+          "credits"
+        ],
+        "title": "AiPeriod",
+        "type": "object"
+      },
+      "AiStats": {
+        "description": "AI requests across all companies (staff function platform_ai_summary). Success rate =\ncompleted / (completed + failed), null when none finished; requests still waiting, running\nor asking a question count in requests only. Credits per completed request = credits used\nby all of the window's requests / completed, null when none completed.",
+        "properties": {
+          "credits_per_completed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits Per Completed"
+          },
+          "last_30_days": {
+            "$ref": "#/components/schemas/AiPeriod"
+          },
+          "previous_30_days": {
+            "$ref": "#/components/schemas/AiPeriod"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          }
+        },
+        "required": [
+          "last_30_days",
+          "previous_30_days",
+          "success_rate",
+          "credits_per_completed"
+        ],
+        "title": "AiStats",
+        "type": "object"
+      },
       "Amount": {
         "properties": {
           "amount": {
@@ -1181,6 +1251,43 @@
           "decided_at"
         ],
         "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ApprovalStats": {
+        "description": "Approval requests still waiting for a decision, across all companies.",
+        "properties": {
+          "companies": {
+            "title": "Companies",
+            "type": "integer"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "pending_over_2_days": {
+            "title": "Pending Over 2 Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "pending_over_2_days",
+          "companies",
+          "oldest_pending_at"
+        ],
+        "title": "ApprovalStats",
         "type": "object"
       },
       "AuditEntry": {
@@ -2849,6 +2956,26 @@
       "FounderOverview": {
         "description": "Each section is present only for staff holding its permission; null otherwise.",
         "properties": {
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approvals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "customers": {
             "anyOf": [
               {
@@ -12351,7 +12478,7 @@
     },
     "/v1/platform/overview": {
       "get": {
-        "description": "Real counts only (spec Part 11: every metric from database records with a defined rule).\nRevenue, recurring revenue, churn and AI usage arrive with billing and AI phases.",
+        "description": "Real counts only (spec Part 11: every metric from database records with a defined rule).\nAI requests and waiting approvals for staff who may read the AI log (platform.audit.read).\nRevenue, recurring revenue and churn arrive with card payments (Phase 8).",
         "operationId": "founder_overview_v1_platform_overview_get",
         "responses": {
           "200": {

@@ -1281,7 +1281,8 @@ export interface paths {
         /**
          * Founder Overview
          * @description Real counts only (spec Part 11: every metric from database records with a defined rule).
-         *     Revenue, recurring revenue, churn and AI usage arrive with billing and AI phases.
+         *     AI requests and waiting approvals for staff who may read the AI log (platform.audit.read).
+         *     Revenue, recurring revenue and churn arrive with card payments (Phase 8).
          */
         get: operations["founder_overview_v1_platform_overview_get"];
         put?: never;
@@ -1846,6 +1847,35 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * AiPeriod
+         * @description AI requests created in a window, by status, and the credits they used.
+         */
+        AiPeriod: {
+            /** Completed */
+            completed: number;
+            /** Credits */
+            credits: number;
+            /** Failed */
+            failed: number;
+            /** Requests */
+            requests: number;
+        };
+        /**
+         * AiStats
+         * @description AI requests across all companies (staff function platform_ai_summary). Success rate =
+         *     completed / (completed + failed), null when none finished; requests still waiting, running
+         *     or asking a question count in requests only. Credits per completed request = credits used
+         *     by all of the window's requests / completed, null when none completed.
+         */
+        AiStats: {
+            /** Credits Per Completed */
+            credits_per_completed: number | null;
+            last_30_days: components["schemas"]["AiPeriod"];
+            previous_30_days: components["schemas"]["AiPeriod"];
+            /** Success Rate */
+            success_rate: number | null;
+        };
         /** Amount */
         Amount: {
             /** Amount */
@@ -1940,6 +1970,20 @@ export interface components {
             summary: string;
             /** Task Id */
             task_id: string | null;
+        };
+        /**
+         * ApprovalStats
+         * @description Approval requests still waiting for a decision, across all companies.
+         */
+        ApprovalStats: {
+            /** Companies */
+            companies: number;
+            /** Oldest Pending At */
+            oldest_pending_at: string | null;
+            /** Pending */
+            pending: number;
+            /** Pending Over 2 Days */
+            pending_over_2_days: number;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -2540,6 +2584,8 @@ export interface components {
          * @description Each section is present only for staff holding its permission; null otherwise.
          */
         FounderOverview: {
+            ai?: components["schemas"]["AiStats"] | null;
+            approvals?: components["schemas"]["ApprovalStats"] | null;
             customers: components["schemas"]["CustomerStats"] | null;
             enquiries: components["schemas"]["EnquiryStats"] | null;
             /**

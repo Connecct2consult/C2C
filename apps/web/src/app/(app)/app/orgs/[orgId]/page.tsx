@@ -22,7 +22,9 @@ export async function generateMetadata() {
   return { title: (await getTranslations("dashboard"))("title") };
 }
 
-const LATER = ["tasks", "knowledge", "billing", "finance"] as const;
+const LATER = ["knowledge", "billing", "finance"] as const;
+/** The approvals list returns at most this many (approvals router limit). */
+const APPROVAL_LIMIT = 200;
 const CARD_ICONS: Record<string, IconName> = {
   activeClients: "handshake",
   openProjects: "briefcase",
@@ -63,11 +65,17 @@ async function Dashboard({ params }: Pick<Props, "params">) {
   let data: BusinessDashboard | null = null;
   let members: { status: string }[] | null = null;
   let team: { agents: Agent[]; tasks: TaskSummary[]; details: Task[] } | null = null;
+  let pending: { id: string }[] | null = null;
+  let wallet: { available: number } | null = null;
   try {
-    [data, members, team] = await Promise.all([
+    [data, members, team, pending, wallet] = await Promise.all([
       perms.has("business.read") ? apiRead<BusinessDashboard>(`/v1/orgs/${orgId}/business/dashboard`) : null,
       perms.has("members.read") ? apiRead<{ status: string }[]>(`/v1/orgs/${orgId}/members`) : null,
       perms.has("tasks.read") ? loadTeam(orgId) : null,
+      perms.has("approvals.decide")
+        ? apiRead<{ id: string }[]>(`/v1/orgs/${orgId}/approvals?status=pending&limit=${APPROVAL_LIMIT}`)
+        : null,
+      perms.has("tasks.read") ? apiRead<{ available: number }>(`/v1/orgs/${orgId}/credits?changes_only=true`) : null,
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
@@ -471,13 +479,25 @@ async function Dashboard({ params }: Pick<Props, "params">) {
                   {dec("title")}
                 </h2>
                 <p className="mt-1 text-sm text-text-muted">{dec("intro")}</p>
-                {waiting.length === 0 ? (
+                {pending && pending.length > 0 ? (
+                  <Link
+                    href={`${base}/approvals?status=pending`}
+                    className="group mt-4 flex items-center justify-between gap-3 rounded-xl border border-accent/40 bg-surface/70 px-3 py-2.5 text-sm font-medium text-navy transition-colors hover:bg-surface"
+                  >
+                    {dec("approvals", {
+                      count: pending.length,
+                      more: pending.length >= APPROVAL_LIMIT ? "more" : "exact",
+                    })}
+                    <Icon name="arrowRight" className="size-4 shrink-0 text-text-muted transition-colors group-hover:text-accent" />
+                  </Link>
+                ) : null}
+                {waiting.length === 0 && !pending?.length ? (
                   <p className="mt-4 flex items-center gap-2 rounded-xl bg-surface-muted/70 px-3 py-2.5 text-sm text-text-muted">
                     <Icon name="check" className="size-4 text-success" />
                     {dec("empty")}
                   </p>
                 ) : (
-                  <ul className="mt-4 flex flex-col gap-2">
+                  <ul className={waiting.length ? "mt-4 flex flex-col gap-2" : "hidden"}>
                     {waiting.map((w) => (
                       <li key={w.id}>
                         <Link
@@ -494,6 +514,18 @@ async function Dashboard({ params }: Pick<Props, "params">) {
                     ))}
                   </ul>
                 )}
+                {wallet ? (
+                  <p className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3 text-sm">
+                    <span className="text-text-muted">{dec("credits")}</span>
+                    {perms.has("billing.read") ? (
+                      <Link href={`${base}/credits`} className="font-medium text-navy tabular-nums hover:underline">
+                        {formatNumber(wallet.available)}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-navy tabular-nums">{formatNumber(wallet.available)}</span>
+                    )}
+                  </p>
+                ) : null}
               </section>
             ) : null}
           </div>
