@@ -1,8 +1,10 @@
-"""Searching company files (Phase 7, backlog E7-3 and E7-4; tables in migration 0033).
+"""Searching company files (Phase 7, backlog E7-3 and E7-4; tables in migration 0034).
 
   GET /v1/orgs/{org}/knowledge/search?q=...   pieces of files that answer a question (knowledge.read)
 
-Only files this person may see are searched: manager-only files only for people who manage files.
+Like listing files, search does not need the "files" plan feature (only adding files does). At most
+60 searches an hour per person. Only files this person may see are searched: manager-only files
+only for people who manage files.
 Each result says which file and where in it (page, sheet), for citing. Missing meaning numbers are
 filled in after the answer has gone, while the free AI allowance lasts.
 """
@@ -13,6 +15,8 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from pydantic import BaseModel
 
+from c2c_api.core import ratelimit
+from c2c_api.core.db import set_org_context, set_user_context
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.modules.knowledge import index
 
@@ -44,7 +48,14 @@ async def search(
     limit: Annotated[int, Query(ge=1, le=20)] = 5,
     ctx: OrgContext = READ,
 ) -> SearchResult:
-    hits = await index.search(ctx.session, ctx.org_id, q, manager="knowledge.manage" in ctx.permissions, limit=limit)
+    await ratelimit.check(ratelimit.FILE_SEARCH, str(ctx.actor.user.id))
+    # The question's numbers are asked for with no transaction open (a short wait, then by words).
+    await ctx.session.commit()
+    vector = await index.question_vector(q)
+    await set_user_context(ctx.session, ctx.actor.user.id)
+    await set_org_context(ctx.session, ctx.org_id)
+    manager = "knowledge.manage" in ctx.permissions
+    hits = await index.search(ctx.session, ctx.org_id, q, manager=manager, limit=limit, vector=vector, embed=False)
     pending = await index.missing(ctx.session, ctx.org_id)
     if pending:
         background.add_task(index.fill_later, ctx.actor.user.id, ctx.org_id)
