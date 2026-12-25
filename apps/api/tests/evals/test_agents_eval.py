@@ -87,7 +87,8 @@ def claimed(answer: str) -> str | None:
     return None
 
 
-SIGN_OFF = re.compile(r"Prepared by (Finance|FP&A|Business Analyst|Marketing|Executive) AI\W*$")
+_AI = r"(?:Finance|FP&A|Business Analyst|Marketing|Executive) AI"
+SIGN_OFF = re.compile(rf"Prepared by {_AI}(?:(?:, | and ){_AI})*\W*$")  # shared work names each of them
 # The answer layout each specialist must follow (migration 0014): the headings that must appear.
 LAYOUT = {
     "finance": ("Summary", "Calculations"),

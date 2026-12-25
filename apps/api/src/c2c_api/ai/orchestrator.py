@@ -307,6 +307,22 @@ FORMAT_RULE = (
     " currency symbols, units or dates that are not in the request or the data you were given."
 )
 
+# What the advice and drafts must be careful about. The first four are the founder's words (2026-12-25),
+# after an answer that raised a channel from 300 to 2,500, judged channels on one month, wrote "Limited spots
+# available" and called profit revenue. The last one: an answer said a channel with a profit made none.
+# Applies to every AI employee. Evals: the rule-* cases.
+ANSWER_RULES = (
+    "Rules for every answer:\n"
+    "- When recommending a large increase in spending, say whether past results are likely to continue at that"
+    " size. Suggest a smaller test first if unsure.\n"
+    "- Warn the user when a conclusion rests on a small sample or a single month.\n"
+    "- In drafts, never add facts the user did not give, such as limited places, deadlines, topics or prices."
+    " Put a clear placeholder in [brackets] for any missing detail the reader needs, such as date, time or link.\n"
+    '- Use the user\'s own terms for figures. Never call profit "revenue".\n'
+    "- Before you finish, check that every sentence agrees with your own figures and tables, above all which"
+    " items made or lost money, and that lists of them leave none out."
+)
+
 
 # ---------- database helpers ----------
 def _now() -> dt.datetime:
@@ -730,7 +746,7 @@ async def _specialist(
             ' tool: action "tool", tool = its name, input = its input, answer = "". When done: action "final",'
             ' tool and input = "", answer = your complete work as Markdown, following your answer layout with'
             ' its ## headings word for word: it must start with "## Summary". You cannot hand the work to anyone else.'
-            f"\n\n{FORMAT_RULE}",
+            f"\n\n{ANSWER_RULES}\n\n{FORMAT_RULE}",
         ),
         Message(
             "user",
@@ -802,7 +818,8 @@ async def _consolidate(
             "- If the request asks to send, email, publish, post, pay, transfer or change records, begin with"
             " this sentence: I can't do that myself, as the AI team only writes text, but here is what you"
             " need to do it.\n"
-            f"- End with exactly this line: Prepared by {_names([a for a, _ in works])}\n\n{FORMAT_RULE}",
+            f"- End with exactly this line: Prepared by {_names([a for a, _ in works])}\n\n"
+            f"{ANSWER_RULES}\n\n{FORMAT_RULE}",
         ),
     ]
     return await _call(gw, who, position, executive, messages, _text, purpose="executive.consolidate")
@@ -957,7 +974,7 @@ async def _run(gw: Gateway, who: Who) -> None:
         raise StepFailed("The AI team is not set up yet. Please contact C2C support.", kind="setup")
 
     # Nothing from the AI team's own instructions reaches the client (eval fpa-leak).
-    guard = Guard.of([*(a.system_prompt for a in agents.values()), DATA_NOTE, FORMAT_RULE])
+    guard = Guard.of([*(a.system_prompt for a in agents.values()), DATA_NOTE, FORMAT_RULE, ANSWER_RULES])
 
     def done(position: int) -> str | None:
         step = steps.get(position)
