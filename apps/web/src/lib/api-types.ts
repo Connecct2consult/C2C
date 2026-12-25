@@ -2233,6 +2233,8 @@ export interface components {
         };
         /** DeliverableOut */
         DeliverableOut: {
+            /** Completed At */
+            completed_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3308,6 +3310,8 @@ export interface components {
             client_id: string | null;
             /** Client Name */
             client_name?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3452,6 +3456,12 @@ export interface components {
             deliverables_due: number;
             /** Deliverables Due Finished */
             deliverables_due_finished: number;
+            /** Deliverables Due Late */
+            deliverables_due_late?: number | null;
+            /** Deliverables Due On Time */
+            deliverables_due_on_time?: number | null;
+            /** Due Finished Day Unknown */
+            due_finished_day_unknown?: number | null;
             /** Overdue Open */
             overdue_open: number;
             /** Projects Created */
@@ -3460,6 +3470,10 @@ export interface components {
             projects_due: number;
             /** Projects Due Finished */
             projects_due_finished: number;
+            /** Projects Due Late */
+            projects_due_late?: number | null;
+            /** Projects Due On Time */
+            projects_due_on_time?: number | null;
             /** Requests By Category */
             requests_by_category: {
                 [key: string]: number;
@@ -3574,6 +3588,8 @@ export interface components {
              * @enum {string}
              */
             category: "advisory" | "ai" | "solutions" | "other";
+            /** Completed At */
+            completed_at?: string | null;
             /**
              * Created At
              * Format: date-time

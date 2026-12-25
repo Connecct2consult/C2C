@@ -2660,7 +2660,8 @@
       "category": "Category",
       "priority": "Priority",
       "created_at": "Added",
-      "updated_at": "Last changed"
+      "updated_at": "Last changed",
+      "completed_at": "Finished"
     },
     "options": {
       "status": {
@@ -3383,6 +3384,9 @@
     "dueDeliverables": "Deliverables due",
     "finishedOf": "{finished} of {due} finished ({share}%)",
     "finishedNone": "Nothing was due",
+    "onTimeLate": "{onTime} on time, {late} late",
+    "onTimeNotKept": "This report was made before C2C kept the day work was finished, so it cannot say what was on time.",
+    "onTimeUnknown": "{n} finished before C2C kept the day work was finished, so they count as neither on time nor late.",
     "overdueTitle": "Overdue when the report was made",
     "overdueHint": "Unfinished projects and deliverables past their due date",
     "statusTitle": "Status when the report was made",

@@ -2012,6 +2012,18 @@
       },
       "DeliverableOut": {
         "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -5249,6 +5261,18 @@
             ],
             "title": "Client Name"
           },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -5644,6 +5668,39 @@
             "title": "Deliverables Due Finished",
             "type": "integer"
           },
+          "deliverables_due_late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliverables Due Late"
+          },
+          "deliverables_due_on_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliverables Due On Time"
+          },
+          "due_finished_day_unknown": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Finished Day Unknown"
+          },
           "overdue_open": {
             "title": "Overdue Open",
             "type": "integer"
@@ -5659,6 +5716,28 @@
           "projects_due_finished": {
             "title": "Projects Due Finished",
             "type": "integer"
+          },
+          "projects_due_late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects Due Late"
+          },
+          "projects_due_on_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects Due On Time"
           },
           "requests_by_category": {
             "additionalProperties": {
@@ -5895,6 +5974,18 @@
             ],
             "title": "Category",
             "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
           },
           "created_at": {
             "format": "date-time",
