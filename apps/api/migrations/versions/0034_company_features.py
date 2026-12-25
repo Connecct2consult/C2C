@@ -10,8 +10,8 @@ default). Additive.
 
 from alembic import op
 
-revision = "0037_company_features"
-down_revision = "0036_finished_dates"
+revision = "0034_company_features"
+down_revision = "0033_marketing_months"
 branch_labels = None
 depends_on = None
 
