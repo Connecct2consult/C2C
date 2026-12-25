@@ -10,6 +10,11 @@ export function formatNumber(value: number, locale = "en"): string {
   return new Intl.NumberFormat(locale).format(value);
 }
 
+/** AI credits as shown to a company: one decimal at most, the same on every page. */
+export function formatCredits(value: number, locale = "en"): string {
+  return formatNumber(Math.round(value * 10) / 10, locale);
+}
+
 export function formatDate(value: string | Date, locale = "en", timeZone = "UTC"): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(value));
 }

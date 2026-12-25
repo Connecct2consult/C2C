@@ -68,10 +68,10 @@ export function rosterCounts(entries: readonly RosterEntry[]): Record<"working" 
   };
 }
 
-export type DayActivity = { day: string; finished: number; other: number };
+export type DayActivity = { day: string; finished: number; failed: number; other: number };
 
-/** Tasks asked on each of the last `days` days (UTC dates, oldest first), split into finished and
- *  the rest. `today` is a YYYY-MM-DD date. Reads the task list the API returns (its newest tasks). */
+/** Tasks asked on each of the last `days` days (UTC dates, oldest first), split into finished,
+ *  failed and the rest (in progress or waiting for an answer). `today` is a YYYY-MM-DD date. Reads the task list the API returns (its newest tasks). */
 export function weekActivity(
   tasks: readonly Pick<Task, "created_at" | "status">[],
   today: string,
@@ -82,13 +82,14 @@ export function weekActivity(
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(end);
     d.setUTCDate(end.getUTCDate() - i);
-    out.push({ day: d.toISOString().slice(0, 10), finished: 0, other: 0 });
+    out.push({ day: d.toISOString().slice(0, 10), finished: 0, failed: 0, other: 0 });
   }
   const byDay = new Map(out.map((x) => [x.day, x]));
   for (const task of tasks) {
     const slot = byDay.get(task.created_at.slice(0, 10));
     if (!slot) continue;
     if (task.status === "completed") slot.finished += 1;
+    else if (task.status === "failed") slot.failed += 1;
     else slot.other += 1;
   }
   return out;

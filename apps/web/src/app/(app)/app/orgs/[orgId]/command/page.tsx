@@ -6,7 +6,7 @@ import { LoadingText } from "@/components/loading";
 import { AgentBot } from "@/components/app/agent-bot";
 import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatCredits, formatDateTime } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import type { Approval } from "@/lib/approvals";
 import { type Agent, type Credits, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
@@ -48,7 +48,7 @@ async function CommandCenter({ params, searchParams }: Props) {
   const t = await getTranslations("command");
   const base = `/app/orgs/${orgId}/command`;
   const canCreate = perms.has("tasks.create");
-  const credit = (n: number) => formatNumber(Math.round(n * 10) / 10);
+  const credit = (n: number) => formatCredits(n);
   const outOfCredits = credits.available <= 0;
 
   return (
