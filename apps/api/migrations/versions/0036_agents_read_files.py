@@ -10,12 +10,12 @@ Additive.
 
 from alembic import op
 
-revision = "0035_agents_read_files"
-down_revision = "0034_knowledge_search"
+revision = "0036_agents_read_files"
+down_revision = "0035_knowledge_search"
 branch_labels = None
 depends_on = None
 
-NOTE = "Company files: knowledge.search (migration 0035)"
+NOTE = "Company files: knowledge.search (migration 0036)"
 
 SQL = rf"""
 INSERT INTO c2c.agent_versions (agent_key, version, system_prompt, model_tier, allowed_tools, max_tool_calls,

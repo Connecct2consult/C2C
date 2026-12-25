@@ -161,7 +161,7 @@ request holds its permission. Anything else is refused and recorded on the reque
 | `business.summary` | Counts of clients, projects, service requests and deliverables, by status | `business.read` | The same three |
 | `business.records` | Up to 25 names or titles with status and due date, or priority and category for service requests; optionally only open or overdue | `business.read` | The same three |
 | `reports.latest` | Numbers and period of the newest saved business report | `business.read` | The same three |
-| `knowledge.search` | Up to 4 passages (800 characters each) from the company's own files that answer a question, best match first, each with its source (file, and page or sheet). Only files the person who asked may see: managers-only files only for people with `knowledge.manage`. Records which files it found on the task (`knowledge.found`) | `knowledge.read` | Finance, FP&A, Business Analyst, Marketing (migration 0035; Marketing may make 2 tool calls, the others one more than before) |
+| `knowledge.search` | Up to 4 whole passages (about 1,500 characters each) from the company's own files that answer a question, best match first, each with its source (file, and page or sheet). Only files the person who asked may see: managers-only files only for people with `knowledge.manage`. Records which files it found on the task (`knowledge.found`) | `knowledge.read` | Finance, FP&A, Business Analyst, Marketing (migration 0036; Marketing may make 2 tool calls, the others one more than before) |
 | `actions.propose` | Asks a person to approve a change (section 5) | `business.read` | **Nobody yet** |
 
 The five tools in use only read. They never return contact details, descriptions or private notes.
@@ -174,7 +174,9 @@ The five tools in use only read. They never return contact details, descriptions
 - The task's timeline (`knowledge.found`) keeps only file ids, piece ids and places. It never keeps names, search words or file text.
 - `sources` in GET `/tasks/{id}` looks the names up when the task is read, under the reader's own access. A file deleted or made managers-only since then is left out entirely. **Limit:** the answer's own text stays as it was written, so it may still name such a file.
 - The question's meaning numbers are asked for before the database session opens, with a 5-second wait. When Cloudflare is slow, refuses (4006) or the allowance is used up, the search goes by words.
-- Only whole passages that fit in the 4,000-character tool reply are given, and only those are recorded as sources.
+- Passages are given whole (a part cut off could be the sentence that answers), as many as fit in 7,000 characters (four do); only those are recorded as sources. Other tools' replies are cut at 4,000 characters.
+- A follow-up in the same conversation ("make that shorter") may keep the marks of the earlier answers' sources without searching again; they are looked up the same way, so a file deleted or hidden since is still left out, and the task lists those earlier sources it cites.
+- Long file names are shortened in the middle, so the extension stays and the mark is still checked.
 - Embedding calls count in the gateway's daily units. They are not written to the task's usage, so they are not charged as credits.
 
 ---
