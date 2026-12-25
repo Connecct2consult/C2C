@@ -12,14 +12,21 @@ from c2c_api.core.errors import AppError
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_UNPACKED_BYTES = 60 * 1024 * 1024
 MAX_ZIP_ENTRIES = 3000
-KINDS = ("pdf", "docx", "xlsx", "csv", "txt")
+KINDS = ("pdf", "docx", "xlsx", "csv", "txt", "png", "jpg")
+# Name endings that are another name for a kind.
+_ALIASES = {"jpeg": "jpg"}
+# Pictures are read by text recognition (E7-7); larger ones would take too long on the free server.
+MAX_PIXELS = 40_000_000
 MEDIA_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "csv": "text/csv; charset=utf-8",
     "txt": "text/plain; charset=utf-8",
+    "png": "image/png",
+    "jpg": "image/jpeg",
 }
+_IMAGE_START = {"png": b"\x89PNG\r\n\x1a\n", "jpg": b"\xff\xd8\xff"}
 _OFFICE_MAIN = {"docx": "word/document.xml", "xlsx": "xl/workbook.xml"}
 
 
@@ -60,14 +67,22 @@ def decode_text(data: bytes) -> str:
 def check(name: str, data: bytes) -> str:
     """The file's kind, or FileRefused. The name's ending and the contents must agree."""
     kind = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    kind = _ALIASES.get(kind, kind)
     if kind not in KINDS:
-        raise FileRefused("Only PDF, Word (.docx), Excel (.xlsx), CSV and text files can be added.", code="file_type")
+        raise FileRefused(
+            "Only PDF, Word (.docx), Excel (.xlsx), CSV, text and picture (.png, .jpg) files can be added.",
+            code="file_type",
+        )
     if not data:
         raise FileRefused("The file is empty.", code="file_empty")
     wrong = FileRefused(f"This is not a working .{kind} file.", code="file_contents")
     if kind == "pdf":
         if b"%PDF-" not in data[:1024]:
             raise wrong
+    elif kind in _IMAGE_START:
+        if not data.startswith(_IMAGE_START[kind]):
+            raise wrong
+        _check_picture(kind, data, wrong)
     elif kind in _OFFICE_MAIN:
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -89,3 +104,16 @@ def check(name: str, data: bytes) -> str:
         if "\0" in text:
             raise wrong
     return kind
+
+
+def _check_picture(kind: str, data: bytes, wrong: FileRefused) -> None:
+    """Reads only the picture's header (its size and type), never its pixels."""
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with Image.open(io.BytesIO(data), formats=["PNG" if kind == "png" else "JPEG"]) as image:
+            width, height = image.size
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise wrong from exc
+    if width * height > MAX_PIXELS:
+        raise FileRefused("This picture is too large: at most 40 million pixels.", code="file_too_large")

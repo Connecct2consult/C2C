@@ -15,7 +15,9 @@ export function VersionForm({ orgId, fileId, name }: { orgId: string; fileId: st
   const form = useRef<HTMLFormElement>(null);
   const [working, setWorking] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const ext = name.includes(".") ? `.${name.split(".").pop()?.toLowerCase()}` : FILE_ACCEPT;
+  const own = name.includes(".") ? `.${name.split(".").pop()?.toLowerCase()}` : FILE_ACCEPT;
+  // A new version keeps the name, so it must be the same kind; .jpg and .jpeg are one kind.
+  const ext = own === ".jpg" || own === ".jpeg" ? ".jpg,.jpeg" : own;
 
   async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();

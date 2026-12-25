@@ -2554,7 +2554,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "pdf" | "docx" | "xlsx" | "csv" | "txt";
+            kind: "pdf" | "docx" | "xlsx" | "csv" | "txt" | "png" | "jpg";
             /** More Text */
             more_text: boolean;
             /** Name */
@@ -2602,7 +2602,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "pdf" | "docx" | "xlsx" | "csv" | "txt";
+            kind: "pdf" | "docx" | "xlsx" | "csv" | "txt" | "png" | "jpg";
             /** Name */
             name: string;
             /** Restricted */

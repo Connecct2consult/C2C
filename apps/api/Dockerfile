@@ -12,8 +12,10 @@ COPY src ./src
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim
-# A font that can show any language in downloaded PDFs (E6-6), from Debian's own repository.
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
+# From Debian's own repository: a font that can show any language in downloaded PDFs (E6-6), and
+# Tesseract with its English model, which reads the text in pictures and scanned PDF pages (E7-7).
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core tesseract-ocr \
+        tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 --no-create-home c2c
 WORKDIR /app

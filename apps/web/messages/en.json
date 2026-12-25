@@ -3821,7 +3821,7 @@
     "intro": "Your company's documents, kept private to your company. The AI employees read the files you may see when they answer, and say which file each fact came from.",
     "addTitle": "Add files",
     "choose": "Choose files",
-    "chooseHint": "PDF, Word (.docx), Excel (.xlsx), CSV or text, up to 8 MB each.",
+    "chooseHint": "PDF, Word (.docx), Excel (.xlsx), CSV, text or a picture (.png, .jpg), up to 8 MB each. Text in scans and pictures is read too (English).",
     "folder": "Folder",
     "folderOptional": "Folder (optional)",
     "restrictLabel": "Only owners, administrators and department managers can see it",
@@ -3868,7 +3868,7 @@
     "textTitle": "Text in this file",
     "text": {
       "ready": "This is the text C2C could read from the file.",
-      "empty": "No text was found. It may be a scan or a picture.",
+      "empty": "No text was found in this file.",
       "failed": "C2C could not read text from this file. You can still download it."
     },
     "moreText": "Only the beginning is shown here.",
@@ -3890,7 +3890,7 @@
     "deleteConfirm": "I want to delete this file",
     "deleteButton": "Delete file",
     "errors": {
-      "file_type": "not added. Only PDF, Word (.docx), Excel (.xlsx), CSV and text files can be added.",
+      "file_type": "not added. Only PDF, Word (.docx), Excel (.xlsx), CSV, text and picture (.png, .jpg) files can be added.",
       "file_empty": "not added. The file is empty.",
       "file_contents": "not added. The file is damaged, or is not the type its name says.",
       "file_macros": "not added. Files with macros are not allowed.",

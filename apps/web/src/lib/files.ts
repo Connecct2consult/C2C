@@ -20,7 +20,7 @@ export const FILES_PAGE_SIZE = 50;
 /** The same limit as the API (modules/files/checks.py), checked here first to save a long wait. */
 export const MAX_FILE_BYTES = 8 * 1024 * 1024;
 /** What the file picker offers; the API checks the contents. */
-export const FILE_ACCEPT = ".pdf,.docx,.xlsx,.csv,.txt";
+export const FILE_ACCEPT = ".pdf,.docx,.xlsx,.csv,.txt,.png,.jpg,.jpeg";
 
 /** API error codes with their own explanation (messages: files.errors.<code>). */
 export const FILE_ERRORS = [
