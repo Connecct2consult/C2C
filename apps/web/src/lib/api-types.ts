@@ -3193,6 +3193,8 @@ export interface components {
         };
         /** PlanStartIn */
         PlanStartIn: {
+            /** Features */
+            features?: ("ai_requests" | "files" | "reports")[] | null;
             /** Monthly Cents */
             monthly_cents?: number | null;
             /** Monthly Credits */

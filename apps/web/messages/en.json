@@ -3279,6 +3279,8 @@
     "change": "Change plan",
     "end": "End plan",
     "ownTerms": "Agreed something else with this company? Fill in its own price or credits; leave them empty to use the plan’s.",
+    "ownFeatures": "Features",
+    "ownFeaturesHelp": "Agree this company's own features (unticked: the plan's own). Then tick what it gets:",
     "note": "Note (only C2C staff see it)",
     "startHelp": "The first month’s credits are given at once.",
     "changeHelp": "The current plan ends now, and the new plan’s first month of credits is given at once. Credits it already has stay.",

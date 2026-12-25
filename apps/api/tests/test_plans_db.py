@@ -247,3 +247,43 @@ async def test_who_may_see_and_change_plans(client, monkeypatch, database, staff
         await _as(app_conn, stranger, org)
         assert await app_conn.fetch("SELECT id FROM c2c.org_plans") == []
     assert await admin_conn.fetchval("SELECT count(*) FROM c2c.org_plans WHERE org_id = $1", org_uuid) == 1
+
+
+async def test_a_company_can_have_its_own_features(client, staff, admin_conn) -> None:  # type: ignore[no-untyped-def]
+    """E8-6: staff agree a feature list with one company. Others on the same plan keep the plan's own,
+    later changes to the plan leave it alone, and the database refuses features it does not know."""
+    assert (await _save(client, staff, "growth", features=ALL, monthly_credits=5)).status_code == 200
+    owner = TestUser("plan-own")
+    own = await _org(client, owner, "Own Terms Co")
+    other = await _org(client, TestUser("plan-std"), "Standard Co")
+    r = await _start(client, staff, own, features=["reports", "files", "reports"])
+    assert r.status_code == 200, r.text
+    assert (await _start(client, staff, other)).status_code == 200
+
+    plan = (await client.get(f"/v1/orgs/{own}/plan", headers=owner.headers)).json()
+    assert plan["features"] == ["files", "reports"]  # sorted, no repeats
+    r = await client.post(f"/v1/orgs/{own}/tasks", json={"request": "What is 2 + 2?"}, headers=owner.headers)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "not_in_plan"
+    standard = await admin_conn.fetchval(
+        "SELECT features FROM c2c.org_plans WHERE org_id = $1 AND ended_at IS NULL", uuid.UUID(other)
+    )
+    assert sorted(standard) == ALL
+
+    # Changing the plan later is for companies that start it from then on.
+    assert (await _save(client, staff, "growth", features=["reports"], monthly_credits=5)).status_code == 200
+    assert (await client.get(f"/v1/orgs/{own}/plan", headers=owner.headers)).json()["features"] == ["files", "reports"]
+
+    # An empty list means none; an unknown name is refused by the API and by the database.
+    assert (await _start(client, staff, own, features=[])).status_code == 200
+    assert (await client.get(f"/v1/orgs/{own}/plan", headers=owner.headers)).json()["features"] == []
+    assert (await _start(client, staff, own, features=["everything"])).status_code == 422
+    with pytest.raises(asyncpg.CheckViolationError):
+        await admin_conn.execute(
+            "UPDATE c2c.org_plans SET features = ARRAY['everything'] WHERE org_id = $1", uuid.UUID(own)
+        )
+    audit = await admin_conn.fetchval(
+        "SELECT metadata FROM c2c.audit_logs WHERE action = 'platform.plan.started' AND target_id = $1"
+        " ORDER BY created_at LIMIT 1",
+        own,
+    )
+    assert '"features"' in str(audit)
