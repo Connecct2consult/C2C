@@ -7,8 +7,9 @@ page always shows what was true when it was made. Every number is defined in the
 catalogue (modules/metrics, area "reports").
 
 Dates are UTC calendar days. "Created in the period" uses each record's created_at; "due in the
-period" uses its due date. The records have no completion date yet, so the report says whether
-work due in the period is finished *now* (when the report was made), not whether it was on time.
+period" uses its due date. Work due in the period is counted as finished *now* (when the report
+was made), and, from content version 2 on, as finished on time (on or before its due date), late,
+or on a day not known (finished before finishing days were kept, migration 0036).
 """
 
 import uuid
@@ -36,7 +37,7 @@ MAX_DAYS = 366  # the longest period one report covers (also checked by the data
 LIST_LIMIT = 100  # records listed per section; the counts always include every record
 FINISHED_PROJECT = ("completed",)
 FINISHED_DELIVERABLE = ("delivered", "accepted")
-CONTENT_VERSION = 1
+CONTENT_VERSION = 2  # 2: on time and late (E9-6)
 
 
 # ---------- schemas ----------
@@ -86,6 +87,12 @@ class ReportMetrics(BaseModel):
     projects_due_finished: int
     deliverables_due: int
     deliverables_due_finished: int
+    # Version 2 on (None in older reports): of the finished work due in the period.
+    projects_due_on_time: int | None = None
+    projects_due_late: int | None = None
+    deliverables_due_on_time: int | None = None
+    deliverables_due_late: int | None = None
+    due_finished_day_unknown: int | None = None
     overdue_open: int
     status_now: BusinessSummary
 
@@ -126,6 +133,19 @@ class ReportPage(BaseModel):
 
 
 # ---------- building a report ----------
+def _finished_day(model: Any) -> Any:
+    """The UTC day the work was finished."""
+    return func.date(func.timezone("UTC", model.completed_at))
+
+
+def _on_time(model: Any) -> ColumnElement[bool]:
+    return model.completed_at.is_not(None) & (_finished_day(model) <= model.due_date)
+
+
+def _late(model: Any) -> ColumnElement[bool]:
+    return model.completed_at.is_not(None) & (_finished_day(model) > model.due_date)
+
+
 def _bounds(start: date, end: date) -> tuple[datetime, datetime]:
     """[start 00:00 UTC, the day after end 00:00 UTC)."""
     return datetime.combine(start, time.min, UTC), datetime.combine(end + timedelta(days=1), time.min, UTC)
@@ -168,6 +188,8 @@ async def _build(ctx: OrgContext, start: date, end: date) -> ReportContent:
 
     proj_due = [Project.due_date.between(start, end)]
     deliv_due = [Deliverable.due_date.between(start, end)]
+    proj_done = [*proj_due, Project.status.in_(FINISHED_PROJECT)]
+    deliv_done = [*deliv_due, Deliverable.status.in_(FINISHED_DELIVERABLE)]
     proj_overdue = [Project.status.in_(OPEN_PROJECT), Project.due_date < today]
     deliv_overdue = [Deliverable.status.in_(OPEN_DELIVERABLE), Deliverable.due_date < today]
 
@@ -182,6 +204,12 @@ async def _build(ctx: OrgContext, start: date, end: date) -> ReportContent:
         projects_due_finished=await count(Project, *proj_due, Project.status.in_(FINISHED_PROJECT)),
         deliverables_due=await count(Deliverable, *deliv_due),
         deliverables_due_finished=await count(Deliverable, *deliv_due, Deliverable.status.in_(FINISHED_DELIVERABLE)),
+        projects_due_on_time=await count(Project, *proj_done, _on_time(Project)),
+        projects_due_late=await count(Project, *proj_done, _late(Project)),
+        deliverables_due_on_time=await count(Deliverable, *deliv_done, _on_time(Deliverable)),
+        deliverables_due_late=await count(Deliverable, *deliv_done, _late(Deliverable)),
+        due_finished_day_unknown=await count(Project, *proj_done, Project.completed_at.is_(None))
+        + await count(Deliverable, *deliv_done, Deliverable.completed_at.is_(None)),
         overdue_open=await count(Project, *proj_overdue) + await count(Deliverable, *deliv_overdue),
         status_now=await _summary(ctx),
     )

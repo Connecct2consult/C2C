@@ -87,7 +87,7 @@ async def test_report_counts_lists_and_links(client, admin_conn) -> None:  # typ
     assert rep["title"] == "Last 30 days"
     c = rep["content"]
     m = c["metrics"]
-    assert c["version"] == 1 and c["generated_on"] == str(TODAY) and c["truncated"] == []
+    assert c["version"] == 2 and c["generated_on"] == str(TODAY) and c["truncated"] == []
     created = (m["clients_created"], m["projects_created"], m["requests_created"], m["deliverables_created"])
     assert created == (1, 2, 2, 1)
     assert m["requests_by_category"] == {"advisory": 1, "ai": 1}  # today's request is outside the period
