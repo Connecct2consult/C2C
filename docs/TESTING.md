@@ -52,7 +52,7 @@ Totals on 2026-12-14: **77 API tests (3 need Redis), 55 web unit tests, 9 browse
 | 5 | Failed AI requests do not create duplicate charges | `test_credits_db.py::test_retry_after_failure_never_charges_twice`; `test_limits_db.py` | Pass |
 | 6 | Stripe webhooks cannot be replayed | — | **Pending with billing (Phase 8).** The Cal.com webhook's signature check is tested in `test_cal_webhook.py` |
 | 7 | Revoked credentials cannot keep being used | `test_tenancy_db.py` (revoked and expired invitations; a member who leaves loses access); `test_security_critical_db.py` (removed by the owner: every endpoint 404 with the same sign-in); `test_support_db.py` (ended support access 404 at once; staff role revoked); `test_security_critical_db.py` (signed out: the same token gets 401 at once; another person's or an expired session does not count) | **Yes.** The API checks the token's Supabase session still exists (`c2c.current_session_is_active`, migration 0027) |
-| 8 | Deleted documents are no longer retrievable through AI search | — | **Pending with files and knowledge (Phase 7, E7)** |
+| 8 | Deleted documents are no longer retrievable through AI search | `test_knowledge_ai_db.py::test_deleted_files_are_no_longer_found_by_ai_search` (the AI's search no longer finds the text or the name, the pieces and their numbers are gone, earlier tasks stop listing it, a mark naming it is removed); `test_knowledge_db.py::test_new_version_and_delete_replace_the_pieces` | Pass (branch `phase7-citations`, live when it is merged) |
 
 ## Not yet tested (honest gaps)
 - (Done 2026-12-12: all 45 API tests also pass on Supabase's PostgreSQL 17 with `TEST_DATABASE_URL`.)
