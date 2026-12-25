@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
 import { FEATURES } from "@/lib/plans";
-import { endPlan, startPlan } from "../../plans/actions";
+import { changeFeatures, endPlan, startPlan } from "../../plans/actions";
 
 const inputClass = "rounded-md border border-border bg-surface px-2 py-1 text-sm";
 
@@ -14,16 +14,19 @@ export function PlanForms({
   idempotencyKey,
   plans,
   current,
+  features,
 }: {
   orgId: string;
   idempotencyKey: string;
   plans: { key: string; name: string }[];
   current: string | null;
+  features: string[] | null;
 }) {
   const t = useTranslations("plans");
   const id = useId();
   const start = useDraftAction(startPlan.bind(null, orgId, idempotencyKey), {});
   const [ended, endAction] = useActionState(endPlan.bind(null, orgId), undefined);
+  const [changed, changeAction] = useActionState(changeFeatures.bind(null, orgId), undefined);
   const field = (name: string, label: string, max: number) => (
     <>
       <label htmlFor={`${id}-${name}`} className="text-xs font-medium">
@@ -71,6 +74,28 @@ export function PlanForms({
           </div>
         </form>
       </details>
+      {current ? (
+        <details className="mt-1">
+          <summary className="cursor-pointer text-xs text-accent">{t("changeFeatures")}</summary>
+          <form action={changeAction} className="mt-2 flex max-w-md flex-col gap-2">
+            <p className="text-xs text-text-muted">{t("changeFeaturesHelp")}</p>
+            {FEATURES.map((f) => (
+              <label key={f} className="flex items-center gap-2 text-xs">
+                <input type="checkbox" name={`feature_${f}`} defaultChecked={features?.includes(f) ?? false} />
+                {t(`feature.${f}`)}
+              </label>
+            ))}
+            <label htmlFor={`${id}-features-reason`} className="text-xs font-medium">
+              {t("reason")}
+            </label>
+            <input id={`${id}-features-reason`} name="reason" minLength={3} maxLength={300} required className={inputClass} />
+            <FormMessage state={changed} />
+            <div>
+              <SubmitButton pendingText={t("saving")}>{t("changeFeatures")}</SubmitButton>
+            </div>
+          </form>
+        </details>
+      ) : null}
       {current ? (
         <details className="mt-1">
           <summary className="cursor-pointer text-xs text-danger">{t("end")}</summary>

@@ -152,6 +152,35 @@ async def start_plan(
     return PlanStartOut(applied=applied)
 
 
+class PlanFeaturesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    features: list[Feature]  # the full list this company gets from now on; empty: none of them
+    reason: Annotated[str, Field(min_length=3, max_length=300)]
+
+
+@staff_router.put("/orgs/{org_id}/plan/features", status_code=204)
+async def change_features(org_id: uuid.UUID, body: PlanFeaturesIn, actor: Actor = Depends(get_actor)) -> None:
+    """Changes only the features of the company's current plan. Price, credits and the month stay as
+    they are, and no credits are given (changing the plan itself does that)."""
+    new = sorted(set(body.features))
+    result = await _staff_sql(
+        actor,
+        "SELECT c2c.platform_plan_features(:org, CAST(:features AS text[]), :reason)",
+        {"org": org_id, "features": new, "reason": body.reason},
+    )
+    old = result.scalar()
+    if old is None:
+        raise NotFound("This company has no plan")
+    await audit.record(
+        actor,
+        "platform.plan.features_changed",
+        target_type="organization",
+        target_id=org_id,
+        metadata={"features": [sorted(old), new], "reason": body.reason},
+    )
+    await actor.session.commit()
+
+
 class PlanEndIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     reason: Annotated[str, Field(min_length=3, max_length=300)]

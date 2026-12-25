@@ -153,6 +153,7 @@ async def test_cli_grant_gives_metadata_directory_but_no_tenant_data(client, dat
         "plan_name",
         "plan_credits",
         "plan_next_credits_at",
+        "plan_features",  # the plan terms C2C agreed, like its name (E8-6)
         "ai_calls_30d",
         "ai_units_30d",
     }

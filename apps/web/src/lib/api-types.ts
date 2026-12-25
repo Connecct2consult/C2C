@@ -1250,6 +1250,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/orgs/{org_id}/plan/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Features
+         * @description Changes only the features of the company's current plan. Price, credits and the month stay as
+         *     they are, and no credits are given (changing the plan itself does that).
+         */
+        put: operations["change_features_v1_platform_orgs__org_id__plan_features_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/overview": {
         parameters: {
             query?: never;
@@ -3038,6 +3059,8 @@ export interface components {
             name: string;
             /** Plan Credits */
             plan_credits?: number | null;
+            /** Plan Features */
+            plan_features?: string[] | null;
             /** Plan Name */
             plan_name?: string | null;
             /** Plan Next Credits At */
@@ -3138,6 +3161,13 @@ export interface components {
         };
         /** PlanEndIn */
         PlanEndIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** PlanFeaturesIn */
+        PlanFeaturesIn: {
+            /** Features */
+            features: ("ai_requests" | "files" | "reports")[];
             /** Reason */
             reason: string;
         };
@@ -6903,6 +6933,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PlanEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_features_v1_platform_orgs__org_id__plan_features_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanFeaturesIn"];
             };
         };
         responses: {

@@ -4500,6 +4500,20 @@
             ],
             "title": "Plan Credits"
           },
+          "plan_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Features"
+          },
           "plan_name": {
             "anyOf": [
               {
@@ -4763,6 +4777,35 @@
           "reason"
         ],
         "title": "PlanEndIn",
+        "type": "object"
+      },
+      "PlanFeaturesIn": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "enum": [
+                "ai_requests",
+                "files",
+                "reports"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "features",
+          "reason"
+        ],
+        "title": "PlanFeaturesIn",
         "type": "object"
       },
       "PlanIn": {
@@ -12254,6 +12297,53 @@
           }
         },
         "summary": "End Plan",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
+    "/v1/platform/orgs/{org_id}/plan/features": {
+      "put": {
+        "description": "Changes only the features of the company's current plan. Price, credits and the month stay as\nthey are, and no credits are given (changing the plan itself does that).",
+        "operationId": "change_features_v1_platform_orgs__org_id__plan_features_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanFeaturesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Features",
         "tags": [
           "plans"
         ]

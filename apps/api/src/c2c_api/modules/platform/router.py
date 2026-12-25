@@ -34,6 +34,7 @@ class OrgDirectoryEntry(BaseModel):
     plan_name: str | None = None
     plan_credits: float | None = None
     plan_next_credits_at: datetime | None = None
+    plan_features: list[str] | None = None
     # AI use in the last 30 days (usage records, E4-6).
     ai_calls_30d: int = 0
     ai_units_30d: float = 0
@@ -74,6 +75,7 @@ async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryE
                 plan_name=p["plan_name"] if p else None,
                 plan_credits=float(p["monthly_credits"]) if p else None,
                 plan_next_credits_at=p["next_credits_at"] if p else None,
+                plan_features=list(p["features"]) if p else None,
                 ai_calls_30d=int(u["calls"]) if u else 0,
                 ai_units_30d=float(round(u["units"], 3)) if u else 0,
             )

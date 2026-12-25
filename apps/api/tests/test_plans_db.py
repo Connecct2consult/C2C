@@ -287,3 +287,53 @@ async def test_a_company_can_have_its_own_features(client, staff, admin_conn) ->
         own,
     )
     assert '"features"' in str(audit)
+
+
+async def test_changing_only_the_features_keeps_price_credits_and_month(client, staff, admin_conn) -> None:  # type: ignore[no-untyped-def]
+    """E8-6: switching a feature off is not a new plan: no credits are given again, price and month
+    stay, the audit log has the old and new list, and other companies are not touched."""
+    assert (await _save(client, staff, "growth", features=ALL, monthly_credits=5)).status_code == 200
+    owner = TestUser("plan-feat-only")
+    org = await _org(client, owner, "Feature Change Co")
+    other = await _org(client, TestUser("plan-feat-other"), "Untouched Co")
+    assert (await _start(client, staff, org, monthly_cents=12345)).status_code == 200
+    assert (await _start(client, staff, other)).status_code == 200
+
+    def row(o: str):  # type: ignore[no-untyped-def]
+        return admin_conn.fetchrow(
+            "SELECT id, monthly_cents, monthly_credits, months_given, started_at, features FROM c2c.org_plans"
+            " WHERE org_id = $1 AND ended_at IS NULL",
+            uuid.UUID(o),
+        )
+
+    before, credits_before, other_before = await row(org), await _credits(client, owner, org), await row(other)
+    url = f"/v1/platform/orgs/{org}/plan/features"
+    body = {"features": ["reports", "files"], "reason": "Agreed on the phone: no AI for now"}
+    assert (await client.put(url, json=body, headers=staff.headers)).status_code == 403  # two-factor first
+    r = await client.put(url, json=body, headers=staff.mfa_headers)
+    assert r.status_code == 204, r.text
+
+    after = await row(org)
+    assert list(after["features"]) == ["files", "reports"]
+    for k in ("id", "monthly_cents", "monthly_credits", "months_given", "started_at"):
+        assert after[k] == before[k], k  # the same plan row, price, credits and month
+    assert await _credits(client, owner, org) == credits_before  # no credits given
+    assert await row(other) == other_before
+    r = await client.post(f"/v1/orgs/{org}/tasks", json={"request": "What is 2 + 2?"}, headers=owner.headers)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "not_in_plan"
+    meta = await admin_conn.fetchval(
+        "SELECT metadata FROM c2c.audit_logs WHERE action = 'platform.plan.features_changed' AND target_id = $1",
+        org,
+    )
+    assert '"ai_requests"' in str(meta) and "phone" in str(meta)
+
+    assert (await client.put(url, json={**body, "reason": "x"}, headers=staff.mfa_headers)).status_code == 422
+    bad = {**body, "features": ["everything"]}
+    assert (await client.put(url, json=bad, headers=staff.mfa_headers)).status_code == 422
+    nobody = await _org(client, TestUser("plan-feat-none"), "No Plan Co")
+    r = await client.put(f"/v1/platform/orgs/{nobody}/plan/features", json=body, headers=staff.mfa_headers)
+    assert r.status_code == 404
+    r = await client.put(url, json=body, headers=owner.headers)
+    assert r.status_code == 403  # a company's own owner cannot do it
+    listed = {o["id"]: o for o in (await client.get("/v1/platform/orgs", headers=staff.mfa_headers)).json()}
+    assert listed[org]["plan_features"] == ["files", "reports"]
