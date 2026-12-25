@@ -120,6 +120,19 @@ CATALOGUE: list[Metric] = [
         shown_on=COMPANY,
         fields=[],
     ),
+    Metric(
+        id="company.approvals_waiting",
+        area="company",
+        name="Actions waiting for your approval",
+        meaning="Actions your AI employees prepared that wait for you to approve or reject them.",
+        formula=(
+            "Number of the organisation's approval requests whose status is pending, shown to people who may "
+            "decide them; up to 200, shown as 200+ beyond that."
+        ),
+        source="c2c.approval_requests (status)",
+        shown_on=COMPANY,
+        fields=[],
+    ),
     # ---------- saved reports (a snapshot made once; never recalculated) ----------
     Metric(
         id="reports.created",
@@ -298,6 +311,68 @@ CATALOGUE: list[Metric] = [
         source="c2c.website_enquiries (status)",
         shown_on=STAFF,
         fields=["EnquiryStats.awaiting_reply"],
+    ),
+    Metric(
+        id="staff.ai_requests",
+        area="staff",
+        name="AI requests and credits used",
+        meaning="How much the companies' AI employees were asked to do, and the credits that work used.",
+        formula=(
+            "AI requests made in the window, over all companies and whatever their status now; completed and "
+            "failed count those whose status is now completed or failed. Credits used = the credits charged to "
+            "those requests."
+        ),
+        source="c2c.tasks (created_at, status, credits) through c2c.platform_ai_summary",
+        period="The last 30 days, and the 30 days before for comparison. " + UTC_NOTE,
+        shown_on=STAFF,
+        fields=["AiPeriod.requests", "AiPeriod.completed", "AiPeriod.failed", "AiPeriod.credits"],
+    ),
+    Metric(
+        id="staff.ai_success",
+        area="staff",
+        name="Finished successfully",
+        meaning="Of the AI requests that finished, the share that ended with an answer.",
+        formula=(
+            "Completed / (completed + failed), for requests made in the last 30 days. Requests still waiting, "
+            "running or asking a question are left out. Shown as none when no request has finished."
+        ),
+        source="c2c.tasks (status) through c2c.platform_ai_summary",
+        period="The last 30 days. " + UTC_NOTE,
+        shown_on=STAFF,
+        fields=["AiStats.success_rate"],
+    ),
+    Metric(
+        id="staff.ai_credits_per_completed",
+        area="staff",
+        name="Credits per completed request",
+        meaning="What one finished piece of AI work costs in credits, on average.",
+        formula=(
+            "Credits used by all requests made in the last 30 days / the number of those that completed. "
+            "Shown as none when none completed. In credits, not money: card payments arrive in Phase 8."
+        ),
+        source="c2c.tasks (status, credits) through c2c.platform_ai_summary",
+        period="The last 30 days. " + UTC_NOTE,
+        shown_on=STAFF,
+        fields=["AiStats.credits_per_completed"],
+    ),
+    Metric(
+        id="staff.approvals_waiting",
+        area="staff",
+        name="Approvals waiting for a decision",
+        meaning="Actions AI employees prepared that a person at the company still has to approve or reject.",
+        formula=(
+            "Approval requests whose status is pending, over all companies; waiting over 2 days = those made "
+            "more than 48 hours ago; companies = how many different companies they belong to; oldest = when "
+            "the longest-waiting one was made."
+        ),
+        source="c2c.approval_requests (status, created_at, org_id) through c2c.platform_approval_summary",
+        shown_on=STAFF,
+        fields=[
+            "ApprovalStats.pending",
+            "ApprovalStats.pending_over_2_days",
+            "ApprovalStats.companies",
+            "ApprovalStats.oldest_pending_at",
+        ],
     ),
     Metric(
         id="sales.by_stage",

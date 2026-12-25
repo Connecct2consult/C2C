@@ -31,6 +31,7 @@ _ERRORS: dict[str, AppError] = {
         "This plan has no monthly credits yet: set them on the plan, or give them here", code="plan_credits_missing"
     ),
     "plan_reason_missing": AppError("Give a reason", code="validation_error"),
+    "plan_feature_unknown": AppError("Unknown feature", code="validation_error"),
     "plan_key_reused": AppError("This form was already used. Open the page again.", code="validation_error"),
 }
 
@@ -109,6 +110,7 @@ class PlanStartIn(BaseModel):
     # Agreed with this company alone; left out: the plan's own.
     monthly_cents: Cents | None = None
     monthly_credits: CreditAmount | None = None
+    features: list[Feature] | None = None  # an empty list: none of them
     note: Annotated[str, Field(max_length=300)] = ""
 
 
@@ -126,7 +128,7 @@ async def start_plan(
     """Puts a company on a plan (ending the one it had) and gives the first month's credits."""
     result = await _staff_sql(
         actor,
-        "SELECT * FROM c2c.platform_plan_start(:org, :plan, :cents, :credits, :note, :key)",
+        "SELECT * FROM c2c.platform_plan_start(:org, :plan, :cents, :credits, :note, :key, CAST(:features AS text[]))",
         {
             "org": org_id,
             "plan": body.plan_key,
@@ -134,6 +136,7 @@ async def start_plan(
             "credits": body.monthly_credits,
             "note": body.note,
             "key": idempotency_key,
+            "features": None if body.features is None else sorted(set(body.features)),
         },
     )
     applied = bool(result.mappings().one()["applied"])
@@ -143,10 +146,39 @@ async def start_plan(
             "platform.plan.started",
             target_type="organization",
             target_id=org_id,
-            metadata={k: v for k, v in body.model_dump(mode="json").items() if v not in (None, "")},
+            metadata={k: v for k, v in body.model_dump(mode="json").items() if v is not None and v != ""},
         )
     await actor.session.commit()
     return PlanStartOut(applied=applied)
+
+
+class PlanFeaturesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    features: list[Feature]  # the full list this company gets from now on; empty: none of them
+    reason: Annotated[str, Field(min_length=3, max_length=300)]
+
+
+@staff_router.put("/orgs/{org_id}/plan/features", status_code=204)
+async def change_features(org_id: uuid.UUID, body: PlanFeaturesIn, actor: Actor = Depends(get_actor)) -> None:
+    """Changes only the features of the company's current plan. Price, credits and the month stay as
+    they are, and no credits are given (changing the plan itself does that)."""
+    new = sorted(set(body.features))
+    result = await _staff_sql(
+        actor,
+        "SELECT c2c.platform_plan_features(:org, CAST(:features AS text[]), :reason)",
+        {"org": org_id, "features": new, "reason": body.reason},
+    )
+    old = result.scalar()
+    if old is None:
+        raise NotFound("This company has no plan")
+    await audit.record(
+        actor,
+        "platform.plan.features_changed",
+        target_type="organization",
+        target_id=org_id,
+        metadata={"features": [sorted(old), new], "reason": body.reason},
+    )
+    await actor.session.commit()
 
 
 class PlanEndIn(BaseModel):

@@ -334,6 +334,22 @@
     "pipelineFollowUpsHint": "Open leads only",
     "pipelineNew": "New leads, last 30 days",
     "pipelineNewHint": "{previous} in the 30 days before",
+    "aiTitle": "AI requests, all companies",
+    "viewAiLog": "Open the AI work log",
+    "aiRequests": "AI requests, last 30 days",
+    "aiRequestsHint": "{previous} in the 30 days before",
+    "aiSuccess": "Finished successfully",
+    "aiSuccessHint": "{completed} completed, {failed} failed; requests still running or waiting are not counted",
+    "aiNone": "None finished yet",
+    "aiCredits": "Credits used, last 30 days",
+    "aiCreditsHint": "{previous} in the 30 days before",
+    "aiPerTask": "Credits per completed request",
+    "aiPerTaskHint": "Credits used in the last 30 days divided by the requests completed",
+    "approvalsPending": "Approvals waiting for a decision",
+    "approvalsPendingHint": "In {companies} companies",
+    "approvalsOld": "Waiting over 2 days",
+    "approvalsOldHint": "Oldest since {date} UTC",
+    "approvalsNoneHint": "Nothing is waiting",
     "pipelineByStage": "Leads by stage",
     "viewPipeline": "Open the sales pipeline",
     "laterTitle": "Coming in later phases",
@@ -350,14 +366,6 @@
       "churn": {
         "name": "Subscription churn",
         "when": "Phase 8"
-      },
-      "ai": {
-        "name": "AI usage, success rate and cost per task",
-        "when": "Phases 4 and 5"
-      },
-      "approvals": {
-        "name": "Outstanding approvals",
-        "when": "Phase 6"
       }
     },
     "noSections": "Your role has no overview figures yet.",
@@ -2800,9 +2808,11 @@
     },
     "decide": {
       "title": "Needs your decision",
-      "intro": "Tasks where your AI team is waiting for you",
+      "intro": "Questions from your AI team, and actions that wait for your approval",
       "empty": "Nothing is waiting for you right now",
-      "asked": "Asked {date}"
+      "asked": "Asked {date}",
+      "approvals": "{more, select, more {{count}+ actions} other {{count, plural, one {# action} other {# actions}}}} waiting for your approval",
+      "credits": "AI credits available"
     },
     "yourRole": "Your role: {role}",
     "team": "{count, plural, one {# member} other {# members}}",
@@ -2852,16 +2862,12 @@
         "name": "AI employees",
         "when": "Phase 5"
       },
-      "tasks": {
-        "name": "Tasks and approvals",
-        "when": "Phase 6"
-      },
       "knowledge": {
         "name": "AI answers that use your files",
         "when": "Phase 7"
       },
       "billing": {
-        "name": "Subscription, credits and billing",
+        "name": "Paying for plans and credits by card",
         "when": "Phase 8"
       },
       "finance": {
@@ -3279,6 +3285,12 @@
     "change": "Change plan",
     "end": "End plan",
     "ownTerms": "Agreed something else with this company? Fill in its own price or credits; leave them empty to use the plan’s.",
+    "ownFeatures": "Features",
+    "featuresWithoutOwn": "To choose features, also tick \"Agree this company's own features\".",
+    "changeFeatures": "Change features only",
+    "changeFeaturesHelp": "Changes what this company can use on its current plan. Price, monthly credits and the month stay as they are, and no credits are given.",
+    "featuresChanged": "Features changed.",
+    "ownFeaturesHelp": "Agree this company's own features (unticked: the plan's own). Then tick what it gets:",
     "note": "Note (only C2C staff see it)",
     "startHelp": "The first month’s credits are given at once.",
     "changeHelp": "The current plan ends now, and the new plan’s first month of credits is given at once. Credits it already has stay.",

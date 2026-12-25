@@ -869,6 +869,76 @@
         "title": "AgentVersionOut",
         "type": "object"
       },
+      "AiPeriod": {
+        "description": "AI requests created in a window, by status, and the credits they used.",
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requests",
+          "completed",
+          "failed",
+          "credits"
+        ],
+        "title": "AiPeriod",
+        "type": "object"
+      },
+      "AiStats": {
+        "description": "AI requests across all companies (staff function platform_ai_summary). Success rate =\ncompleted / (completed + failed), null when none finished; requests still waiting, running\nor asking a question count in requests only. Credits per completed request = credits used\nby all of the window's requests / completed, null when none completed.",
+        "properties": {
+          "credits_per_completed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits Per Completed"
+          },
+          "last_30_days": {
+            "$ref": "#/components/schemas/AiPeriod"
+          },
+          "previous_30_days": {
+            "$ref": "#/components/schemas/AiPeriod"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          }
+        },
+        "required": [
+          "last_30_days",
+          "previous_30_days",
+          "success_rate",
+          "credits_per_completed"
+        ],
+        "title": "AiStats",
+        "type": "object"
+      },
       "Amount": {
         "properties": {
           "amount": {
@@ -1181,6 +1251,43 @@
           "decided_at"
         ],
         "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ApprovalStats": {
+        "description": "Approval requests still waiting for a decision, across all companies.",
+        "properties": {
+          "companies": {
+            "title": "Companies",
+            "type": "integer"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "pending_over_2_days": {
+            "title": "Pending Over 2 Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "pending_over_2_days",
+          "companies",
+          "oldest_pending_at"
+        ],
+        "title": "ApprovalStats",
         "type": "object"
       },
       "AuditEntry": {
@@ -2849,6 +2956,26 @@
       "FounderOverview": {
         "description": "Each section is present only for staff holding its permission; null otherwise.",
         "properties": {
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approvals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "customers": {
             "anyOf": [
               {
@@ -4500,6 +4627,20 @@
             ],
             "title": "Plan Credits"
           },
+          "plan_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Features"
+          },
           "plan_name": {
             "anyOf": [
               {
@@ -4765,6 +4906,35 @@
         "title": "PlanEndIn",
         "type": "object"
       },
+      "PlanFeaturesIn": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "enum": [
+                "ai_requests",
+                "files",
+                "reports"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "features",
+          "reason"
+        ],
+        "title": "PlanFeaturesIn",
+        "type": "object"
+      },
       "PlanIn": {
         "additionalProperties": false,
         "properties": {
@@ -4951,6 +5121,25 @@
       "PlanStartIn": {
         "additionalProperties": false,
         "properties": {
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "ai_requests",
+                    "files",
+                    "reports"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
           "monthly_cents": {
             "anyOf": [
               {
@@ -12240,9 +12429,56 @@
         ]
       }
     },
+    "/v1/platform/orgs/{org_id}/plan/features": {
+      "put": {
+        "description": "Changes only the features of the company's current plan. Price, credits and the month stay as\nthey are, and no credits are given (changing the plan itself does that).",
+        "operationId": "change_features_v1_platform_orgs__org_id__plan_features_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanFeaturesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Features",
+        "tags": [
+          "plans"
+        ]
+      }
+    },
     "/v1/platform/overview": {
       "get": {
-        "description": "Real counts only (spec Part 11: every metric from database records with a defined rule).\nRevenue, recurring revenue, churn and AI usage arrive with billing and AI phases.",
+        "description": "Real counts only (spec Part 11: every metric from database records with a defined rule).\nAI requests and waiting approvals for staff who may read the AI log (platform.audit.read).\nRevenue, recurring revenue and churn arrive with card payments (Phase 8).",
         "operationId": "founder_overview_v1_platform_overview_get",
         "responses": {
           "200": {

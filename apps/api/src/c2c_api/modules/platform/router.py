@@ -34,6 +34,7 @@ class OrgDirectoryEntry(BaseModel):
     plan_name: str | None = None
     plan_credits: float | None = None
     plan_next_credits_at: datetime | None = None
+    plan_features: list[str] | None = None
     # AI use in the last 30 days (usage records, E4-6).
     ai_calls_30d: int = 0
     ai_units_30d: float = 0
@@ -74,6 +75,7 @@ async def org_directory(actor: Actor = Depends(get_actor)) -> list[OrgDirectoryE
                 plan_name=p["plan_name"] if p else None,
                 plan_credits=float(p["monthly_credits"]) if p else None,
                 plan_next_credits_at=p["next_credits_at"] if p else None,
+                plan_features=list(p["features"]) if p else None,
                 ai_calls_30d=int(u["calls"]) if u else 0,
                 ai_units_30d=float(round(u["units"], 3)) if u else 0,
             )
@@ -192,6 +194,36 @@ class EnquiryStats(BaseModel):
     by_kind_last_30_days: dict[str, int]
 
 
+class AiPeriod(BaseModel):
+    """AI requests created in a window, by status, and the credits they used."""
+
+    requests: int
+    completed: int
+    failed: int
+    credits: float
+
+
+class AiStats(BaseModel):
+    """AI requests across all companies (staff function platform_ai_summary). Success rate =
+    completed / (completed + failed), null when none finished; requests still waiting, running
+    or asking a question count in requests only. Credits per completed request = credits used
+    by all of the window's requests / completed, null when none completed."""
+
+    last_30_days: AiPeriod
+    previous_30_days: AiPeriod
+    success_rate: float | None
+    credits_per_completed: float | None
+
+
+class ApprovalStats(BaseModel):
+    """Approval requests still waiting for a decision, across all companies."""
+
+    pending: int
+    pending_over_2_days: int
+    companies: int
+    oldest_pending_at: datetime | None
+
+
 class FounderOverview(BaseModel):
     """Each section is present only for staff holding its permission; null otherwise."""
 
@@ -199,6 +231,22 @@ class FounderOverview(BaseModel):
     customers: CustomerStats | None
     enquiries: EnquiryStats | None
     sales: PipelineSummary | None
+    ai: AiStats | None = None
+    approvals: ApprovalStats | None = None
+
+
+def _ai_period(rows: list[Any], period: str) -> AiPeriod:
+    mine = [r for r in rows if r["period"] == period]
+
+    def count(status: str) -> int:
+        return sum(int(r["requests"]) for r in mine if r["status"] == status)
+
+    return AiPeriod(
+        requests=sum(int(r["requests"]) for r in mine),
+        completed=count("completed"),
+        failed=count("failed"),
+        credits=float(round(sum(r["credits"] for r in mine), 3)),
+    )
 
 
 async def _has(actor: Actor, perm: str) -> bool:
@@ -208,9 +256,13 @@ async def _has(actor: Actor, perm: str) -> bool:
 @router.get("/overview", response_model=FounderOverview)
 async def founder_overview(actor: Actor = Depends(get_actor)) -> FounderOverview:
     """Real counts only (spec Part 11: every metric from database records with a defined rule).
-    Revenue, recurring revenue, churn and AI usage arrive with billing and AI phases."""
+    AI requests and waiting approvals for staff who may read the AI log (platform.audit.read).
+    Revenue, recurring revenue and churn arrive with card payments (Phase 8)."""
     require_mfa(actor)
-    can = {p: await _has(actor, p) for p in ("platform.orgs.read", "platform.enquiries.read", "platform.sales.read")}
+    can = {
+        p: await _has(actor, p)
+        for p in ("platform.orgs.read", "platform.enquiries.read", "platform.sales.read", "platform.audit.read")
+    }
     if not any(can.values()):
         raise Forbidden("Missing permission: a C2C staff role")
     now = datetime.now(UTC)
@@ -242,9 +294,30 @@ async def founder_overview(actor: Actor = Depends(get_actor)) -> FounderOverview
         )
 
     sales = await pipeline_summary(actor) if can["platform.sales.read"] else None
+
+    ai = approvals = None
+    if can["platform.audit.read"]:
+        rows = list((await actor.session.execute(text("SELECT * FROM c2c.platform_ai_summary(30)"))).mappings())
+        cur = _ai_period(rows, "current")
+        done = cur.completed + cur.failed
+        ai = AiStats(
+            last_30_days=cur,
+            previous_30_days=_ai_period(rows, "previous"),
+            success_rate=round(cur.completed / done, 4) if done else None,
+            credits_per_completed=round(cur.credits / cur.completed, 3) if cur.completed else None,
+        )
+        a = (await actor.session.execute(text("SELECT * FROM c2c.platform_approval_summary()"))).mappings().one()
+        approvals = ApprovalStats(
+            pending=int(a["pending"]),
+            pending_over_2_days=int(a["pending_over_2_days"]),
+            companies=int(a["companies"]),
+            oldest_pending_at=a["oldest_pending_at"],
+        )
     await audit.record(actor, "platform.overview.viewed", metadata={k: v for k, v in can.items()})
     await actor.session.commit()
-    return FounderOverview(generated_at=now, customers=customers, enquiries=enquiries, sales=sales)
+    return FounderOverview(
+        generated_at=now, customers=customers, enquiries=enquiries, sales=sales, ai=ai, approvals=approvals
+    )
 
 
 # ---------- AI execution log (E4-8) ----------

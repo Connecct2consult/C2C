@@ -56,6 +56,10 @@ export async function startPlan(orgId: string, key: string, _prev: FormState, fo
   const monthly = toCents(text(form, "monthly"));
   const credits = toCredits(text(form, "credits"));
   const note = text(form, "note");
+  const ticked = FEATURES.filter((f) => form.get(`feature_${f}`) === "on");
+  const own = form.get("own_features") === "on";
+  if (ticked.length && !own) return { error: t("featuresWithoutOwn") };
+  const features = own ? ticked : null;
   if (monthly === undefined) return { error: t("invalidPrice") };
   if (credits === undefined) return { error: t("invalidCredits") };
   let out: { applied: boolean };
@@ -63,13 +67,29 @@ export async function startPlan(orgId: string, key: string, _prev: FormState, fo
     out = await api<{ applied: boolean }>(`/v1/platform/orgs/${orgId}/plan`, {
       method: "POST",
       headers: { "Idempotency-Key": key },
-      body: JSON.stringify({ plan_key: text(form, "plan"), monthly_cents: monthly, monthly_credits: credits, note }),
+      body: JSON.stringify({ plan_key: text(form, "plan"), monthly_cents: monthly, monthly_credits: credits, features, note }),
     });
   } catch (e) {
     return failure(e);
   }
   revalidatePath("/app/platform/orgs", "layout");
   return { message: out.applied ? t("started") : t("alreadyStarted") };
+}
+
+/** Staff: changes only the features of the company's current plan (no new month, no credits). */
+export async function changeFeatures(orgId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const t = await getTranslations("plans");
+  if (!isUuid(orgId)) return { error: (await getTranslations("common"))("invalidRequest") };
+  const reason = text(form, "reason");
+  if (reason.length < 3 || reason.length > 300) return { error: t("invalidReason") };
+  const features = FEATURES.filter((f) => form.get(`feature_${f}`) === "on");
+  try {
+    await api(`/v1/platform/orgs/${orgId}/plan/features`, { method: "PUT", body: JSON.stringify({ features, reason }) });
+  } catch (e) {
+    return failure(e);
+  }
+  revalidatePath("/app/platform/orgs", "layout");
+  return { message: t("featuresChanged") };
 }
 
 export async function endPlan(orgId: string, _prev: FormState, form: FormData): Promise<FormState> {

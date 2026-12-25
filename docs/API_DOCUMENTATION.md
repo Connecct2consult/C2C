@@ -81,7 +81,7 @@ Request and response shapes: `openapi.json` or `/docs`.
 | notifications | `/v1/me/notifications` (list, unread count, mark read, mark all read); `/v1/me/notification-preferences` | In-app notifications |
 | search | `GET /v1/search` | Search across the person's own companies |
 | metrics | `GET /v1/metrics` | Figures for the signed-in person's dashboard |
-| platform | `/v1/platform/overview`, `/orgs`, `/orgs/{org_id}/credits`, `/plans` (list, `PUT /plans/{key}`), `/orgs/{org_id}/plan` (start) and `/plan/end`, `/audit`, `/enquiries`, `/agents` (versions, activate), `/ai/runs` | C2C staff tools |
+| platform | `/v1/platform/overview`, `/orgs`, `/orgs/{org_id}/credits`, `/plans` (list, `PUT /plans/{key}`), `/orgs/{org_id}/plan` (start) and `/plan/end`, `/audit`, `/enquiries`, `/agents` (versions, activate), `/ai/runs` | C2C staff tools. The overview adds AI requests (last and previous 30 days, success rate, credits per completed request) and approvals waiting across companies for staff holding `platform.audit.read` |
 | sales | `/v1/platform/sales/leads` (create, read, edit, delete; activities), `/summary`, `/staff`, `/from-enquiry/{enquiry_id}` | C2C's own sales pipeline |
 | admin | `/v1/platform/admin/health`, `/users` | System health and user list for staff |
 | website | `POST /v1/public/enquiries` | The public contact form. No sign-in |
