@@ -8,13 +8,17 @@ import type { ApiSchemas } from "@/lib/types";
 import { StaffMfaNotice, requireStaff } from "../staff";
 
 type Health = ApiSchemas["SystemHealth"];
+type Switches = ApiSchemas["Switches"];
+type Jobs = ApiSchemas["JobsSummary"];
+type Job = ApiSchemas["Job"];
 type UserPage = ApiSchemas["UserPage"];
 type Props = PageProps<"/app/platform/admin">;
 const PAGE = 50;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 const TOTALS = ["users", "organisations", "active_support_grants", "audit_entries_24h"] as const;
-const LATER = ["credits", "flags", "integrations", "jobs"] as const;
+const LATER = ["credits", "integrations"] as const;
+const QUEUE = ["queued", "running", "needs_input"] as const;
 
 export async function generateMetadata() {
   return { title: (await getTranslations("admin"))("title") };
@@ -41,10 +45,23 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
   if (q) qs.set("q", q);
   if (staffOnly) qs.set("staff_only", "true");
   const canHealth = me.platform_permissions.includes("platform.audit.read");
-  const [health, result] = await Promise.all([
+  const [health, result, switches, jobs] = await Promise.all([
     canHealth ? api<Health>("/v1/platform/admin/health") : Promise.resolve(null),
     api<UserPage>(`/v1/platform/admin/users?${qs}`),
+    canHealth ? api<Switches>("/v1/platform/admin/switches") : Promise.resolve(null),
+    canHealth ? api<Jobs>("/v1/platform/admin/jobs") : Promise.resolve(null),
   ]);
+  const aiWork = await getTranslations("aiWork");
+  const jobRow = (j: Job) => (
+    <li key={j.task_id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
+      <Link href={`/app/platform/ai/${j.task_id}`} className="font-mono text-xs text-navy hover:underline">
+        {j.task_id.slice(0, 8)}
+      </Link>
+      <span>{j.org_name}</span>
+      <span className="text-text-muted">{formatDateTime(j.started_at ?? j.created_at)} UTC</span>
+      {j.failure_kind ? <span className="text-danger">{aiWork(`reason.${j.failure_kind}`)}</span> : null}
+    </li>
+  );
   const users = result.items;
   const pages = Math.max(1, Math.ceil(result.total / PAGE));
   const pageHref = (n: number) => {
@@ -115,6 +132,80 @@ async function Admin({ searchParams }: Pick<Props, "searchParams">) {
               ))}
             </ul>
           ) : null}
+        </section>
+      ) : null}
+
+      {switches ? (
+        <section aria-labelledby="adm-switches">
+          <h2 id="adm-switches" className="text-lg font-medium">
+            {t("switchesTitle")}
+          </h2>
+          <p className="mb-3 max-w-2xl text-sm text-text-muted">{t("switchesNote", { env: switches.environment })}</p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {switches.items.map((s) => (
+              <li key={s.key} className="flex items-baseline justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2 text-sm">
+                <span>{s.name}</span>
+                <span className={`shrink-0 font-medium ${s.on ? "text-navy" : "text-text-muted"}`}>
+                  {s.on ? t("on") : t("off")}
+                  {s.detail ? <span className="ml-2 font-normal text-text-muted">{s.detail}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {jobs ? (
+        <section aria-labelledby="adm-jobs">
+          <h2 id="adm-jobs" className="text-lg font-medium">
+            {t("jobsTitle")}
+          </h2>
+          <p className="mb-3 max-w-2xl text-sm text-text-muted">{t("jobsNote")}</p>
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {QUEUE.map((k) => (
+              <div key={k} className="rounded-2xl glass-card p-4">
+                <dt className="text-sm text-text-muted">{t(`queue.${k}`)}</dt>
+                <dd className="mt-1 text-xl font-semibold tabular-nums">{formatNumber(jobs.counts[k] ?? 0)}</dd>
+              </div>
+            ))}
+            <div className={`rounded-lg border bg-surface p-4 ${jobs.stuck.length ? "border-danger/60" : "border-border"}`}>
+              <dt className="text-sm text-text-muted">{t("stuck", { minutes: Math.round(jobs.stuck_after_seconds / 60) })}</dt>
+              <dd className={`mt-1 text-xl font-semibold tabular-nums ${jobs.stuck.length ? "text-danger" : ""}`}>{formatNumber(jobs.stuck.length)}</dd>
+            </div>
+          </dl>
+          {jobs.oldest_queued_at ? (
+            <p className="mt-2 text-sm text-text-muted">{t("oldestQueued", { date: formatDateTime(jobs.oldest_queued_at) })}</p>
+          ) : null}
+          {jobs.stuck.length ? (
+            <div role="alert" className="mt-3">
+              <h3 className="text-sm font-medium text-danger">{t("stuckTitle")}</h3>
+              <ul className="mt-1 flex flex-col gap-1">{jobs.stuck.map(jobRow)}</ul>
+            </div>
+          ) : null}
+          {jobs.waiting.length ? (
+            <div className="mt-3">
+              <h3 className="text-sm font-medium">{t("waitingTitle")}</h3>
+              <ul className="mt-1 flex flex-col gap-1">{jobs.waiting.map(jobRow)}</ul>
+            </div>
+          ) : null}
+          <div className="mt-3">
+            <h3 className="text-sm font-medium">{t("failedTitle")}</h3>
+            {Object.keys(jobs.failed_24h).length ? (
+              <>
+                <p className="mt-1 text-sm">
+                  {Object.entries(jobs.failed_24h)
+                    .map(([k, n]) => `${aiWork(`reason.${k}`)}: ${formatNumber(n)}`)
+                    .join(" · ")}
+                </p>
+                <ul className="mt-1 flex flex-col gap-1">{jobs.recent_failures.map(jobRow)}</ul>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-text-muted">{t("noFailures")}</p>
+            )}
+          </div>
+          <Link href="/app/platform/ai" className="mt-3 inline-block text-sm text-navy hover:underline">
+            {t("allRuns")} →
+          </Link>
         </section>
       ) : null}
 

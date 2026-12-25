@@ -1006,6 +1006,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jobs
+         * @description The queue of AI requests: what waits, what runs too long, what failed in the last day.
+         */
+        get: operations["jobs_v1_platform_admin_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/admin/switches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Switches
+         * @description The current state of C2C's switches, as the server runs now. They change only through the
+         *     server's settings (and a restart), never from here.
+         */
+        get: operations["switches_v1_platform_admin_switches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/admin/users": {
         parameters: {
             query?: never;
@@ -2626,6 +2667,66 @@ export interface components {
             /** Role */
             role: string;
         };
+        /**
+         * Job
+         * @description An AI request as a job: ids, company, status, times and failure kind. Never its text, title,
+         *     file names or answer (those stay with the person who asked).
+         */
+        Job: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failure Kind */
+            failure_kind: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+        };
+        /** JobsSummary */
+        JobsSummary: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Failed 24H */
+            failed_24h: {
+                [key: string]: number;
+            };
+            /** Oldest Queued At */
+            oldest_queued_at: string | null;
+            /** Recent Failures */
+            recent_failures: components["schemas"]["Job"][];
+            /** Stuck */
+            stuck: components["schemas"]["Job"][];
+            /** Stuck After Seconds */
+            stuck_after_seconds: number;
+            /** Waiting */
+            waiting: components["schemas"]["Job"][];
+        };
         /** LeadDetail */
         LeadDetail: {
             /** Activities */
@@ -3769,6 +3870,32 @@ export interface components {
             service_requests: components["schemas"]["RequestOut"][];
             /** Total */
             total: number;
+        };
+        /**
+         * Switch
+         * @description One setting that turns a part of C2C on or off. Only whether it is on, never a key.
+         */
+        Switch: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** On */
+            on: boolean;
+        };
+        /** Switches */
+        Switches: {
+            /** Environment */
+            environment: string;
+            /** Items */
+            items: components["schemas"]["Switch"][];
+            /** Note */
+            note: string;
         };
         /** SystemHealth */
         SystemHealth: {
@@ -6510,6 +6637,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemHealth"];
+                };
+            };
+        };
+    };
+    jobs_v1_platform_admin_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobsSummary"];
+                };
+            };
+        };
+    };
+    switches_v1_platform_admin_switches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Switches"];
                 };
             };
         };

@@ -3125,6 +3125,24 @@
     "no": "Off",
     "none": "—",
     "deleted": "Deleted",
+    "switchesTitle": "Switches",
+    "switchesNote": "What is on in this server ({env}), read only. A switch changes in the server's settings, followed by a restart. No key is ever shown.",
+    "on": "On",
+    "off": "Off",
+    "jobsTitle": "Background jobs: AI requests",
+    "jobsNote": "Requests waiting, running or failed. Only ids, company, status, times and the kind of failure are shown, never what was asked or answered.",
+    "stuck": "Running over {minutes} min",
+    "stuckTitle": "Running longer than the time limit allows",
+    "waitingTitle": "Waiting to start (oldest first)",
+    "oldestQueued": "Oldest waiting since {date} UTC",
+    "failedTitle": "Failed in the last 24 hours",
+    "noFailures": "None.",
+    "allRuns": "All AI requests",
+    "queue": {
+      "queued": "Waiting",
+      "running": "Running",
+      "needs_input": "Waiting for the person"
+    },
     "laterTitle": "Coming in later phases",
     "laterIntro": "These administration tools need parts of C2C that are not built yet.",
     "later": {
@@ -3132,17 +3150,9 @@
         "name": "Credits, usage limits, plans and subscriptions",
         "when": "Phase 8"
       },
-      "flags": {
-        "name": "Feature switches tied to plans",
-        "when": "Phase 8"
-      },
       "integrations": {
         "name": "Integrations and webhooks",
         "when": "Phase 9"
-      },
-      "jobs": {
-        "name": "Background jobs, API and error monitoring",
-        "when": "Phases 4 and 11"
       }
     },
     "search": "Search by email or name",
