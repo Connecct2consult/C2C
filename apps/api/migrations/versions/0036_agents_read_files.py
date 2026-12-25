@@ -2,10 +2,25 @@
 
 Adds a new active version of Finance AI, FP&A AI, Business Analyst AI and Marketing AI
 (``c2c.agent_versions``) that is the same except that ``knowledge.search`` is among its tools.
-Marketing AI had no tools, so it may now make up to two tool calls; the others get one more call. The tool reads only files the
-person who asked may see (``ai/tools.py``), and its results tell the AI to cite each passage as
-[file, place]. Instructions are unchanged. Staff can go back to the earlier version at any time.
-Additive.
+Marketing AI had no tools, so it may now make up to two tool calls; the others get one more
+call. The tool reads only files the person who asked may see (``ai/tools.py``), and its results
+tell the AI to cite each passage as [file, place]. Instructions are unchanged. Staff can go back
+to the earlier version at any time.
+
+What applying it does (upgrade):
+
+* ``INSERT INTO c2c.agent_versions``: one new version row for each of the four AI employees,
+  a copy of its current settings with ``knowledge.search`` added to its tools and one more tool
+  call (two for Marketing AI, which had none).
+* ``UPDATE c2c.agents``: changes existing rows. For those four AI employees only, it sets the
+  tools, the number of tool calls and the version number to the new version's. Their
+  instructions, model and answer length stay as they are. Other AI employees are not touched.
+* No DROP and no DELETE.
+
+Undo (downgrade): ``UPDATE c2c.agents`` puts each of the four back to the version before (its
+instructions, model, tools, tool calls and answer length), but only if it is still on the version
+this migration made; one that staff changed since is left alone. The new version rows stay in the
+history, which is never deleted from.
 """
 
 from alembic import op
