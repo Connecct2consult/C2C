@@ -61,6 +61,12 @@ class Settings(BaseSettings):
     # UTC). All of it is used before any backup (user, 2026-12-24); the free plan refuses calls past
     # it, never charges. 0 = no cap of our own.
     ai_daily_unit_limit: float = 10000
+    # File search (E7-3): one model for every stored number, on Cloudflare only (never a backup:
+    # numbers from different models cannot be compared). Counted in the same daily units as above.
+    ai_embedding_model: str = "@cf/baai/bge-m3"
+    # Filling in numbers for files' pieces may use at most this many of the daily units, so a company
+    # adding many files cannot use up what every company's AI requests share. Questions are not capped.
+    ai_embedding_fill_daily_units: float = 1000
     # Free backups for testing (D-09), tried in this order when Cloudflare's allowance is used up.
     # Each is used only when its key is set, and only for companies listed in
     # c2c.ai_test_organizations (made-up data): their terms allow testing only or let them keep

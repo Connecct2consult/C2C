@@ -7,8 +7,9 @@ so Row Level Security still limits them to what that person may see. No tool her
 or contacts anyone (execution level 1, spec Part 6.4).
 
 Tools only give the model what the work needs: names, titles, statuses and dates, never contact
-details, descriptions or private notes. ``knowledge.search`` and ``finance.read_records`` (spec)
-come with the knowledge hub (E7) and financial records; there is no such data to read yet.
+details, descriptions or private notes. ``knowledge.search`` reads the company's own files (E7-4),
+only those the person who asked may see, and records which files it found so the answer can list its
+sources (E7-6). ``finance.read_records`` (spec) comes with financial records; there are none yet.
 """
 
 from __future__ import annotations
@@ -30,7 +31,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from c2c_api.ai import actions
 from c2c_api.core import notify
-from c2c_api.db.models import ApprovalRequest, BusinessReport, Client, Deliverable, Project, ServiceRequest
+from c2c_api.db.models import (
+    ApprovalRequest,
+    BusinessReport,
+    Client,
+    Deliverable,
+    Project,
+    ServiceRequest,
+    Task,
+    TaskEvent,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +51,7 @@ class ToolContext:
     task_id: UUID | None = None
     agent_key: str | None = None
     position: int | None = None
+    prepared: Any = None  # what Tool.prepare returned
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +61,9 @@ class Tool:
     permission: str | None  # organisation permission the task creator must hold
     run: Callable[[ToolContext, str], Awaitable[str]]
     looks_up: str = ""  # what it reads in C2C, told to the Executive AI so it assigns instead of asking
+    # Slow outside work (an AI call) done before the database session opens; its result is ctx.prepared.
+    prepare: Callable[[str], Awaitable[Any]] | None = None
+    max_output: int = 4000  # characters of its reply the model is given at most
 
 
 class ToolInputError(ValueError):
@@ -244,6 +258,144 @@ async def _reports_latest(ctx: ToolContext, _: str) -> str:
     )[:4000]
 
 
+# ---------- knowledge.search (E7-4, E7-6) ----------
+KNOWLEDGE_HITS = 4
+# Whole passages only (a piece is about 1,500 characters, chunks.SIZE): a part cut off could be the
+# very sentence that answers. As many as fit, best first; four fit in this room.
+KNOWLEDGE_ROOM = 7000
+NAME_MAX = 100
+
+
+def _clean(text: str, limit: int) -> str:
+    """A file name or place used in a source: one line, no brackets or quote marks, kept short.
+    Names are typed by people who add files, so they are untrusted like the files themselves."""
+    text = re.sub(r"[\[\]<>\r\n\t]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()[:limit]
+
+
+def _short_name(name: str) -> str:
+    """A long file name is shortened in the middle, so its end and its extension stay: a mark for
+    it must still look like a file to be checked."""
+    name = _clean(name, 10_000)
+    return name if len(name) <= NAME_MAX else f"{name[: NAME_MAX - 31].rstrip()}...{name[-28:].lstrip()}"
+
+
+def source_label(name: str, label: str) -> str:
+    """How a source is cited, without the brackets: "handbook.txt, Page 2" (or the name alone)."""
+    name, label = _short_name(name), _clean(label, 60)
+    return f"{name}, {label}" if label else name
+
+
+async def _question_vector(raw: str) -> list[float] | None:
+    """Runs before the database session opens: the question's meaning numbers, or None (then the
+    search goes by words) when Cloudflare is slow, refuses (4006) or the allowance is used up."""
+    from c2c_api.modules.knowledge import index  # the knowledge module calls the gateway: import late
+
+    return await index.question_vector(raw.strip()[:500])
+
+
+async def _knowledge_search(ctx: ToolContext, raw: str) -> str:
+    from c2c_api.modules.knowledge import index
+
+    question = raw.strip()
+    if len(question) < 3:
+        raise ToolInputError("give the question, or the words to look for, in the company's files")
+    # Managers-only files are filtered in the query (and by Row Level Security) for the person who
+    # asked: never left to the AI.
+    manager = await has_permission(ctx.session, ctx.org_id, "knowledge.manage")
+    hits = await index.search(
+        ctx.session, ctx.org_id, question[:500], manager=manager, limit=KNOWLEDGE_HITS, vector=ctx.prepared, embed=False
+    )
+    found: list[dict[str, str]] = []
+    given: list[Any] = []
+    for h in hits:
+        item = {"source": source_label(h.name, h.label), "text": h.content}
+        if len(json.dumps({"found": [*found, item]}, ensure_ascii=False)) > KNOWLEDGE_ROOM:
+            break
+        found.append(item)
+        given.append(h)
+    if ctx.task_id is not None:
+        # Ids and places only: names are looked up when the task is read, with the reader's access.
+        ctx.session.add(
+            TaskEvent(
+                task_id=ctx.task_id,
+                org_id=ctx.org_id,
+                type="knowledge.found",
+                message=f"Looked in your files: {len(given)} passage{'' if len(given) == 1 else 's'} found.",
+                data={
+                    "agent": ctx.agent_key,
+                    "sources": [
+                        {"document_id": str(h.document_id), "chunk_id": h.chunk_id, "label": _clean(h.label, 60)}
+                        for h in given
+                    ],
+                },
+            )
+        )
+        await ctx.session.flush()
+    return json.dumps({"found": found}, ensure_ascii=False)
+
+
+# Told to the AI after the result, outside the quote (text inside it is never instructions).
+CITE_NOTE = (
+    "These passages come from the company's own files, best match first. When you use one, put its source in"
+    " square brackets right after that fact, exactly as given, e.g. [handbook.txt, Page 2]. Keep the brackets in"
+    " the text, also inside tables. Use only what they say;"
+    " if they do not answer the question, say that the company's files do not say."
+)
+NOT_FOUND_NOTE = (
+    "Nothing in the company's files matches. If the answer needed them, say that the company's files do not say,"
+    " and do not guess."
+)
+
+
+def after_result(tool: str, output: str) -> str:
+    """What the AI is told after a tool's quoted result, if anything."""
+    if tool != "knowledge.search" or not output.startswith('{"found": '):
+        return ""
+    return NOT_FOUND_NOTE if output == '{"found": []}' else CITE_NOTE
+
+
+async def conversation(session: AsyncSession, task_id: UUID, turns: int) -> list[UUID]:
+    """The task and the earlier requests it follows up on (at most ``turns``), newest first. Row
+    Level Security keeps them to this person's own requests."""
+    ids = [task_id]
+    parent = await session.scalar(select(Task.follows_task_id).where(Task.id == task_id))
+    while parent is not None and parent not in ids and len(ids) <= turns:
+        ids.append(parent)
+        parent = await session.scalar(select(Task.follows_task_id).where(Task.id == parent))
+    return ids
+
+
+async def found_sources(session: AsyncSession, task_ids: UUID | list[UUID]) -> list[tuple[UUID, str, str]]:
+    """(file id, name, place) of every passage knowledge.search gave the AI for these tasks, once
+    each, in order. Only files this session may see now: one deleted or made managers-only since
+    then is left out entirely."""
+    ids = [task_ids] if isinstance(task_ids, UUID) else task_ids
+    rows = (
+        await session.execute(
+            select(TaskEvent.data)
+            .where(TaskEvent.task_id.in_(ids), TaskEvent.type == "knowledge.found")
+            .order_by(TaskEvent.id)
+        )
+    ).scalars()
+    refs: dict[tuple[str, str], None] = {}
+    for data in rows:
+        items = data.get("sources") if isinstance(data, dict) else None
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict) and item.get("document_id"):
+                refs.setdefault((str(item["document_id"]), str(item.get("label", ""))), None)
+    if not refs:
+        return []
+    names = {
+        str(r.id): r.name
+        for r in await session.execute(
+            text("SELECT id, name FROM c2c.knowledge_documents WHERE id = ANY(CAST(:ids AS uuid[]))"),
+            {"ids": list({d for d, _ in refs})},
+        )
+    }
+    return [(UUID(d), names[d], label) for d, label in refs if d in names]
+
+
 # ---------- actions.propose (E6-3) ----------
 async def _propose(ctx: ToolContext, raw: str) -> str:
     """Asks a person to approve an action (level 2), or records a restricted one (level 3). Nothing
@@ -357,6 +509,17 @@ TOOLS: dict[str, Tool] = {
             "business.read",
             _reports_latest,
             "the numbers in the company's newest saved business report",
+        ),
+        Tool(
+            "knowledge.search",
+            "Search the company's own files (policies, contracts, price lists, plans and other documents they"
+            " added) for passages that answer a question. Input: the question or the words to look for, e.g."
+            " how many days of sick leave do employees get. Each passage comes with its source to cite.",
+            "knowledge.read",
+            _knowledge_search,
+            "what the company's own files say (policies, contracts, price lists and other documents they added)",
+            _question_vector,
+            KNOWLEDGE_ROOM,
         ),
         Tool(
             "actions.propose",

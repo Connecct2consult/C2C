@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, func, select, text
 
 from c2c_api.ai import credits, orchestrator
+from c2c_api.ai.tools import conversation, found_sources, source_label
 from c2c_api.core import audit, ratelimit
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
@@ -37,6 +38,7 @@ LIST_LIMIT = 50
 # Ledger entries that change what the company owns (reserve and release only set credits aside).
 BALANCE_KINDS = ("grant", "adjust", "commit", "expire")
 EVENT_LIMIT = 200
+SOURCES_LIMIT = 20
 FINISHED = ("completed", "failed", "needs_input")
 # Live progress: how often the stream looks for new events, how often it sends a keep-alive line,
 # and how long one connection stays open (the browser reconnects after that if still running).
@@ -93,6 +95,15 @@ class EventOut(BaseModel):
     message: str
 
 
+class SourceOut(BaseModel):
+    """A passage from the company's files that the AI read for this task (E7-6)."""
+
+    document_id: uuid.UUID
+    name: str
+    label: str
+    cited: bool  # the answer names it, as [name, label]
+
+
 class TaskOut(TaskSummaryOut):
     request: str
     result: str | None
@@ -108,6 +119,7 @@ class TaskOut(TaskSummaryOut):
     started_at: datetime | None
     steps: list[StepOut]
     events: list[EventOut]
+    sources: list[SourceOut] = []
     # The conversation: earlier requests it follows (oldest first) and the follow-ups made on it.
     earlier: list[TaskSummaryOut] = []
     follow_ups: list[TaskSummaryOut] = []
@@ -163,6 +175,26 @@ async def _get(ctx: OrgContext, task_id: uuid.UUID) -> Task:
     return task
 
 
+async def _sources(ctx: OrgContext, t: Task) -> list[SourceOut]:
+    """Files the AI was given for this task, only those this person may see now: a file deleted or
+    made managers-only since then is left out entirely. From the earlier requests of the same
+    conversation, only those this answer cites. The answer's own text is not changed."""
+    answer = t.result or ""
+    own = await found_sources(ctx.session, t.id)
+    seen = {(d, label) for d, _, label in own}
+    earlier = await conversation(ctx.session, t.id, orchestrator.CONVERSATION_TURNS)
+    out = [
+        SourceOut(document_id=doc, name=name, label=label, cited=f"[{source_label(name, label)}]" in answer)
+        for doc, name, label in own
+    ]
+    out += [
+        SourceOut(document_id=doc, name=name, label=label, cited=True)
+        for doc, name, label in await found_sources(ctx.session, earlier[1:])
+        if (doc, label) not in seen and f"[{source_label(name, label)}]" in answer
+    ]
+    return sorted(out, key=lambda s: (not s.cited, s.name, s.label))[:SOURCES_LIMIT]
+
+
 async def _out(ctx: OrgContext, t: Task) -> TaskOut:
     steps = (
         await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == t.id).order_by(TaskStep.position))
@@ -208,6 +240,7 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
             for s in steps
         ],
         events=[EventOut(id=e.id, at=e.at, type=e.type, message=e.message) for e in reversed(list(events))],
+        sources=await _sources(ctx, t),
     )
 
 

@@ -607,7 +607,12 @@ export interface paths {
         };
         /** Download File */
         get: operations["download_file_v1_orgs__org_id__files__file_id__content_get"];
-        put?: never;
+        /**
+         * Replace File
+         * @description A new version: same name, folder and access; new content, text and search pieces. The old
+         *     stored copy is removed once the new one is saved.
+         */
+        put: operations["replace_file_v1_orgs__org_id__files__file_id__content_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -644,6 +649,23 @@ export interface paths {
         post?: never;
         /** Revoke Invitation */
         delete: operations["revoke_invitation_v1_orgs__org_id__invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/knowledge/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_v1_orgs__org_id__knowledge_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2562,6 +2584,10 @@ export interface components {
              * @enum {string}
              */
             text_status: "ready" | "empty" | "failed";
+            /** Version */
+            version: number;
+            /** Versions */
+            versions: components["schemas"]["FileVersion"][];
         };
         /** FileOut */
         FileOut: {
@@ -2602,6 +2628,8 @@ export interface components {
              * @enum {string}
              */
             text_status: "ready" | "empty" | "failed";
+            /** Version */
+            version: number;
         };
         /** FilePage */
         FilePage: {
@@ -2626,6 +2654,20 @@ export interface components {
             folder?: string | null;
             /** Restricted */
             restricted?: boolean | null;
+        };
+        /** FileVersion */
+        FileVersion: {
+            /** Added By */
+            added_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Version */
+            version: number;
         };
         /**
          * FounderOverview
@@ -3797,6 +3839,35 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** SearchHit */
+        SearchHit: {
+            /** By Meaning */
+            by_meaning: boolean;
+            /** By Words */
+            by_words: boolean;
+            /** Content */
+            content: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Folder */
+            folder: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Score */
+            score: number;
+        };
+        /** SearchResult */
+        SearchResult: {
+            /** Items */
+            items: components["schemas"]["SearchHit"][];
+            /** Pending */
+            pending: number;
+        };
         /** SearchResults */
         SearchResults: {
             /** Orgs */
@@ -3804,6 +3875,23 @@ export interface components {
             /** Q */
             q: string;
             staff: components["schemas"]["StaffResults"] | null;
+        };
+        /**
+         * SourceOut
+         * @description A passage from the company's files that the AI read for this task (E7-6).
+         */
+        SourceOut: {
+            /** Cited */
+            cited: boolean;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
         };
         /** StaffOut */
         StaffOut: {
@@ -4066,6 +4154,11 @@ export interface components {
             result: string | null;
             /** Simulated */
             simulated: boolean;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["SourceOut"][];
             /** Started At */
             started_at: string | null;
             /** Status */
@@ -5713,6 +5806,42 @@ export interface operations {
             };
         };
     };
+    replace_file_v1_orgs__org_id__files__file_id__content_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_invitation_v1_orgs__org_id__invitations_post: {
         parameters: {
             query?: never;
@@ -5766,6 +5895,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_v1_orgs__org_id__knowledge_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"];
+                };
             };
             /** @description Validation Error */
             422: {

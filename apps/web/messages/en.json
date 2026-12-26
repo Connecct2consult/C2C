@@ -2863,10 +2863,6 @@
         "name": "AI employees",
         "when": "Phase 5"
       },
-      "knowledge": {
-        "name": "AI answers that use your files",
-        "when": "Phase 7"
-      },
       "billing": {
         "name": "Paying for plans and credits by card",
         "when": "Phase 8"
@@ -3637,6 +3633,8 @@
       "answerLabel": "My answer:"
     },
     "checkNote": "Written by AI. Check figures and conclusions before relying on them.",
+    "sourcesTitle": "From your files",
+    "sourcesLookedAt": "Files looked at",
     "failedGeneric": "This request could not be completed.",
     "failedNoRetry": "Trying this request again would not help. Please send a smaller request, or contact C2C support.",
     "inProgress": "The AI team is working on your request. This page updates by itself.",
@@ -3821,7 +3819,7 @@
   "files": {
     "title": "Files",
     "loading": "Loading files…",
-    "intro": "Your company's documents, kept private to your company. The AI employees do not use them yet.",
+    "intro": "Your company's documents, kept private to your company. The AI employees read the files you may see when they answer, and say which file each fact came from.",
     "addTitle": "Add files",
     "choose": "Choose files",
     "chooseHint": "PDF, Word (.docx), Excel (.xlsx), CSV or text, up to 8 MB each.",
@@ -3841,6 +3839,12 @@
     "allFolders": "All folders",
     "apply": "Search",
     "clear": "Clear",
+    "askLabel": "Search inside files",
+    "askPlaceholder": "For example: how many days of sick leave do we give?",
+    "askButton": "Find in files",
+    "askNone": "Nothing in your files matches this.",
+    "askResults": "Found in your files",
+    "askPending": "Some files are still being prepared for search by meaning. Until then they are found by their words.",
     "noMatch": "No files match.",
     "empty": "No files yet.",
     "colName": "Name",
@@ -3858,6 +3862,7 @@
     "pageOf": "Page {page} of {pages}",
     "detailTitle": "File",
     "addedBy": "Added by",
+    "version": "Version",
     "whoSees": "Who can see it",
     "virusCheck": "Virus check",
     "back": "All files",
@@ -3869,6 +3874,15 @@
     },
     "moreText": "Only the beginning is shown here.",
     "textCut": "This file is very long, so C2C read only the first part.",
+    "versionsTitle": "Earlier versions",
+    "versionsHint": "Only the newest version's content is kept. Earlier ones are listed here.",
+    "versionLine": "Version {version}: {date}, {who}, {size}",
+    "versionTitle": "Upload a new version",
+    "versionHint": "The new version replaces the content. The name, folder and who may see it stay the same. It must be the same type of file.",
+    "versionChoose": "Choose the new version",
+    "versionButton": "Upload new version",
+    "versionWorking": "Uploading…",
+    "versionAdded": "Saved as the newest version.",
     "changeTitle": "Folder and access",
     "save": "Save",
     "saved": "Saved.",

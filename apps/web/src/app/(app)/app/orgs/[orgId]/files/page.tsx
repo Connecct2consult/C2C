@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { FILES_PAGE_SIZE, type FilePage, formatSize } from "@/lib/files";
+import { FILES_PAGE_SIZE, type FilePage, type FileSearch, excerpt, formatSize } from "@/lib/files";
 import { formatDate } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import type { Me } from "@/lib/types";
@@ -31,6 +31,7 @@ async function Files({ params, searchParams }: Props) {
   const sp = await searchParams;
   const q = one(sp.q).trim().slice(0, 100);
   const folder = one(sp.folder).slice(0, 80);
+  const ask = one(sp.ask).trim().slice(0, 300);
   const page = Math.max(1, Math.min(1000, Number.parseInt(one(sp.page), 10) || 1));
   const qs = new URLSearchParams({ limit: String(FILES_PAGE_SIZE), offset: String((page - 1) * FILES_PAGE_SIZE) });
   if (q) qs.set("q", q);
@@ -42,6 +43,11 @@ async function Files({ params, searchParams }: Props) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
     throw e;
   }
+
+  // Searching inside files: only files this person may see, checked by the API and the database.
+  const found = ask
+    ? await apiRead<FileSearch>(`/v1/orgs/${orgId}/knowledge/search?${new URLSearchParams({ q: ask, limit: "8" })}`)
+    : null;
 
   const t = await getTranslations("files");
   const base = `/app/orgs/${orgId}/files`;
@@ -70,6 +76,60 @@ async function Files({ params, searchParams }: Props) {
       ) : null}
       {canManage && data.uploads.state !== "open" ? (
         <p className="max-w-3xl rounded-2xl border border-dashed border-border-strong p-6 text-sm">{t(`closed.${data.uploads.state}`)}</p>
+      ) : null}
+
+      {data.total > 0 ? (
+        <div className="max-w-3xl">
+          <form key={ask} method="get" action={base} role="search" className="flex flex-wrap items-end gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <label htmlFor="files-ask-q" className="text-sm font-medium">
+                {t("askLabel")}
+              </label>
+              <input
+                id="files-ask-q"
+                name="ask"
+                type="search"
+                defaultValue={ask}
+                maxLength={300}
+                placeholder={t("askPlaceholder")}
+                className={inputClass}
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-full bg-navy px-5 py-2 text-sm font-medium text-bg shadow-soft transition-colors hover:bg-navy/90 active:scale-[0.98]"
+            >
+              {t("askButton")}
+            </button>
+            {ask ? (
+              <Link href={base} className="py-2 text-sm text-text-muted hover:text-text">
+                {t("clear")}
+              </Link>
+            ) : null}
+          </form>
+          {found ? (
+            <div className="mt-4" aria-live="polite">
+              {found.items.length === 0 ? (
+                <p className="text-sm">{t("askNone")}</p>
+              ) : (
+                <ol aria-label={t("askResults")} className="flex flex-col gap-3">
+                  {found.items.map((h, n) => (
+                    <li key={n} className="rounded-2xl glass-card p-4 text-sm">
+                      <p className="font-medium">
+                        <Link href={`${base}/${h.document_id}`} className="break-words text-navy hover:underline">
+                          {h.name}
+                        </Link>
+                        {h.label ? <span className="font-normal text-text-muted"> · {h.label}</span> : null}
+                      </p>
+                      <p className="mt-1 break-words text-text-muted">{excerpt(h.content)}</p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {found.pending > 0 ? <p className="mt-2 text-xs text-text-muted">{t("askPending")}</p> : null}
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {data.total > 0 || filtered ? (

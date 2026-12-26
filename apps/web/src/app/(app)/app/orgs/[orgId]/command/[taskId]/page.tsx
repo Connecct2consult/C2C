@@ -151,6 +151,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
             {task.status === "completed" && task.result ? (
               <>
                 <Markdown text={task.result} />
+                <Sources orgId={orgId} sources={task.sources ?? []} title={t("sourcesTitle")} lookedAt={t("sourcesLookedAt")} />
                 <p className="mt-4 border-t border-border pt-3 text-xs text-text-muted">{t("checkNote")}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-text-muted">{t("download")}</span>
@@ -317,5 +318,29 @@ export default function TaskPage({ params }: Props) {
     <Suspense fallback={<LoadingText ns="command" k="loading" />}>
       <TaskView params={params} />
     </Suspense>
+  );
+}
+
+type Source = { document_id: string; name: string; label: string; cited: boolean };
+
+/** The company files the answer came from (E7-6): the ones it cites, or else the ones looked at. */
+function Sources({ orgId, sources, title, lookedAt }: { orgId: string; sources: Source[]; title: string; lookedAt: string }) {
+  const cited = sources.filter((s) => s.cited);
+  const shown = cited.length ? cited : sources;
+  if (!shown.length) return null;
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <h3 className="text-sm font-semibold">{cited.length ? title : lookedAt}</h3>
+      <ul className="mt-1 flex flex-col gap-1 text-sm">
+        {shown.map((s) => (
+          <li key={`${s.document_id}-${s.label}`}>
+            <Link href={`/app/orgs/${orgId}/files/${s.document_id}`} className="font-medium underline-offset-2 hover:underline">
+              {s.name}
+            </Link>
+            {s.label ? <span className="text-text-muted">, {s.label}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

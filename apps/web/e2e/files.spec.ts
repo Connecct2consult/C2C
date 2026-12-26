@@ -47,6 +47,13 @@ test("a company adds, finds, opens, restricts and deletes a file; nobody else ca
   expect(download.suggestedFilename()).toBe("Leave policy ü.txt");
   expect(readFileSync(await download.path(), "utf-8")).toBe(text);
 
+  // Searching inside files finds the text and says which file it is in.
+  await page.getByLabel("Search inside files").fill("How many days of leave a year?");
+  await page.getByRole("button", { name: "Find in files" }).click();
+  const found = page.getByRole("list", { name: "Found in your files" });
+  await expect(found.getByRole("link", { name: "Leave policy ü.txt" })).toBeVisible();
+  await expect(found).toContainText("25 days a year");
+
   await page.getByLabel("Search by name").fill("POLICY");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/q=POLICY/);
@@ -59,6 +66,14 @@ test("a company adds, finds, opens, restricts and deletes a file; nobody else ca
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
   await expect(page.getByText("Managers only").filter({ visible: true })).toBeVisible();
+
+  // A new version replaces the text; the earlier one is listed.
+  const newer = "Leave policy: 28 days a year from 2027.";
+  await page.getByLabel("Choose the new version").setInputFiles({ name: "new.txt", mimeType: "text/plain", buffer: Buffer.from(newer) });
+  await page.getByRole("button", { name: "Upload new version" }).click();
+  await expect(page.getByText("Saved as the newest version.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(newer)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Earlier versions" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/file.png`, fullPage: true });
   const fileUrl = page.url();
 

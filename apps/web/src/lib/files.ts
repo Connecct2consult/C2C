@@ -4,6 +4,17 @@ import type { ApiSchemas } from "./types";
 export type CompanyFile = ApiSchemas["FileOut"];
 export type CompanyFileDetail = ApiSchemas["FileDetail"];
 export type FilePage = ApiSchemas["FilePage"];
+/** Searching inside files (E7-3, E7-4): pieces of text, each with its file and place. */
+export type FileSearch = ApiSchemas["SearchResult"];
+
+/** A piece of found text shortened for a list, cut at a word: "…the words around it…". */
+export function excerpt(text: string, max = 280): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
 
 export const FILES_PAGE_SIZE = 50;
 /** The same limit as the API (modules/files/checks.py), checked here first to save a long wait. */

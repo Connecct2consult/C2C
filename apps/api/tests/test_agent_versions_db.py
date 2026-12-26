@@ -194,8 +194,8 @@ async def test_answer_checks_were_added_and_the_earlier_versions_kept(admin_conn
             " WHERE a.key = $1",
             key,
         )
-        # Marketing AI has one later version (0033, below); the other two still use this one.
-        assert new["active"] == new["version"] + (key == "marketing"), key
+        # Later versions: Marketing AI 0033 (below); all three 0039 (file search, same instructions).
+        assert new["active"] == new["version"] + 1 + (key == "marketing"), key
         old = await admin_conn.fetchrow(
             "SELECT system_prompt, model_tier, allowed_tools FROM c2c.agent_versions"
             " WHERE agent_key = $1 AND version = $2",
@@ -219,11 +219,17 @@ async def test_answer_checks_were_added_and_the_earlier_versions_kept(admin_conn
 async def test_marketing_groups_long_plans_by_month(admin_conn) -> None:  # type: ignore[no-untyped-def]
     """Migration 0033: one sentence changes; the version before is kept."""
     rows = await admin_conn.fetch(
-        "SELECT v.system_prompt, v.note, v.max_output_tokens, a.prompt_version = v.version AS active FROM c2c.agents a"
-        " JOIN c2c.agent_versions v ON v.agent_key = a.key WHERE a.key = 'marketing' ORDER BY v.version DESC LIMIT 2"
+        "SELECT v.system_prompt, v.note, v.max_output_tokens FROM c2c.agent_versions v"
+        " WHERE v.agent_key = 'marketing' AND v.version <= ("
+        " SELECT x.version FROM c2c.agent_versions x"
+        " WHERE x.agent_key = 'marketing' AND x.note LIKE '%migration 0033%')"
+        " ORDER BY v.version DESC LIMIT 2"
     )
     new, old = rows
-    assert new["active"] and "migration 0033" in new["note"] and new["max_output_tokens"] == old["max_output_tokens"]
+    assert "migration 0033" in new["note"] and new["max_output_tokens"] == old["max_output_tokens"]
+    # The active version (0039, file search) keeps these instructions.
+    active = await admin_conn.fetchval("SELECT system_prompt FROM c2c.agents WHERE key = 'marketing'")
+    assert active == new["system_prompt"]
     start = "Group a calendar or plan "
     before, after = old["system_prompt"].split(start), new["system_prompt"].split(start)
     assert before[0] == after[0] and "Month 1, Month 2" in after[1] and "Month 1" not in before[1]
