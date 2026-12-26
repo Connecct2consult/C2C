@@ -30,7 +30,9 @@ from c2c_api.modules.knowledge.embed import BATCH, as_vector, get_embedder
 log = structlog.get_logger()
 
 # How close in meaning a piece must be to count (cosine distance, 0 = same, 2 = opposite). Pieces
-# further away are found only by their words. Checked by hand on made-up files; tune with real use.
+# further away are found only by their words. Checked 2026-12-26 with the real Cloudflare model on a
+# small sample (8 made-up passages, 14 questions): right passage 0.26 to 0.43, nearest one for a
+# question with no answer 0.61 to 0.67; some wrong passages also within, ranked below. Tune with real use.
 MAX_DISTANCE = 0.55
 CANDIDATES = 40  # from each ranking, before combining
 FILL_AT_ONCE = 400
