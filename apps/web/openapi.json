@@ -2734,7 +2734,9 @@
               "docx",
               "xlsx",
               "csv",
-              "txt"
+              "txt",
+              "png",
+              "jpg"
             ],
             "title": "Kind",
             "type": "string"
@@ -2848,7 +2850,9 @@
               "docx",
               "xlsx",
               "csv",
-              "txt"
+              "txt",
+              "png",
+              "jpg"
             ],
             "title": "Kind",
             "type": "string"

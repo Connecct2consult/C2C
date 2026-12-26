@@ -14,6 +14,7 @@ import pytest
 
 from c2c_api.ai import orchestrator, tools
 from c2c_api.ai.providers import Message
+from c2c_api.modules.files.checks import KINDS
 from c2c_api.modules.knowledge import index
 from tests.conftest import TestUser
 from tests.test_business_db import _join
@@ -198,6 +199,11 @@ def test_quote_marks_inside_material_cannot_end_the_quote() -> None:
     # Placeholders in drafts use square brackets too: they are never taken for sources.
     draft = "Dear [Client name], we meet on [date]; book at [link]. Totals in [Q3 report] and [see attached]."
     assert orchestrator.keep_found_marks(draft, set()) == draft
+    # Every kind of file C2C accepts, pictures too (E7-7): an invented mark goes, a real one stays.
+    for kind in (*KINDS, "jpeg"):
+        mark = f"[scan.{kind}]"
+        assert orchestrator.keep_found_marks(f"Paid {mark}.", set()) == "Paid ."
+        assert orchestrator.keep_found_marks(f"Paid {mark}.", {mark[1:-1]}) == f"Paid {mark}."
 
 
 async def test_slow_cloudflare_falls_back_to_words_and_replies_fit(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]  # noqa: F811

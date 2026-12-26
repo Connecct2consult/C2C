@@ -4,7 +4,9 @@ browser test uses the real one). All files are made up in this test."""
 
 import asyncio
 import io
+import os
 import struct
+import sys
 import uuid
 import zipfile
 from urllib.parse import quote
@@ -88,6 +90,34 @@ def _xlsx() -> bytes:
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
+
+
+def _picture(fmt: str, words: str = "", *, see_through: bool = False) -> bytes:
+    """A white picture, with large black words if given; or the words on nothing at all."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    image = Image.new("RGBA", (900, 160), (0, 0, 0, 0)) if see_through else Image.new("RGB", (900, 160), "white")
+    if words:
+        ImageDraw.Draw(image).text((20, 40), words, fill="black", font=ImageFont.load_default(size=56))
+    out = io.BytesIO()
+    image.save(out, fmt)
+    return out.getvalue()
+
+
+def _scanned_pdf(words: str, pages: int = 1, *, text_first: str = "", size_mm: float | None = None) -> bytes:
+    """A PDF whose pages are pictures of the words, as a scanner makes them: no text in them. With
+    text_first, a first page of real text comes before them."""
+    from fpdf import FPDF
+
+    pdf = FPDF(format=(size_mm, size_mm)) if size_mm else FPDF()
+    pdf.set_font("helvetica", size=12)
+    if text_first:
+        pdf.add_page()
+        pdf.cell(text=text_first)
+    for _ in range(pages):
+        pdf.add_page()
+        pdf.image(io.BytesIO(_picture("PNG", words)), x=10, y=10, w=190)
+    return bytes(pdf.output())
 
 
 def _pdf() -> bytes:
@@ -289,11 +319,16 @@ async def test_refused_files(client, admin_conn, stored, monkeypatch) -> None:  
         ("binary.csv", b"a,b\0c", "file_contents"),
         ("big.txt", b"x" * (checks.MAX_FILE_BYTES + 1), "file_too_large"),
         ("\u202e.txt/..", b"hello", "file_name"),
+        ("photo.png", b"GIF89a not a png", "file_contents"),
+        ("photo.jpg", _picture("PNG"), "file_contents"),  # a PNG named as JPG
+        ("cut.png", _picture("PNG")[:40], "file_contents"),  # the start of a PNG only
     ]:
         r = await _add(client, owner, org, name, data)
         assert (r.status_code, r.json()["error"]["code"]) == (422, code), name
     monkeypatch.setattr(checks, "MAX_UNPACKED_BYTES", 1)  # a small file that unpacks to a huge one
     assert (await _add(client, owner, org, "bomb.docx", _docx())).json()["error"]["code"] == "file_too_large"
+    monkeypatch.setattr(checks, "MAX_PIXELS", {"png": 100, "jpg": 100})  # a picture larger than allowed
+    assert (await _add(client, owner, org, "huge.png", _picture("PNG"))).json()["error"]["code"] == "file_too_large"
     assert stored == {}
     monkeypatch.setattr("c2c_api.modules.files.router.MAX_COMPANY_FILES", 0)
     assert (await _add(client, owner, org, "one.txt", b"hello")).json()["error"]["code"] == "files_full"
@@ -315,3 +350,150 @@ def test_names_text_limits_and_a_slow_reader(monkeypatch) -> None:  # type: igno
     assert max(len(t) for _, t in long.parts) <= extract.PART_CHARS
     monkeypatch.setattr(extract, "SECONDS", 0.001)
     assert extract._run("txt", b"hello").status == "failed"  # stopped, not waited for
+
+
+async def test_pictures_are_kept_and_read(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """E7-7: PNG and JPG (also named .jpeg) are added like other files; their text is read by text
+    recognition, which is replaced here so the test does not need Tesseract."""
+    owner = TestUser("file-pic")
+    org = await _company(client, admin_conn, owner, "Picture Co")
+    monkeypatch.setattr(extract, "_run", lambda kind, data: extract.extract(kind, data))  # in this process
+    monkeypatch.setattr(extract.shutil, "which", lambda name: "tesseract")
+    monkeypatch.setattr(extract, "_recognise", lambda image: f"Receipt total 42 ({image.size[0]} wide)")
+    for name in ("receipt.png", "receipt.jpeg"):
+        r = await _add(client, owner, org, name, _picture("PNG" if name.endswith("png") else "JPEG"))
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert (body["kind"], body["text_status"]) == ({"receipt.png": "png"}.get(name, "jpg"), "ready")
+        parts = await admin_conn.fetch(
+            "SELECT label, content FROM c2c.knowledge_document_parts WHERE document_id = $1", uuid.UUID(body["id"])
+        )
+        assert [(p["label"], p["content"]) for p in parts] == [("", "Receipt total 42 (900 wide)")]
+    download = await client.get(f"/v1/orgs/{org}/files/{body['id']}/content", headers=owner.headers)
+    assert download.headers["content-type"] == "image/jpeg"
+    assert download.headers["content-disposition"].startswith("attachment;")  # never shown inside the app
+
+
+def test_scanned_pages_are_read_and_text_pages_are_not(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    read: list[tuple[int, int]] = []
+
+    def recognise(image):  # type: ignore[no-untyped-def]
+        read.append(image.size)
+        return "Words from the scan"
+
+    monkeypatch.setattr(extract.shutil, "which", lambda name: "tesseract")
+    monkeypatch.setattr(extract, "_recognise", recognise)
+    assert extract.extract("pdf", _pdf()).parts == [("Page 1", "First page words"), ("Page 2", "Second page words")]
+    assert read == []  # pages with text are never drawn and read again
+    assert extract.extract("pdf", _scanned_pdf("ignored here")).parts == [("Page 1", "Words from the scan")]
+    assert read[0][0] > 1500  # drawn at 200 dots an inch: an A4 page is about 1650 wide
+    monkeypatch.setattr(extract, "OCR_PAGES", 0)
+    assert extract.extract("pdf", _scanned_pdf("ignored")).cut  # status "empty", and said to be not all read
+    # Without Tesseract, scans keep "no text" and pictures cannot be read.
+    monkeypatch.undo()
+    monkeypatch.setattr(extract.shutil, "which", lambda name: None)
+    assert extract.extract("pdf", _scanned_pdf("ignored")).status == "empty"
+    with pytest.raises(extract.NoTextReader):
+        extract.extract("png", _picture("PNG"))
+
+
+@pytest.mark.skipif(not __import__("shutil").which("tesseract"), reason="Tesseract is not installed here")
+def test_real_text_recognition() -> None:
+    """With the real Tesseract (as in the server image), through the limited separate process."""
+    picture = extract._run("png", _picture("PNG", "Invoice 7781 paid"))
+    assert picture.status == "ready" and "Invoice 7781" in picture.parts[0][1], picture
+    scan = extract._run("pdf", _scanned_pdf("Lease ends March 2027"))
+    assert scan.status == "ready" and "Lease ends" in scan.parts[0][1], scan
+    assert extract._run("png", _picture("PNG")).status == "empty"  # a blank picture
+    see_through = extract._run("png", _picture("PNG", "Invoice 7781 paid", see_through=True))
+    assert see_through.status == "ready" and "Invoice 7781" in see_through.parts[0][1], see_through
+
+
+def test_a_scan_that_cannot_be_read_loses_only_its_own_page(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    def broken(image):  # type: ignore[no-untyped-def]
+        raise RuntimeError("Tesseract stopped")
+
+    monkeypatch.setattr(extract.shutil, "which", lambda name: "tesseract")
+    monkeypatch.setattr(extract, "_recognise", broken)
+    found = extract.extract("pdf", _scanned_pdf("ignored", text_first="Contract signed in May 2026"))
+    assert found == extract.Extracted("ready", [("Page 1", "Contract signed in May 2026")], cut=True)
+
+
+def test_scans_past_the_page_limit_or_the_time_left_are_marked_not_read(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    clock = [0.0]
+    recognise = extract._recognise
+    monkeypatch.setattr(extract.shutil, "which", lambda name: "tesseract")
+    monkeypatch.setattr(extract.time, "monotonic", lambda: clock[0])
+
+    def slow(image):  # type: ignore[no-untyped-def]
+        clock[0] += 25  # each page takes 25 seconds
+        return "Scanned words"
+
+    monkeypatch.setattr(extract, "_recognise", slow)
+    found = extract.extract("pdf", _scanned_pdf("ignored", 6))
+    assert found.cut and [label for label, _ in found.parts] == ["Page 1", "Page 2", "Page 3"]  # 0, 25, 50 s
+    monkeypatch.setattr(extract, "_recognise", lambda image: "Scanned words")
+    twelve = extract.extract("pdf", _scanned_pdf("ignored", 12))
+    assert (twelve.status, len(twelve.parts), twelve.cut) == ("ready", extract.OCR_PAGES, True)
+    assert not extract.extract("pdf", _scanned_pdf("ignored", extract.OCR_PAGES)).cut  # all read
+
+    # Tesseract itself is given only the time that is left, never more.
+    given: list[float] = []
+
+    def run(cmd, **kw):  # type: ignore[no-untyped-def]
+        given.append(kw["timeout"])
+        return type("Done", (), {"stdout": b"words"})()
+
+    from PIL import Image
+
+    monkeypatch.setattr(extract.subprocess, "run", run)
+    clock[0] = 0.0
+    extract._budget = extract._Budget()
+    clock[0] = 42.0
+    assert recognise(Image.new("L", (10, 10), 255)) == "words"
+    assert given == [extract.OCR_BUDGET - 42.0] and given[0] < extract.OCR_SECONDS
+    clock[0] = extract.OCR_BUDGET - 1  # too little left to start
+    with pytest.raises(extract.NoTimeLeft):
+        recognise(Image.new("L", (10, 10), 255))
+
+
+def test_huge_pages_are_drawn_at_a_limited_size_and_see_through_pictures_on_white(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from PIL import Image
+
+    sizes: list[tuple[int, int]] = []
+
+    def record(image):  # type: ignore[no-untyped-def]
+        sizes.append(image.size)
+        return "words"
+
+    monkeypatch.setattr(extract.shutil, "which", lambda name: "tesseract")
+    monkeypatch.setattr(extract, "_recognise", record)
+    extract.extract("pdf", _scanned_pdf("ignored", size_mm=2500))  # a page 2.5 m square
+    assert max(sizes[0]) <= extract._OCR_LONGEST_SIDE  # not 19,686 pixels wide
+    assert extract._scale((595, 842)) == 200 / 72  # an A4 page keeps 200 dots an inch
+
+    with Image.open(io.BytesIO(_picture("PNG", "Words", see_through=True))) as image:
+        grey = extract._on_white(image).convert("L")
+    assert grey.getextrema() == (0, 255) and grey.getpixel((5, 5)) == 255  # black words on white
+    palette = Image.new("P", (20, 20), 0)
+    palette.info["transparency"] = 0
+    assert extract._on_white(palette).convert("L").getpixel((1, 1)) == 255
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="process groups are a Linux matter")
+def test_the_text_reader_never_outlives_the_reading(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The reading process is stopped at its limit; a Tesseract it started is stopped with it."""
+    pid_file = tmp_path / "pid"
+    fake = tmp_path / "tesseract"
+    fake.write_text(f"#!/bin/sh\necho $$ > {pid_file}\nexec sleep 300\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setattr(extract, "OCR_SECONDS", 4)  # the outer limit, shorter than the inner one
+    assert extract._run("png", _picture("PNG", "Words")).status == "failed"
+    pid = int(pid_file.read_text())
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return  # gone
+    # Still listed only as ended, waiting for its parent to note it (where no init process does).
+    assert open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0] == "Z"

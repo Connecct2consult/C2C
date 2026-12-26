@@ -62,7 +62,7 @@ class FileOut(BaseModel):
     id: uuid.UUID
     name: str
     folder: str
-    kind: Literal["pdf", "docx", "xlsx", "csv", "txt"]
+    kind: Literal["pdf", "docx", "xlsx", "csv", "txt", "png", "jpg"]
     size_bytes: int
     restricted: bool
     scan_status: Literal["clean", "not_scanned"]
