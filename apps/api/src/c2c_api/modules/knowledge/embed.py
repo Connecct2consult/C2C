@@ -152,5 +152,5 @@ def get_embedder() -> Embedder:
 
 
 def as_vector(v: list[float]) -> str:
-    """The text form PostgreSQL's vector type reads: [0.1,0.2,...]."""
+    """The text form pgvector's vector and halfvec types read: [0.1,0.2,...]."""
     return "[" + ",".join(f"{x:.6g}" for x in v) + "]"

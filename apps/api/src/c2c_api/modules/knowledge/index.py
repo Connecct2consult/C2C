@@ -97,7 +97,7 @@ async def fill(s: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, limit: in
             break
         await s.execute(
             text(
-                "UPDATE c2c.knowledge_chunks SET embedding = CAST(:v AS extensions.vector), embedding_model = :m"
+                "UPDATE c2c.knowledge_chunks SET embedding = CAST(:v AS extensions.halfvec), embedding_model = :m"
                 " WHERE id = :id AND embedding IS NULL"
             ),
             [{"id": cid, "v": as_vector(v), "m": embedder.model} for (cid, _, _), v in zip(rows, vectors, strict=True)],
@@ -189,7 +189,7 @@ async def search(
         args |= {"v": as_vector(vectors[0]), "m": get_embedder().model, "far": MAX_DISTANCE}
         rankings.append(
             "by_meaning AS (SELECT id, row_number() OVER (ORDER BY dist, id) AS r FROM ("
-            " SELECT id, embedding OPERATOR(extensions.<=>) CAST(:v AS extensions.vector) AS dist"
+            " SELECT id, embedding OPERATOR(extensions.<=>) CAST(:v AS extensions.halfvec) AS dist"
             " FROM visible WHERE embedding_model = :m) x WHERE dist <= :far ORDER BY dist, id LIMIT :k)"
         )
     else:
