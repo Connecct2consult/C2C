@@ -428,3 +428,18 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - Only a clear "clean" answer saves a file. No answer, a timeout, a used-up allowance or a wrong key refuses it.
   - Free plan: files up to 3.5 MB (people are told 3.3 MB), 600 scans a month, one at a time.
   - When `CLAMAV_HOST` is set, our own scanner is used instead and nothing is sent out.
+
+## D-37 — The founder's launch answers of 27 December
+- **Date:** 2026-12-27 · **Status:** Answers given by the founder; points 1, 4 and 6 still to confirm
+- **Context:** The soft-launch list (SOFT_LAUNCH.md) asked the founder for eight things.
+- **Decision:**
+  - **Legal pages (A1):** "Approve". Open: whether the legal team signed off, and on which text. The pages stay marked as drafts until that is confirmed.
+  - **Company details (A2):** Connect2Consult LLC, Albuquerque Plaza, Office 806, 201 Third Street NW, Albuquerque, NM 87102, United States; email Hi@connect2consult.ai. **No phone** anywhere: contact is online, through the website and a chatbot. The email is shown only once the domain receives mail.
+  - **Email service:** a Resend account exists. The app needs a sending-only key, which the founder enters in the hosting dashboard; it never goes in chat or git.
+  - **Real clients and data (A10):** not decided; to be discussed. D-17 (made-up data only) still applies.
+  - **Pilot setup (A11):** a separate free setup is approved. Each account, project or service is still confirmed when it is created.
+  - **Backups:** the founder reports the backup key is copied off the laptop and a practice restore is done. Not yet confirmed in the notes.
+  - **Pilot billing (A9):** the pilot is free.
+  - **Trying the app:** every person who signs up gets 10 free AI requests, then a plan is recommended from their real usage. This needs a design first (per person or per company, repeat sign-ups, a full shared AI allowance, a daily cap on new trials) and plan sizes from the founder (`plans.monthly_credits` is empty, D-35). Open sign-up for real people waits for A10, email and A1, so it is built switched off.
+  - **Chatbot:** wanted. A short design comes first.
+
