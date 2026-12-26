@@ -17,8 +17,8 @@ here).
 
 from alembic import op
 
-revision = "0039_files_pictures"
-down_revision = "0038_agents_read_files"
+revision = "0040_files_pictures"
+down_revision = "0039_agents_read_files"
 branch_labels = None
 depends_on = None
 
