@@ -7,8 +7,10 @@ Create Date: 2026-12-25
 * ``knowledge_chunks``: each file's text cut into pieces of about 1,500 characters, with where each
   was found (page 3, sheet "Costs"). Every piece has an English word index (``words``, always there) and
   its meaning as 1,024 numbers (``embedding``, from one Cloudflare model, filled in when the free
-  allowance allows; empty until then). ``embedding_model`` says which model made it: numbers from
-  different models cannot be compared, so search only compares numbers from the same model.
+  allowance allows; empty until then), kept at half precision (``halfvec``, 2 KB a piece instead of
+  4 KB: the free database holds 500 MB for everyone). Search compares them at that precision.
+  ``embedding_model`` says which model made it: numbers from different models cannot be compared,
+  so search only compares numbers from the same model.
 * ``knowledge_document_versions``: who replaced a file and when, with its size and fingerprint.
   Only the newest version's content is kept (free storage is 1 GB for everyone together).
 * ``knowledge_documents`` gains ``version``. A new version is stored under ``<org>/<id>/v<n>`` so the
@@ -112,7 +114,7 @@ CREATE TABLE c2c.knowledge_chunks (
   label           text NOT NULL DEFAULT '' CHECK (char_length(label) <= 120),
   content         text NOT NULL CHECK (char_length(content) BETWEEN 1 AND 4000),
   words           tsvector GENERATED ALWAYS AS (to_tsvector('english', label || ' ' || content)) STORED,
-  embedding       extensions.vector(1024),
+  embedding       extensions.halfvec(1024),
   embedding_model text CHECK (char_length(embedding_model) <= 100),
   UNIQUE (document_id, position),
   CHECK ((embedding IS NULL) = (embedding_model IS NULL)),
