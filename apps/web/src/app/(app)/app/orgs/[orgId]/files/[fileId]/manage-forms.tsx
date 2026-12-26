@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useRef, useState } from "react";
 import { FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
-import { FILE_ACCEPT, MAX_FILE_BYTES, fileError } from "@/lib/files";
+import { FILE_ACCEPT, fileError, formatSize } from "@/lib/files";
 import { changeFile, deleteFile, refreshFiles } from "../actions";
 
 /** Replaces the file's content with a new version of the same type; name, folder and access stay. */
-export function VersionForm({ orgId, fileId, name }: { orgId: string; fileId: string; name: string }) {
+export function VersionForm({ orgId, fileId, name, maxBytes }: { orgId: string; fileId: string; name: string; maxBytes: number }) {
   const t = useTranslations("files");
   const id = `f${useId()}`;
   const router = useRouter();
@@ -23,8 +23,8 @@ export function VersionForm({ orgId, fileId, name }: { orgId: string; fileId: st
     e.preventDefault();
     const file = new FormData(e.currentTarget).get("file");
     if (!(file instanceof File) || file.name === "" || working) return;
-    const failed = (code: unknown) => setResult({ ok: false, text: `${file.name}: ${t(`errors.${fileError(code)}`)}` });
-    if (file.size > MAX_FILE_BYTES) return failed("file_too_large");
+    const failed = (code: unknown) => setResult({ ok: false, text: `${file.name}: ${t(`errors.${fileError(code)}`, { max: formatSize(maxBytes) })}` });
+    if (file.size > maxBytes) return failed("file_too_large");
     if (file.size === 0) return failed("file_empty");
     setWorking(true);
     setResult(null);
@@ -51,7 +51,7 @@ export function VersionForm({ orgId, fileId, name }: { orgId: string; fileId: st
 
   return (
     <form ref={form} onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-sm text-text-muted">{t("versionHint")}</p>
+      <p className="text-sm text-text-muted">{t("versionHint", { max: formatSize(maxBytes) })}</p>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-file`} className="text-sm font-medium">
           {t("versionChoose")}

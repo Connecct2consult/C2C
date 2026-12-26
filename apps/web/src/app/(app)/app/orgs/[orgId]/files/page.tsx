@@ -68,7 +68,7 @@ async function Files({ params, searchParams }: Props) {
           <h2 id="files-add" className="mb-4 text-lg font-medium text-navy">
             {t("addTitle")}
           </h2>
-          <UploadForm orgId={orgId} folders={data.folders} />
+          <UploadForm orgId={orgId} folders={data.folders} maxBytes={data.uploads.max_file_bytes} />
           <p className="mt-4 text-xs text-text-muted">
             {t("space", { used: formatSize(data.uploads.used_bytes), limit: formatSize(data.uploads.limit_bytes) })}
           </p>

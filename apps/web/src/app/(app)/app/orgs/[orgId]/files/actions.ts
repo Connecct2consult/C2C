@@ -6,11 +6,11 @@ import { getTranslations } from "next-intl/server";
 import type { FormState } from "@/components/forms";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { fileError } from "@/lib/files";
+import { MAX_FILE_BYTES, fileError, formatSize } from "@/lib/files";
 
 async function message(e: unknown): Promise<string> {
   const t = await getTranslations("files");
-  return t(`errors.${fileError(e instanceof ApiError ? e.code : undefined)}`);
+  return t(`errors.${fileError(e instanceof ApiError ? e.code : undefined)}`, { max: formatSize(MAX_FILE_BYTES) });
 }
 
 /** After an upload (which goes through a route, not an action): show the new list. */

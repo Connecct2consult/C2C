@@ -2,14 +2,14 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
-import { FILE_ACCEPT, MAX_FILE_BYTES, fileError } from "@/lib/files";
+import { FILE_ACCEPT, fileError, formatSize } from "@/lib/files";
 import { refreshFiles } from "./actions";
 
 const input = "rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 text-sm transition-colors focus:border-navy";
 type Result = { name: string; ok: boolean; text: string };
 
 /** Adds one or more files, one after another, and says for each whether it was saved. */
-export function UploadForm({ orgId, folders }: { orgId: string; folders: string[] }) {
+export function UploadForm({ orgId, folders, maxBytes }: { orgId: string; folders: string[]; maxBytes: number }) {
   const t = useTranslations("files");
   const id = `f${useId()}`;
   const form = useRef<HTMLFormElement>(null);
@@ -17,8 +17,8 @@ export function UploadForm({ orgId, folders }: { orgId: string; folders: string[
   const [results, setResults] = useState<Result[]>([]);
 
   async function send(file: File, folder: string, restricted: boolean): Promise<Result> {
-    const failed = (code: unknown) => ({ name: file.name, ok: false, text: t(`errors.${fileError(code)}`) });
-    if (file.size > MAX_FILE_BYTES) return failed("file_too_large");
+    const failed = (code: unknown) => ({ name: file.name, ok: false, text: t(`errors.${fileError(code)}`, { max: formatSize(maxBytes) }) });
+    if (file.size > maxBytes) return failed("file_too_large");
     if (file.size === 0) return failed("file_empty");
     try {
       const res = await fetch(`/app/orgs/${orgId}/files/upload`, {
@@ -63,7 +63,7 @@ export function UploadForm({ orgId, folders }: { orgId: string; folders: string[
         </label>
         <input id={`${id}-files`} name="files" type="file" multiple required accept={FILE_ACCEPT} aria-describedby={`${id}-hint`} className={input} />
         <span id={`${id}-hint`} className="text-xs text-text-muted">
-          {t("chooseHint")}
+          {t("chooseHint", { max: formatSize(maxBytes) })}
         </span>
       </div>
       <div className="flex max-w-sm flex-col gap-1.5">
