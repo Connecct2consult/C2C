@@ -2562,6 +2562,8 @@ export interface components {
              * @enum {string}
              */
             kind: "pdf" | "docx" | "xlsx" | "csv" | "txt" | "png" | "jpg";
+            /** Max File Bytes */
+            max_file_bytes: number;
             /** More Text */
             more_text: boolean;
             /** Name */

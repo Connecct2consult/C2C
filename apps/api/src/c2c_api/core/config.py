@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # may upload, and their files are marked "not scanned" (modules/files).
     clamav_host: str | None = None
     clamav_port: int = 3310
+    # Cloudmersive, an outside scanning service, used only when ClamAV is not set (D-36). Each file is
+    # sent to them, so it never opens uploads for real clients: companies with made-up data only.
+    cloudmersive_api_key: SecretStr | None = None
 
     # Rate limiting (Redis). Unset = limiter off: allowed in development/test only (see validator).
     redis_url: str | None = None

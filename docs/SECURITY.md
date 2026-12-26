@@ -103,8 +103,9 @@ Company files (E7-1, E7-2, decision D-34):
   downloads are recorded (ids only, never names).
 - Only PDF, DOCX, XLSX, CSV and TXT, judged by contents as well as name. Macros and archives that unpack too
   large are refused. Files are always sent as downloads, so none can run as a page of the site.
-- With a virus scanner (`CLAMAV_HOST`) every file is checked before it is saved. Without one only companies with
-  made-up data may add files.
+- With our own virus scanner (`CLAMAV_HOST`) every file is checked before it is saved. Without it only companies
+  with made-up data may add files; an outside service, Cloudmersive, checks those when `CLOUDMERSIVE_API_KEY` is set
+  (D-36). Anything but a clear "clean" answer refuses the file.
 - Text is read in a separate process with a time and memory limit and none of the server's settings or keys.
 
 Dependency alerts: GitHub Dependabot (`.github/dependabot.yml`) plus gitleaks in CI.
