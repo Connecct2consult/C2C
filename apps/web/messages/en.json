@@ -3338,7 +3338,7 @@
     "colAgent": "AI employee",
     "colDay": "Day (UTC)",
     "colCalls": "Pieces of work",
-    "colCredits": "Credits",
+    "colCredits": "Credits charged",
     "historyTitle": "History",
     "historyIntro": "Every change to your balance, newest first. Entries are never edited or removed.",
     "historyEmpty": "No changes yet.",

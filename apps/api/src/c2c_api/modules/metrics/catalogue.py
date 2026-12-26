@@ -535,18 +535,22 @@ CATALOGUE: list[Metric] = [
         name="AI work and credits charged",
         meaning=(
             "Each time an AI employee works on a step of a request, one piece of work is recorded, "
-            "with the credits it cost. A step that did not finish is counted as not finished."
+            "and one that did not finish is counted as not finished. Credits charged are what was "
+            "really taken from your balance for requests."
         ),
         formula=(
             "Pieces of work = number of usage records; not finished = records whose outcome is not ok; "
-            "credits = sum of the credits on those records; tokens and units = sums of what the AI "
-            "provider reported. Credits follow the work done (the provider's units and tools used), "
-            "never a flat price per question. Shown in total, per AI employee, per model and per day."
+            "tokens and units = sums of what the AI provider reported. Credits charged = sum of the "
+            "charges in the credit history, in total and per day. Charges are made per request, so "
+            "they are not split by AI employee. They follow the work done (the provider's units and "
+            "tools used), never a flat price per question."
         ),
-        source="c2c.usage_records (prompt and answer text are never stored there)",
+        source="c2c.usage_records (prompt and answer text are never stored there); c2c.credit_transactions (charges)",
         period=f"The last 30 days up to now. {UTC_NOTE}",
         shown_on=CREDITS,
         fields=[
+            "UsageOut.charged",
+            "DayCharge.credits",
             "UsageTotals.calls",
             "UsageTotals.failed_calls",
             "UsageTotals.input_tokens",

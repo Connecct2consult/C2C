@@ -2269,6 +2269,13 @@ export interface components {
             /** New Previous 30 Days */
             new_previous_30_days: number;
         };
+        /** DayCharge */
+        DayCharge: {
+            /** Credits */
+            credits: number;
+            /** Key */
+            key: string;
+        };
         /** DecideIn */
         DecideIn: {
             /** Comment */
@@ -4137,6 +4144,10 @@ export interface components {
             by_day: components["schemas"]["UsageGroup"][];
             /** By Model */
             by_model: components["schemas"]["UsageGroup"][];
+            /** Charged */
+            charged: number;
+            /** Charged By Day */
+            charged_by_day: components["schemas"]["DayCharge"][];
             /** Days */
             days: number;
             /** Recent */

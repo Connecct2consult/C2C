@@ -8,7 +8,7 @@ import { isUuid } from "@/lib/business";
 import { formatCredits, formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import { FEATURES, type OrgPlan, centsText } from "@/lib/plans";
-import { type Agent, type Credits, agentName } from "@/lib/tasks";
+import { type Agent, type Credits, agentName, usageDays } from "@/lib/tasks";
 import type { ApiSchemas, Me } from "@/lib/types";
 
 type Props = PageProps<"/app/orgs/[orgId]/credits">;
@@ -51,8 +51,8 @@ async function CreditsAndUsage({ params }: Props) {
   const t = await getTranslations("credits");
   const tp = await getTranslations("plans");
   const base = `/app/orgs/${orgId}`;
-  const days = [...usage.by_day].reverse(); // newest first
-  const byAgent = [...usage.by_agent].sort((a, b) => b.credits - a.credits);
+  const days = usageDays(usage.by_day, usage.charged_by_day);
+  const byAgent = [...usage.by_agent].sort((a, b) => b.calls - a.calls);
   const signed = (kind: string, amount: number) => {
     const change = kind === "commit" || kind === "expire" ? -amount : amount;
     return `${change > 0 ? "+" : change < 0 ? "−" : ""}${credit(Math.abs(change))}`;
@@ -122,7 +122,7 @@ async function CreditsAndUsage({ params }: Props) {
             : t("usageTotals", {
                 calls: usage.totals.calls,
                 failed: usage.totals.failed_calls,
-                credits: credit(usage.totals.credits),
+                credits: credit(usage.charged),
               })}
         </p>
         {usage.totals.calls > 0 ? (
@@ -130,7 +130,7 @@ async function CreditsAndUsage({ params }: Props) {
             <UsageTable
               caption={t("byAgent")}
               keyHeading={t("colAgent")}
-              rows={byAgent.map((g) => ({ ...g, label: agentName(agents, g.key) }))}
+              rows={byAgent.map((g) => ({ key: g.key, calls: g.calls, label: agentName(agents, g.key) }))}
               t={t}
             />
             <UsageTable
@@ -197,7 +197,8 @@ async function CreditsAndUsage({ params }: Props) {
   );
 }
 
-type Row = { key: string; label: string; calls: number; credits: number };
+/** Without credits, the credits column is left out: charges are per request, not per AI employee. */
+type Row = { key: string; label: string; calls: number; credits?: number };
 
 function UsageTable({
   caption,
@@ -210,6 +211,7 @@ function UsageTable({
   rows: Row[];
   t: (key: "colCalls" | "colCredits") => string;
 }) {
+  const withCredits = rows.some((r) => r.credits !== undefined);
   return (
     <div className="relative overflow-x-auto rounded-2xl glass-card">
       <table className="w-full text-sm">
@@ -222,9 +224,11 @@ function UsageTable({
             <th scope="col" className="px-4 py-2 text-end font-medium">
               {t("colCalls")}
             </th>
-            <th scope="col" className="px-4 py-2 text-end font-medium">
-              {t("colCredits")}
-            </th>
+            {withCredits ? (
+              <th scope="col" className="px-4 py-2 text-end font-medium">
+                {t("colCredits")}
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -232,7 +236,9 @@ function UsageTable({
             <tr key={r.key} className="border-t border-border">
               <td className="px-4 py-2">{r.label}</td>
               <td className="px-4 py-2 text-end tabular-nums">{formatNumber(r.calls)}</td>
-              <td className="px-4 py-2 text-end tabular-nums">{credit(r.credits)}</td>
+              {withCredits ? (
+                <td className="px-4 py-2 text-end tabular-nums">{credit(r.credits ?? 0)}</td>
+              ) : null}
             </tr>
           ))}
         </tbody>

@@ -1981,6 +1981,24 @@
         "title": "CustomerStats",
         "type": "object"
       },
+      "DayCharge": {
+        "properties": {
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "credits"
+        ],
+        "title": "DayCharge",
+        "type": "object"
+      },
       "DecideIn": {
         "additionalProperties": false,
         "properties": {
@@ -7448,6 +7466,17 @@
             "title": "By Model",
             "type": "array"
           },
+          "charged": {
+            "title": "Charged",
+            "type": "number"
+          },
+          "charged_by_day": {
+            "items": {
+              "$ref": "#/components/schemas/DayCharge"
+            },
+            "title": "Charged By Day",
+            "type": "array"
+          },
           "days": {
             "title": "Days",
             "type": "integer"
@@ -7465,6 +7494,8 @@
         },
         "required": [
           "days",
+          "charged",
+          "charged_by_day",
           "totals",
           "by_day",
           "by_agent",

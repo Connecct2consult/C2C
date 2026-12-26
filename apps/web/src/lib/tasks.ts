@@ -91,3 +91,17 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 export function isExportFormat(value: unknown): value is ExportFormat {
   return typeof value === "string" && (EXPORT_FORMATS as readonly string[]).includes(value);
 }
+
+/** Pieces of AI work and credits really charged for each day, newest first. A day may have one
+ *  without the other: work that was not charged, or a charge made just after midnight. */
+export function usageDays(
+  work: { key: string; calls: number }[],
+  charged: { key: string; credits: number }[],
+): { key: string; calls: number; credits: number }[] {
+  const calls = new Map(work.map((d) => [d.key, d.calls]));
+  const credits = new Map(charged.map((d) => [d.key, d.credits]));
+  return [...new Set([...calls.keys(), ...credits.keys()])]
+    .sort()
+    .reverse()
+    .map((key) => ({ key, calls: calls.get(key) ?? 0, credits: credits.get(key) ?? 0 }));
+}
