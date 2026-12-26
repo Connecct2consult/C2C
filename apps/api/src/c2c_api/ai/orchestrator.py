@@ -308,7 +308,9 @@ def _quoted(text: str) -> str:
 
 
 # A source from the company's files, as knowledge.search gives it: [handbook.txt, Page 2] (E7-6).
-CITATION = re.compile(r"\[[^\[\]\n]{1,150}\.(?:pdf|docx|xlsx|csv|txt)(?:, [^\[\]\n]{1,120})?\]", re.IGNORECASE)
+CITATION = re.compile(
+    r"\[[^\[\]\n]{1,150}\.(?:pdf|docx|xlsx|csv|txt|png|jpe?g)(?:, [^\[\]\n]{1,120})?\]", re.IGNORECASE
+)
 CITE_RULE = (
     "- Keep each source in square brackets from the company's files, such as [handbook.txt, Page 2], right"
     " after the fact it supports, exactly as written in the work. Keep the brackets in the text, also inside"
