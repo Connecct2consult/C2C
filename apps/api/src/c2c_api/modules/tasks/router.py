@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, func, select, text
+from sqlalchemy.exc import DBAPIError
 
 from c2c_api.ai import credits, orchestrator
 from c2c_api.ai.tools import conversation, found_sources, source_label
@@ -27,7 +28,7 @@ from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
 from c2c_api.db.models import Agent, AgentMemory, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
 from c2c_api.modules.billing.features import require_feature
-from c2c_api.modules.tasks import export
+from c2c_api.modules.tasks import attachments, export
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
 
@@ -35,6 +36,9 @@ READ = Depends(require("tasks.read"))
 BILLING = Depends(require("billing.read"))
 CREATE = Depends(require("tasks.create"))
 LIST_LIMIT = 50
+# Files a request may carry for the AI team (E6-2, migration 0041); the AI is given their text.
+MAX_ATTACHMENTS = 5
+ATTACHMENT_GONE = "One of the attached files is not in Files, or you may not see it."
 # Ledger entries that change what the company owns (reserve and release only set credits aside).
 BALANCE_KINDS = ("grant", "adjust", "commit", "expire")
 EVENT_LIMIT = 200
@@ -54,6 +58,15 @@ class TaskIn(BaseModel):
     request: Annotated[str, Field(min_length=5, max_length=4000)]
     # A follow-up: the earlier, finished request of yours it continues (E6-2).
     follows_task_id: uuid.UUID | None = None
+    # Company files to give the AI team (E6-2): ones this person may see, with their text read.
+    attachment_ids: Annotated[list[uuid.UUID], Field(max_length=MAX_ATTACHMENTS)] = []
+
+    @field_validator("attachment_ids")
+    @classmethod
+    def _once_each(cls, v: list[uuid.UUID]) -> list[uuid.UUID]:
+        if len(set(v)) != len(v):
+            raise ValueError("each file can be attached once")
+        return v
 
     @field_validator("request", mode="before")
     @classmethod
@@ -104,6 +117,14 @@ class SourceOut(BaseModel):
     cited: bool  # the answer names it, as [name, label]
 
 
+class AttachmentOut(BaseModel):
+    """A company file attached to the request (E6-2); only while this person may see it."""
+
+    document_id: uuid.UUID
+    name: str
+    kind: str
+
+
 class TaskOut(TaskSummaryOut):
     request: str
     result: str | None
@@ -120,6 +141,9 @@ class TaskOut(TaskSummaryOut):
     steps: list[StepOut]
     events: list[EventOut]
     sources: list[SourceOut] = []
+    attachments: list[AttachmentOut] = []
+    # The AI team was given only part of the attached files' text (E6-2), on its latest run.
+    attachments_cut: bool = False
     # The conversation: earlier requests it follows (oldest first) and the follow-ups made on it.
     earlier: list[TaskSummaryOut] = []
     follow_ups: list[TaskSummaryOut] = []
@@ -195,6 +219,43 @@ async def _sources(ctx: OrgContext, t: Task) -> list[SourceOut]:
     return sorted(out, key=lambda s: (not s.cited, s.name, s.label))[:SOURCES_LIMIT]
 
 
+async def _attachments(ctx: OrgContext, task_id: uuid.UUID) -> list[AttachmentOut]:
+    """Row Level Security leaves out a file this person may no longer see (and a deleted file's
+    attachment is gone with it)."""
+    rows = await ctx.session.execute(
+        text(
+            "SELECT d.id, d.name, d.kind FROM c2c.task_attachments a JOIN c2c.knowledge_documents d"
+            " ON d.id = a.document_id WHERE a.task_id = :t ORDER BY a.position"
+        ),
+        {"t": task_id},
+    )
+    return [AttachmentOut(document_id=r.id, name=r.name, kind=r.kind) for r in rows]
+
+
+async def _check_attachments(ctx: OrgContext, ids: list[uuid.UUID]) -> None:
+    """Every file must be one this person may see now, with text C2C could read."""
+    if not ids:
+        return
+    rows = {
+        r.id: r
+        for r in await ctx.session.execute(
+            text(
+                "SELECT id, name, text_status FROM c2c.knowledge_documents"
+                " WHERE org_id = :o AND id = ANY(CAST(:ids AS uuid[]))"
+            ),
+            {"o": ctx.org_id, "ids": [str(i) for i in ids]},
+        )
+    }
+    if len(rows) != len(ids):
+        raise NotFound(ATTACHMENT_GONE, code="attachment_not_found")
+    for r in rows.values():
+        if r.text_status != "ready":
+            raise Conflict(
+                f"C2C could not read any text in {r.name}, so the AI team cannot use it. Remove it from the request.",
+                code="attachment_no_text",
+            )
+
+
 async def _out(ctx: OrgContext, t: Task) -> TaskOut:
     steps = (
         await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == t.id).order_by(TaskStep.position))
@@ -241,6 +302,15 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
         ],
         events=[EventOut(id=e.id, at=e.at, type=e.type, message=e.message) for e in reversed(list(events))],
         sources=await _sources(ctx, t),
+        attachments=await _attachments(ctx, t.id),
+        attachments_cut=bool(
+            await ctx.session.scalar(
+                select(TaskEvent.data["cut"].as_boolean())
+                .where(TaskEvent.task_id == t.id, TaskEvent.type == attachments.READ)
+                .order_by(TaskEvent.id.desc())
+                .limit(1)
+            )
+        ),
     )
 
 
@@ -261,6 +331,7 @@ async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
         earlier = await _get(ctx, body.follows_task_id)  # only your own requests are visible (RLS)
         if earlier.status != "completed":
             raise Conflict("Only a finished request can be followed up. Wait for its answer first.")
+    await _check_attachments(ctx, body.attachment_ids)
     task = Task(
         id=uuid.uuid4(),
         org_id=ctx.org_id,
@@ -272,6 +343,27 @@ async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
     )
     ctx.session.add(task)
     await ctx.session.flush()
+    try:
+        for position, document_id in enumerate(body.attachment_ids, start=1):
+            await ctx.session.execute(
+                text(
+                    "INSERT INTO c2c.task_attachments (task_id, org_id, document_id, position) VALUES (:t, :o, :d, :p)"
+                ),
+                {"t": task.id, "o": ctx.org_id, "d": document_id, "p": position},
+            )
+    except DBAPIError as e:  # deleted or made managers-only a moment ago: nothing is kept (rolled back)
+        raise NotFound(ATTACHMENT_GONE, code="attachment_not_found") from e
+    if body.attachment_ids:  # how many were attached: a file left out later is counted on the timeline
+        n = len(body.attachment_ids)
+        ctx.session.add(
+            TaskEvent(
+                task_id=task.id,
+                org_id=ctx.org_id,
+                type=attachments.ADDED,
+                message=f"{n} file{'' if n == 1 else 's'} attached.",
+                data={"count": n},
+            )
+        )
     # Set credits aside before anything runs; refused (402) when the company has too few left.
     await credits.reserve(ctx.session, task.id, 0)
     await ctx.session.refresh(task)

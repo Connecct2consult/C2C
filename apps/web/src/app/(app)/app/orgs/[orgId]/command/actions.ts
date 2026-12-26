@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import type { FormState } from "@/components/forms";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { ANSWER_MAX, NOTE_MAX, type Task, followUpRequest, requestProblem } from "@/lib/tasks";
+import { ANSWER_MAX, ATTACH_MAX, NOTE_MAX, type Task, attachmentIds, followUpRequest, requestProblem } from "@/lib/tasks";
 
 async function apiMessage(e: unknown): Promise<string> {
   const t = await getTranslations("common");
@@ -21,11 +21,15 @@ export async function createTask(orgId: string, _prev: FormState, formData: Form
   const request = String(formData.get("request") ?? "").trim();
   const problem = requestProblem(request);
   if (problem) return { fieldErrors: { request: t(`errors.${problem}`) } };
+  const attachment_ids = attachmentIds(formData.getAll("attachment"));
+  if (!attachment_ids) return { error: t("attach.tooMany", { max: ATTACH_MAX }) };
 
   let task: Task;
   try {
-    task = await api<Task>(`/v1/orgs/${orgId}/tasks`, { method: "POST", body: JSON.stringify({ request }) });
+    task = await api<Task>(`/v1/orgs/${orgId}/tasks`, { method: "POST", body: JSON.stringify({ request, attachment_ids }) });
   } catch (e) {
+    // A refused attachment (deleted, or no longer visible): refresh the list so it drops out.
+    if (attachment_ids.length) revalidatePath(`/app/orgs/${orgId}/command`, "layout");
     return { error: await apiMessage(e) };
   }
   revalidatePath(`/app/orgs/${orgId}/command`);
@@ -45,14 +49,18 @@ export async function followUpTask(
   const request = String(formData.get("request") ?? "").trim();
   const problem = requestProblem(request);
   if (problem) return { fieldErrors: { request: t(`errors.${problem}`) } };
+  const attachment_ids = attachmentIds(formData.getAll("attachment"));
+  if (!attachment_ids) return { error: t("attach.tooMany", { max: ATTACH_MAX }) };
 
   let task: Task;
   try {
     task = await api<Task>(`/v1/orgs/${orgId}/tasks`, {
       method: "POST",
-      body: JSON.stringify({ request, follows_task_id: taskId }),
+      body: JSON.stringify({ request, follows_task_id: taskId, attachment_ids }),
     });
   } catch (e) {
+    // A refused attachment (deleted, or no longer visible): refresh the list so it drops out.
+    if (attachment_ids.length) revalidatePath(`/app/orgs/${orgId}/command`, "layout");
     return { error: await apiMessage(e) };
   }
   revalidatePath(`/app/orgs/${orgId}/command`);

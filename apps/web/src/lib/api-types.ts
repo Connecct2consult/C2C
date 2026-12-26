@@ -2048,6 +2048,21 @@ export interface components {
             /** Pending Over 2 Days */
             pending_over_2_days: number;
         };
+        /**
+         * AttachmentOut
+         * @description A company file attached to the request (E6-2); only while this person may see it.
+         */
+        AttachmentOut: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Action */
@@ -4100,6 +4115,11 @@ export interface components {
         };
         /** TaskIn */
         TaskIn: {
+            /**
+             * Attachment Ids
+             * @default []
+             */
+            attachment_ids: string[];
             /** Follows Task Id */
             follows_task_id?: string | null;
             /** Request */
@@ -4107,6 +4127,16 @@ export interface components {
         };
         /** TaskOut */
         TaskOut: {
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: components["schemas"]["AttachmentOut"][];
+            /**
+             * Attachments Cut
+             * @default false
+             */
+            attachments_cut: boolean;
             /** Attempts */
             attempts: number;
             /**

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { agentName, canRetry, followUpRequest, isFinished, requestProblem, statusKey, statusTone } from "../tasks";
+import { ATTACH_MAX, agentName, attachmentIds, canRetry, followUpRequest, isFinished, requestProblem, statusKey, statusTone } from "../tasks";
 
 describe("tasks", () => {
+  it("sends each attached file once, at most ATTACH_MAX, and only ids", () => {
+    const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    expect(attachmentIds([id(1), id(2), id(1), "not-an-id", "../x"])).toEqual([id(1), id(2)]);
+    expect(attachmentIds([])).toEqual([]);
+    expect(attachmentIds(Array.from({ length: ATTACH_MAX }, (_, i) => id(i)))).toHaveLength(ATTACH_MAX);
+    expect(attachmentIds(Array.from({ length: ATTACH_MAX + 1 }, (_, i) => id(i)))).toBeNull();
+  });
+
   it("knows which statuses are final", () => {
     expect(["completed", "failed", "needs_input"].every(isFinished)).toBe(true);
     expect(["queued", "running"].some(isFinished)).toBe(false);
