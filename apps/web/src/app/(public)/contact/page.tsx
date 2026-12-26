@@ -16,9 +16,10 @@ export default async function ContactPage() {
   const demos = await getTranslations("site.demos");
   const t = await getTranslations("site.contact");
   const c = await getTranslations("site.common");
-  const details: { icon: IconName; label: string }[] = [
+  // No phone, by decision (DECISION_LOG D-37). The email is shown once its mailbox receives mail.
+  const details: { icon: IconName; label: string; value?: string }[] = [
     { icon: "mail", label: t("email") },
-    { icon: "pin", label: t("office") },
+    { icon: "pin", label: t("office"), value: t("officeValue") },
     { icon: "clock", label: t("hours") },
   ];
   return (
@@ -37,12 +38,16 @@ export default async function ContactPage() {
           <div className="rise mt-4 flex flex-col gap-1" style={{ "--d": "240ms" } as React.CSSProperties}>
             <h2 className="eyebrow mb-3 text-text-muted">{t("detailsTitle")}</h2>
             {details.map((d) => (
-              <div key={d.label} className="flex items-center justify-between gap-4 border-t border-border py-4">
-                <span className="flex items-center gap-3 text-navy">
+              <div key={d.label} className="flex items-start justify-between gap-4 border-t border-border py-4">
+                <span className="flex shrink-0 items-center gap-3 text-navy">
                   <Icon name={d.icon} className="size-5 text-accent" />
                   {d.label}
                 </span>
-                <Tag tone="draft">{c("toBeConfirmed")}</Tag>
+                {d.value ? (
+                  <span className="max-w-[16rem] text-end text-sm leading-relaxed text-text-muted">{d.value}</span>
+                ) : (
+                  <Tag tone="draft">{c("toBeConfirmed")}</Tag>
+                )}
               </div>
             ))}
           </div>

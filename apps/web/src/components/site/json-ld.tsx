@@ -1,8 +1,8 @@
 import { siteUrl } from "@/lib/site/config";
 import { SITE_NAME } from "@/lib/site/seo";
 
-/** schema.org structured data for search engines. Only facts we actually know and show: no address,
- *  phone, ratings or social profiles until the founder supplies them. Every block must match what the
+/** schema.org structured data for search engines. Only facts we actually know and show: the company's
+ *  legal name and address (in every footer); no phone (D-37), ratings or social profiles. Every block must match what the
  *  page visibly shows (search engines ignore or penalise structured data that does not). */
 export function JsonLd({ data }: { data: Record<string, unknown> | Record<string, unknown>[] }) {
   return (
@@ -23,7 +23,16 @@ export function organizationData(description: string): Record<string, unknown> {
     "@type": "ProfessionalService",
     "@id": orgId(),
     name: SITE_NAME,
+    legalName: "Connect2Consult LLC",
     alternateName: "C2C",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "Albuquerque Plaza, Office 806, 201 Third Street NW",
+      addressLocality: "Albuquerque",
+      addressRegion: "NM",
+      postalCode: "87102",
+      addressCountry: "US",
+    },
     url: siteUrl(),
     logo: `${siteUrl()}/icon.svg`,
     description,
