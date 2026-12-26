@@ -4130,6 +4130,11 @@ export interface components {
              * @default []
              */
             attachments: components["schemas"]["AttachmentOut"][];
+            /**
+             * Attachments Cut
+             * @default false
+             */
+            attachments_cut: boolean;
             /** Attempts */
             attempts: number;
             /**

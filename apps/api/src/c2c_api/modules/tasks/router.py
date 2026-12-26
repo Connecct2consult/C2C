@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, func, select, text
+from sqlalchemy.exc import DBAPIError
 
 from c2c_api.ai import credits, orchestrator
 from c2c_api.ai.tools import conversation, found_sources, source_label
@@ -27,7 +28,7 @@ from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
 from c2c_api.db.models import Agent, AgentMemory, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
 from c2c_api.modules.billing.features import require_feature
-from c2c_api.modules.tasks import export
+from c2c_api.modules.tasks import attachments, export
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
 
@@ -37,6 +38,7 @@ CREATE = Depends(require("tasks.create"))
 LIST_LIMIT = 50
 # Files a request may carry for the AI team (E6-2, migration 0041); the AI is given their text.
 MAX_ATTACHMENTS = 5
+ATTACHMENT_GONE = "One of the attached files is not in Files, or you may not see it."
 # Ledger entries that change what the company owns (reserve and release only set credits aside).
 BALANCE_KINDS = ("grant", "adjust", "commit", "expire")
 EVENT_LIMIT = 200
@@ -140,6 +142,8 @@ class TaskOut(TaskSummaryOut):
     events: list[EventOut]
     sources: list[SourceOut] = []
     attachments: list[AttachmentOut] = []
+    # The AI team was given only part of the attached files' text (E6-2), on its latest run.
+    attachments_cut: bool = False
     # The conversation: earlier requests it follows (oldest first) and the follow-ups made on it.
     earlier: list[TaskSummaryOut] = []
     follow_ups: list[TaskSummaryOut] = []
@@ -243,7 +247,7 @@ async def _check_attachments(ctx: OrgContext, ids: list[uuid.UUID]) -> None:
         )
     }
     if len(rows) != len(ids):
-        raise NotFound("One of the attached files is not in Files, or you may not see it.", code="attachment_not_found")
+        raise NotFound(ATTACHMENT_GONE, code="attachment_not_found")
     for r in rows.values():
         if r.text_status != "ready":
             raise Conflict(
@@ -299,6 +303,14 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
         events=[EventOut(id=e.id, at=e.at, type=e.type, message=e.message) for e in reversed(list(events))],
         sources=await _sources(ctx, t),
         attachments=await _attachments(ctx, t.id),
+        attachments_cut=bool(
+            await ctx.session.scalar(
+                select(TaskEvent.data["cut"].as_boolean())
+                .where(TaskEvent.task_id == t.id, TaskEvent.type == attachments.READ)
+                .order_by(TaskEvent.id.desc())
+                .limit(1)
+            )
+        ),
     )
 
 
@@ -331,10 +343,26 @@ async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
     )
     ctx.session.add(task)
     await ctx.session.flush()
-    for position, document_id in enumerate(body.attachment_ids, start=1):
-        await ctx.session.execute(
-            text("INSERT INTO c2c.task_attachments (task_id, org_id, document_id, position) VALUES (:t, :o, :d, :p)"),
-            {"t": task.id, "o": ctx.org_id, "d": document_id, "p": position},
+    try:
+        for position, document_id in enumerate(body.attachment_ids, start=1):
+            await ctx.session.execute(
+                text(
+                    "INSERT INTO c2c.task_attachments (task_id, org_id, document_id, position) VALUES (:t, :o, :d, :p)"
+                ),
+                {"t": task.id, "o": ctx.org_id, "d": document_id, "p": position},
+            )
+    except DBAPIError as e:  # deleted or made managers-only a moment ago: nothing is kept (rolled back)
+        raise NotFound(ATTACHMENT_GONE, code="attachment_not_found") from e
+    if body.attachment_ids:  # how many were attached: a file left out later is counted on the timeline
+        n = len(body.attachment_ids)
+        ctx.session.add(
+            TaskEvent(
+                task_id=task.id,
+                org_id=ctx.org_id,
+                type=attachments.ADDED,
+                message=f"{n} file{'' if n == 1 else 's'} attached.",
+                data={"count": n},
+            )
         )
     # Set credits aside before anything runs; refused (402) when the company has too few left.
     await credits.reserve(ctx.session, task.id, 0)

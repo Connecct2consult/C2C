@@ -28,6 +28,8 @@ export async function createTask(orgId: string, _prev: FormState, formData: Form
   try {
     task = await api<Task>(`/v1/orgs/${orgId}/tasks`, { method: "POST", body: JSON.stringify({ request, attachment_ids }) });
   } catch (e) {
+    // A refused attachment (deleted, or no longer visible): refresh the list so it drops out.
+    if (attachment_ids.length) revalidatePath(`/app/orgs/${orgId}/command`, "layout");
     return { error: await apiMessage(e) };
   }
   revalidatePath(`/app/orgs/${orgId}/command`);
@@ -57,6 +59,8 @@ export async function followUpTask(
       body: JSON.stringify({ request, follows_task_id: taskId, attachment_ids }),
     });
   } catch (e) {
+    // A refused attachment (deleted, or no longer visible): refresh the list so it drops out.
+    if (attachment_ids.length) revalidatePath(`/app/orgs/${orgId}/command`, "layout");
     return { error: await apiMessage(e) };
   }
   revalidatePath(`/app/orgs/${orgId}/command`);

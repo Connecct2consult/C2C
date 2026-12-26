@@ -162,6 +162,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
                     </li>
                   ))}
                 </ul>
+                {task.attachments_cut ? <p className="mt-2 text-xs text-text-muted">{t("attach.cut")}</p> : null}
               </div>
             ) : null}
           </section>
@@ -246,6 +247,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
               </h2>
               <p className="mt-1 mb-4 text-sm text-text-muted">{t("followUpIntro")}</p>
               <AskForm
+                key={task.follow_ups.at(-1)?.id ?? "none"} // after a send, a fresh form: no files left chosen
                 orgId={orgId}
                 follows={task.id}
                 files={files ? attachable(files) : []}

@@ -77,6 +77,7 @@ async function CommandCenter({ params, searchParams }: Props) {
                 </p>
               ) : null}
               <AskForm
+                key={tasks[0]?.id ?? "none"} // after a send, a fresh form: no files left chosen
                 orgId={orgId}
                 initial={prefill}
                 files={files ? attachable(files) : []}

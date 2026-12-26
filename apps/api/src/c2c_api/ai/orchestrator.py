@@ -56,6 +56,8 @@ from c2c_api.ai.tools import (
 from c2c_api.core.config import get_settings
 from c2c_api.core.db import get_sessionmaker, set_org_context, set_user_context
 from c2c_api.db.models import Agent, AgentMemory, Task, TaskDependency, TaskEvent, TaskStep, UsageRecord
+from c2c_api.modules.tasks import attachments
+from c2c_api.modules.tasks.attachments import Given
 
 log = structlog.get_logger()
 
@@ -734,8 +736,43 @@ def _looks_up(agent: AgentSpec) -> str:
     return f" Can look up in C2C: {'; '.join(found)}." if found else ""
 
 
+def _attached_for_plan(given: Given) -> str:
+    """Attached files (E6-2) for choosing the specialist: names, types and how each begins."""
+    if not given.plan:
+        return ""
+    return (
+        f"\n\nFiles attached to the request (name, type and how each begins):\n{_quoted(given.plan)}\n\nThe"
+        " attached files count as material the request gives, figures included: the specialist reads much more of"
+        " them than is shown here. Never ask for what may be in them; assign the work."
+    )
+
+
+def _attached_for_work(given: Given, agent: AgentSpec) -> str:
+    """Attached files (E6-2) for a specialist; when cut, where the rest can be found."""
+    if not given.work:
+        return ""
+    out = (
+        f"\n\nFiles attached to the request:\n{_quoted(given.work)}\n\nThe person attached these files from the"
+        " company's own files. When you use a passage, put the source shown in square brackets above it right after"
+        " that fact, exactly as given, e.g. [handbook.txt, Page 2]; never [attached file]. Keep the brackets in the"
+        " text, also inside tables."
+    )
+    if given.cut and "knowledge.search" in agent.allowed_tools:
+        out += (
+            "\n\nNot all of the attached files is shown (marked inside the material):"
+            " knowledge.search can find the rest."
+        )
+    return out
+
+
 async def _plan(
-    gw: Gateway, who: Who, executive: AgentSpec, specialists: list[AgentSpec], request: str, notes: str = ""
+    gw: Gateway,
+    who: Who,
+    executive: AgentSpec,
+    specialists: list[AgentSpec],
+    request: str,
+    notes: str = "",
+    attached: str = "",
 ) -> Plan:
     team = "\n".join(f"- {a.key}: {a.name}. {a.description}{_looks_up(a)}" for a in specialists)
     messages = [
@@ -743,7 +780,8 @@ async def _plan(
         Message(
             "user",
             "Choose the specialist for this request and write their instruction.\n\nSpecialists:\n"
-            f"{team}\n\nRequest from a member of the client's staff:\n{_quoted(request)}{notes}\n\n{DATA_NOTE}\n\n"
+            f"{team}\n\nRequest from a member of the client's staff:\n{_quoted(request)}{attached}{notes}\n\n"
+            f"{DATA_NOTE}\n\n"
             "Almost always assign the work (needs_input false, question empty). Requests for drafts, ideas,"
             " plans or advice are always assigned: the specialist uses placeholders such as [your offer] and"
             " good practice, and lists what would make the work better. Requests to send, email, publish, pay,"
@@ -787,6 +825,7 @@ async def _specialist(
     request: str,
     earlier: list[tuple[AgentSpec, str]] | None = None,
     notes: str = "",
+    attached: str = "",
 ) -> str:
     tools = "\n".join(f"- {n}: {TOOLS[n].description}" for n in agent.allowed_tools if n in TOOLS) or "- none"
     messages = [
@@ -801,7 +840,7 @@ async def _specialist(
         Message(
             "user",
             f"Instruction from the Executive AI:\n{_quoted(instruction)}\n\nThe original request:\n"
-            f"{_quoted(request)}{_earlier(earlier or [])}{notes}\n\n{DATA_NOTE}",
+            f"{_quoted(request)}{attached}{_earlier(earlier or [])}{notes}\n\n{DATA_NOTE}",
         ),
     ]
     used, reminded = 0, False
@@ -928,9 +967,10 @@ async def _save_dependencies(who: Who, plan: Plan, team: list[AgentSpec]) -> Non
             )
 
 
-async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep], list[Note]] | None:
-    """Marks a queued task running. Returns its request, the active agents, saved steps and the
-    notes this person's requests may use (RLS: company notes and their own)."""
+async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep], list[Note], Given] | None:
+    """Marks a queued task running. Returns its request, the active agents, saved steps, the
+    notes this person's requests may use (RLS: company notes and their own) and the attached files
+    they may still see (E6-2: read again on every run, also on a retry)."""
     async with task_session(who) as s:
         task = (await s.execute(select(Task).where(Task.id == who.task_id).with_for_update())).scalar_one_or_none()
         if task is None or task.status != "queued":
@@ -985,7 +1025,8 @@ async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep
                 s, who, "context.conversation",
                 f"The AI team read the {len(turns)} earlier request(s) in this conversation.", count=len(turns),
             )  # fmt: skip
-        return with_conversation(task.request, turns), agents, steps, notes
+        given = await attachments.read(s, who.task_id, who.org_id)
+        return with_conversation(task.request, turns), agents, steps, notes, given
 
 
 async def _finish_task(
@@ -1039,7 +1080,7 @@ async def _run(gw: Gateway, who: Who) -> None:
     loaded = await _load(who)
     if loaded is None:
         return
-    request, agents, steps, notes = loaded
+    request, agents, steps, notes, given = loaded
     executive = agents.get("executive")
     specialists = [a for a in agents.values() if a.kind == "specialist"]
     if executive is None or not specialists:
@@ -1057,7 +1098,9 @@ async def _run(gw: Gateway, who: Who) -> None:
         plan = Plan.parse(saved)
     else:
         await _start_step(who, PLAN, "plan", executive, None)
-        plan = await _plan(gw, who, executive, specialists, request, notes_for(executive.key, notes))
+        plan = await _plan(
+            gw, who, executive, specialists, request, notes_for(executive.key, notes), _attached_for_plan(given)
+        )
         await _finish_step(who, PLAN, plan.model_dump_json(), executive)
     if plan.asks:
         question, _ = _guarded(guard, executive, plan.question.strip())
@@ -1080,7 +1123,10 @@ async def _run(gw: Gateway, who: Who) -> None:
         agent, a = team[number - 1], plan.assignments[number - 1]
         await _start_step(who, number, "specialist", agent, a.instruction[:4000])
         earlier = [(team[d - 1], works[d]) for d in a.after]
-        work = await _specialist(gw, who, number, agent, a.instruction, request, earlier, notes_for(agent.key, notes))
+        work = await _specialist(
+            gw, who, number, agent, a.instruction, request, earlier, notes_for(agent.key, notes),
+            _attached_for_work(given, agent),
+        )  # fmt: skip
         work, removed = _guarded(guard, agent, work)
         await _finish_step(who, number, work, agent, removed)
         return work

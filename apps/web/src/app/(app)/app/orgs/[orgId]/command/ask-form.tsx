@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { FormMessage, SubmitButton, useDraftAction } from "@/components/forms";
 import { ATTACH_MAX, type Attachable, REQUEST_MAX, REQUEST_MIN } from "@/lib/tasks";
 import { createTask, followUpTask } from "./actions";
@@ -32,7 +32,9 @@ export function AskForm({
   const id = `f${useId()}-request`;
   const [length, setLength] = useState((values.request ?? "").length);
   // Kept outside the form, so the choice survives a refused send (the form is rebuilt then).
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [picked, setChosen] = useState<string[]>([]);
+  // A chosen file that has left the list (deleted, or no longer visible) is neither shown nor sent.
+  const chosen = picked.filter((fileId) => files.some((f) => f.id === fileId));
   const error = state?.fieldErrors?.request;
 
   return (
@@ -80,6 +82,11 @@ export function AskForm({
 
 /** Choosing company files to attach: a list to tick, with a name filter. Chosen files show as
  *  chips that can be removed. Adding a new file happens on the Files page (scanning, limits). */
+/** Enter in the file filter or on a checkbox must not send the request (implicit form submission). */
+const keepEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+  if (e.key === "Enter") e.preventDefault();
+};
+
 function AttachPicker({
   orgId,
   files,
@@ -96,6 +103,7 @@ function AttachPicker({
   const t = useTranslations("command.attach");
   const id = `a${useId()}`;
   const [filter, setFilter] = useState("");
+  const summary = useRef<HTMLElement>(null);
   const byId = new Map(files.map((f) => [f.id, f]));
   const needle = filter.trim().toLowerCase();
   const shown = needle ? files.filter((f) => f.name.toLowerCase().includes(needle)) : files;
@@ -114,9 +122,15 @@ function AttachPicker({
                 <span className="max-w-[16rem] truncate">{name}</span>
                 <button
                   type="button"
-                  onClick={() => toggle(fileId, false)}
+                  onClick={(e) => {
+                    // Keep the keyboard's place: the next chip's button, else the list's heading.
+                    const li = e.currentTarget.closest("li");
+                    const next = (li?.nextElementSibling ?? li?.previousElementSibling)?.querySelector("button");
+                    toggle(fileId, false);
+                    (next ?? summary.current)?.focus();
+                  }}
                   aria-label={t("remove", { name })}
-                  className="rounded-full px-1 text-text-muted hover:text-danger"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full text-text-muted hover:text-danger"
                 >
                   ×
                 </button>
@@ -126,7 +140,7 @@ function AttachPicker({
         </ul>
       ) : null}
       <details className="rounded-xl border border-border bg-surface/60 text-sm">
-        <summary className="cursor-pointer px-3.5 py-2 font-medium">
+        <summary ref={summary} className="cursor-pointer px-3.5 py-2 font-medium">
           {t("summary")}
           <span className="ml-2 text-xs font-normal text-text-muted" aria-live="polite">
             {t("chosen", { n: chosen.length, max: ATTACH_MAX })}
@@ -142,6 +156,7 @@ function AttachPicker({
             type="search"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={keepEnter}
             placeholder={t("search")}
             className="rounded-lg border border-border-strong bg-bg px-3 py-1.5 text-sm focus:border-navy"
           />
@@ -159,6 +174,7 @@ function AttachPicker({
                         checked={on}
                         disabled={!on && full}
                         onChange={(e) => toggle(f.id, e.target.checked)}
+                        onKeyDown={keepEnter}
                       />
                       <span className="min-w-0 truncate">{f.name}</span>
                       {f.folder ? <span className="shrink-0 text-xs text-text-muted">{f.folder}</span> : null}

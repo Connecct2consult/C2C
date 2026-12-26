@@ -3562,7 +3562,8 @@
       "addNew": "Add a new file in Files",
       "tooMany": "Attach at most {max} files.",
       "title": "Attached files",
-      "remove": "Remove {name}"
+      "remove": "Remove {name}",
+      "cut": "Some of these files were too long to read in full. The AI team read as much as fits and could search them for the rest."
     },
     "notes": {
       "title": "Notes for the AI team",

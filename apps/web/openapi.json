@@ -7322,6 +7322,11 @@
             "title": "Attachments",
             "type": "array"
           },
+          "attachments_cut": {
+            "default": false,
+            "title": "Attachments Cut",
+            "type": "boolean"
+          },
           "attempts": {
             "title": "Attempts",
             "type": "integer"
