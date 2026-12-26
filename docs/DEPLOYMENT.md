@@ -53,6 +53,10 @@ flowchart LR
    `TEST_SUPABASE_PUBLISHABLE_KEY` (repository variables, public by design).
 3. **Deploy** is manual: Render does not redeploy on its own. Start a deploy of the API and the web
    service once both workflows are green. Deploy the API first when a change needs both.
+   Before deploying a sleeping service, open it once (`/health`) and wait until it answers; then leave
+   it alone until the deploy finishes. On 2026-12-26 a visit during a deploy woke the old version,
+   which kept answering although Render said the new one was live. Afterwards check something only
+   the new code has (for example a new field in `/openapi.json`); deploying again fixed it.
 4. **Database changes** are applied by hand **before** deploying code that needs them (section 3).
 
 To roll back, deploy the previous image: every image is also tagged with its commit

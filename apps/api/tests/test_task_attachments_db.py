@@ -164,6 +164,16 @@ async def test_row_level_security_keeps_attachments_to_the_requests_owner(
             return int(await app_conn.fetchval("SELECT count(*) FROM c2c.task_attachments"))
 
     assert await seen(owner) == 1 and await seen(employee) == 0
+    # Another company's owner: nothing to see, from their own company or naming this one.
+    other = TestUser("att-other3")
+    elsewhere = await _company(client, admin_conn, other, "Attach Elsewhere")
+    for company in (elsewhere, org):
+        async with app_conn.transaction():
+            await _as(app_conn, other, company)
+            assert await app_conn.fetchval("SELECT count(*) FROM c2c.task_attachments") == 0, company
+        r = await client.get(f"/v1/orgs/{company}/tasks/{done}", headers=other.headers)
+        assert r.status_code == 404 and "Leave policy" not in r.text, company
+    assert await attach(other, queued, costs, 1) == "InsufficientPrivilegeError"
     for statement in ("UPDATE c2c.task_attachments SET position = 2", "DELETE FROM c2c.task_attachments"):
         with pytest.raises(Exception, match="permission denied"):
             async with app_conn.transaction():
