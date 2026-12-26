@@ -89,7 +89,8 @@ def test_files_are_copied_once_checked_and_restored(server: str, keys: Path, tmp
     folder, keep = tmp_path / "out", tmp_path / "keep"
     folder.mkdir()
     org = uuid.uuid4()
-    contents = {f"{org}/{uuid.uuid4()}": text for text in (b"leave policy", b"\x00\xff" * 50_000, b"costs")}
+    contents = {f"{org}/{uuid.uuid4()}": text for text in (b"leave policy", b"\x00\xff" * 50_000)}
+    contents[f"{org}/{uuid.uuid4()}/v2"] = b"costs"  # a file replaced once (migration 0038)
     Storage.stored = dict(contents)
 
     def listing(files: dict[str, bytes]) -> None:

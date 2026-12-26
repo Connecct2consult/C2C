@@ -505,8 +505,18 @@ class UsageRecordOut(BaseModel):
     simulated: bool
 
 
+class DayCharge(BaseModel):
+    key: str  # a day (YYYY-MM-DD, UTC)
+    credits: float
+
+
 class UsageOut(BaseModel):
     days: int
+    # What was really taken from the balance (the ledger). ``credits`` on the totals and groups is
+    # the measured size of the AI work instead: it includes work that is never charged (a failed
+    # step) and leaves out what is charged per request (tools, the smallest charge).
+    charged: float
+    charged_by_day: list[DayCharge]
     totals: UsageTotals
     by_day: list[UsageGroup]
     by_agent: list[UsageGroup]
@@ -556,8 +566,23 @@ async def get_usage(ctx: OrgContext = BILLING, days: Annotated[int, Query(ge=1, 
     recent = await ctx.session.execute(
         select(UsageRecord).where(*where).order_by(UsageRecord.id.desc()).limit(LIST_LIMIT)
     )
+    charge_day = func.to_char(func.timezone("UTC", CreditTransaction.created_at), "YYYY-MM-DD")
+    charges = (
+        await ctx.session.execute(
+            select(charge_day, func.sum(CreditTransaction.amount))
+            .where(
+                CreditTransaction.org_id == ctx.org_id,
+                CreditTransaction.kind == "commit",
+                CreditTransaction.created_at >= since,
+            )
+            .group_by(charge_day)
+            .order_by(charge_day)
+        )
+    ).all()
     return UsageOut(
         days=days,
+        charged=float(sum(c for _, c in charges)),
+        charged_by_day=[DayCharge(key=d, credits=float(c)) for d, c in charges],
         totals=UsageTotals(**_totals(total)),
         by_day=await grouped(day),
         by_agent=await grouped(UsageRecord.agent_key),

@@ -86,6 +86,12 @@ async def test_every_call_is_recorded_and_shown_to_billing_people_only(  # type:
         "units": 250.0,
         "credits": 2.5,
     }
+    # What the page calls charged is the balance change in the ledger, not the size of the
+    # measured work above: here it also has the 0.1 for using a tool.
+    ledger = (await client.get(f"/v1/orgs/{org}/credits?changes_only=true", headers=owner.headers)).json()
+    taken = sum(x["amount"] for x in ledger["transactions"] if x["kind"] == "commit")
+    assert u["charged"] == pytest.approx(taken) == pytest.approx(2.6)
+    assert sum(d["credits"] for d in u["charged_by_day"]) == pytest.approx(taken)
     assert u["totals"]["input_tokens"] > 0 and u["totals"]["output_tokens"] > 0
     assert {g["key"]: g["calls"] for g in u["by_agent"]} == {"executive": 6, "finance": 2}
     assert sum(g["calls"] for g in u["by_model"]) == 8 and len(u["by_day"]) == 1

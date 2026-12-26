@@ -46,8 +46,8 @@ def listed(folder: Path) -> dict[str, str]:
         return {}
     files = dict(line.split("\t") for line in listing.read_text(encoding="utf-8").splitlines())
     for path in files:
-        if not re.fullmatch(f"{UUID}/{UUID}", path):
-            sys.exit("files.tsv has a path that is not <company id>/<file id>")
+        if not re.fullmatch(f"{UUID}/{UUID}(?:/v[1-9][0-9]*)?", path):
+            sys.exit("files.tsv has a path that is not <company id>/<file id> or <company id>/<file id>/v<n>")
     return files
 
 

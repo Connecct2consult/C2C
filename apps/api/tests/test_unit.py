@@ -111,7 +111,7 @@ def _metric_models() -> dict[str, type]:
     from c2c_api.modules.platform.router import AiPeriod, AiStats, ApprovalStats, CustomerStats, EnquiryStats
     from c2c_api.modules.reports.router import ReportContent, ReportLists, ReportMetrics
     from c2c_api.modules.sales.router import PipelineSummary
-    from c2c_api.modules.tasks.router import CreditsOut, UsageGroup, UsageTotals
+    from c2c_api.modules.tasks.router import CreditsOut, DayCharge, UsageGroup, UsageOut, UsageTotals
 
     return {
         m.__name__: m
@@ -127,6 +127,8 @@ def _metric_models() -> dict[str, type]:
             CreditsOut,
             UsageTotals,
             UsageGroup,
+            UsageOut,
+            DayCharge,
             SystemHealth,
             ReportMetrics,
             ReportLists,
@@ -150,6 +152,14 @@ NOT_METRICS = {
     "ReportContent.lists",
     "CreditsOut.transactions",
     "UsageGroup.key",
+    "UsageOut.days",
+    "UsageOut.totals",
+    "UsageOut.by_day",
+    "UsageOut.by_agent",
+    "UsageOut.by_model",
+    "UsageOut.recent",
+    "UsageOut.charged_by_day",
+    "DayCharge.key",
     "AiStats.last_30_days",
     "AiStats.previous_30_days",
 }
