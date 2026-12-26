@@ -68,14 +68,16 @@ describe("roster", () => {
       [
         { created_at: "2026-12-19T08:00:00Z", status: "completed" },
         { created_at: "2026-12-19T09:00:00Z", status: "running" },
+        { created_at: "2026-12-19T10:00:00Z", status: "failed" },
+        { created_at: "2026-12-19T11:00:00Z", status: "needs_input" },
         { created_at: "2026-12-13T09:00:00Z", status: "completed" },
         { created_at: "2026-12-12T23:59:00Z", status: "completed" },
       ],
       "2026-12-19",
     );
     expect(week).toHaveLength(7);
-    expect(week[0]).toEqual({ day: "2026-12-13", finished: 1, other: 0 });
-    expect(week[6]).toEqual({ day: "2026-12-19", finished: 1, other: 1 });
+    expect(week[0]).toEqual({ day: "2026-12-13", finished: 1, failed: 0, other: 0 });
+    expect(week[6]).toEqual({ day: "2026-12-19", finished: 1, failed: 1, other: 2 });
   });
 
   it("names the specialists who handled a task, or the lead", () => {

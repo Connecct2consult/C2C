@@ -100,13 +100,13 @@ async def list_users(
 ) -> UserPage:
     """Newest first. The directory is small (C2C's own users), so it is filtered here."""
     rows = (await actor.session.execute(text("SELECT * FROM c2c.platform_user_directory()"))).mappings()
-    users = [UserEntry(**r) for r in rows]
+    users = list(rows)
     needle = (q or "").strip().casefold()
     if needle:
-        users = [u for u in users if needle in u.email.casefold() or needle in (u.display_name or "").casefold()]
+        users = [u for u in users if needle in u["email"].casefold() or needle in (u["display_name"] or "").casefold()]
     if staff_only:
-        users = [u for u in users if u.platform_role]
-    page = users[offset : offset + limit]
+        users = [u for u in users if u["platform_role"]]
+    page = [UserEntry(**u) for u in users[offset : offset + limit]]
     # Ids are not recorded, only how many accounts were shown (audit records ids, never personal data).
     await audit.record(actor, "platform.users.listed", metadata={"count": len(page)})
     await actor.session.commit()

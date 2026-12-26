@@ -10,7 +10,7 @@ import { Icon, type IconName } from "@/components/site/icons";
 import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { DASHBOARD_CARDS, type BusinessDashboard, cardCount, dueHref, dueState } from "@/lib/dashboard";
-import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
+import { formatCredits, formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import { buildRoster, handledBy, rosterCounts, rosterIsLive, weekActivity } from "@/lib/roster";
 import { type Agent, type Task, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
@@ -104,12 +104,12 @@ async function Dashboard({ params }: Pick<Props, "params">) {
 
   const today = data?.today ?? new Date().toISOString().slice(0, 10);
   const week = team ? weekActivity(team.tasks, today) : [];
-  const weekTotal = week.reduce((n, x) => n + x.finished + x.other, 0);
+  const weekTotal = week.reduce((n, x) => n + x.finished + x.failed + x.other, 0);
   const weekFinished = week.reduce((n, x) => n + x.finished, 0);
   const oldest = team?.tasks.at(-1);
   const capped =
     team !== null && team.tasks.length >= TASK_LIST_LIMIT && oldest !== undefined && oldest.created_at.slice(0, 10) >= week[0].day;
-  const peak = Math.max(1, ...week.map((x) => x.finished + x.other));
+  const peak = Math.max(1, ...week.map((x) => x.finished + x.failed + x.other));
 
   const dueSection = data ? (
     <section aria-labelledby="due" className={panel}>
@@ -346,11 +346,17 @@ async function Dashboard({ params }: Pick<Props, "params">) {
                     <span aria-hidden className="size-2 rounded-full bg-coral" />
                     {t("chart.other")}
                   </li>
+                  {week.some((x) => x.failed > 0) ? (
+                    <li className="flex items-center gap-1.5">
+                      <span aria-hidden className="size-2 rounded-full bg-text-muted/60" />
+                      {t("chart.failed")}
+                    </li>
+                  ) : null}
                 </ul>
               </div>
               <ol className="mt-5 grid flex-1 grid-cols-7 items-end gap-2" aria-label={t("chart.title")}>
                 {week.map((x) => {
-                  const total = x.finished + x.other;
+                  const total = x.finished + x.failed + x.other;
                   const label = weekday.format(new Date(`${x.day}T00:00:00Z`));
                   return (
                     <li key={x.day} className="flex h-full min-h-40 flex-col items-center justify-end gap-1.5">
@@ -358,19 +364,20 @@ async function Dashboard({ params }: Pick<Props, "params">) {
                       <span
                         className="flex w-full max-w-9 flex-col overflow-hidden rounded-xl"
                         style={{ height: `${Math.max(6, (total / peak) * 100)}%` }}
-                        title={t("chart.day", { day: label, finished: x.finished, other: x.other })}
+                        title={t("chart.day", { day: label, finished: x.finished, failed: x.failed, other: x.other })}
                       >
                         {total === 0 ? (
                           <span className="flex-1 bg-border" />
                         ) : (
                           <>
+                            <span className="bg-text-muted/60" style={{ flexGrow: x.failed }} />
                             <span className="bg-coral/80" style={{ flexGrow: x.other }} />
                             <span className="bg-navy" style={{ flexGrow: x.finished }} />
                           </>
                         )}
                       </span>
                       <span className={`text-xs ${x.day === today ? "font-medium text-navy" : "text-text-muted"}`}>{label}</span>
-                      <span className="sr-only">{t("chart.day", { day: label, finished: x.finished, other: x.other })}</span>
+                      <span className="sr-only">{t("chart.day", { day: label, finished: x.finished, failed: x.failed, other: x.other })}</span>
                     </li>
                   );
                 })}
@@ -519,10 +526,10 @@ async function Dashboard({ params }: Pick<Props, "params">) {
                     <span className="text-text-muted">{dec("credits")}</span>
                     {perms.has("billing.read") ? (
                       <Link href={`${base}/credits`} className="font-medium text-navy tabular-nums hover:underline">
-                        {formatNumber(wallet.available)}
+                        {formatCredits(wallet.available)}
                       </Link>
                     ) : (
-                      <span className="font-medium text-navy tabular-nums">{formatNumber(wallet.available)}</span>
+                      <span className="font-medium text-navy tabular-nums">{formatCredits(wallet.available)}</span>
                     )}
                   </p>
                 ) : null}

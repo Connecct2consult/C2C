@@ -1,7 +1,7 @@
 """Searching company files: pieces of text, their meaning as numbers, and file versions (E7-3 to E7-5).
 
-Revision ID: 0037_knowledge_search
-Revises: 0036_founder_ai_figures
+Revision ID: 0038_knowledge_search
+Revises: 0037_faster_access_checks
 Create Date: 2026-12-25
 
 * ``knowledge_chunks``: each file's text cut into pieces of about 1,500 characters, with where each
@@ -64,8 +64,8 @@ path. The vector extension stays, as other objects may use it.
 
 from alembic import op
 
-revision = "0037_knowledge_search"
-down_revision = "0036_founder_ai_figures"
+revision = "0038_knowledge_search"
+down_revision = "0037_faster_access_checks"
 branch_labels = None
 depends_on = None
 

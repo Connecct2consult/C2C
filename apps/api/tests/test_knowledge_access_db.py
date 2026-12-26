@@ -1,4 +1,4 @@
-"""The faster wording of the file access rules (migration 0037) lets everyone see, add and remove
+"""The faster wording of the file access rules (migration 0038) lets everyone see, add and remove
 exactly what the earlier wording did, manager-only files included."""
 
 import re
@@ -18,7 +18,7 @@ PEOPLE = {
     "staff": "kacc-staff",
     "stranger": "nobody",
 }
-# The rules migration 0037 words for the current company, and their wording before that.
+# The rules migration 0038 words for the current company, and their wording before that.
 REWORDED = (
     "knowledge_documents_select",
     "knowledge_parts_delete",

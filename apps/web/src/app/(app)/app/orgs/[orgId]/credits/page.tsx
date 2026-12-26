@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
+import { formatCredits, formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import { FEATURES, type OrgPlan, centsText } from "@/lib/plans";
 import { type Agent, type Credits, agentName } from "@/lib/tasks";
@@ -22,7 +22,7 @@ export async function generateMetadata() {
 }
 
 /** Credits to one decimal place, as on the Command Center. */
-const credit = (n: number) => formatNumber(Math.round(n * 10) / 10);
+const credit = (n: number) => formatCredits(n);
 
 async function CreditsAndUsage({ params }: Props) {
   const { orgId } = await params;

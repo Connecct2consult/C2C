@@ -15,7 +15,7 @@ may see. When the numbers are stored at half precision, it also prints how far t
 ranking and the distances compared with full precision, for questions near one topic and between
 several (so that many pieces lie near the 0.55 cut-off).
 
-C2C_LOAD_EARLIER=1 also measures the earlier wording of the access rules (before migration 0037).
+C2C_LOAD_EARLIER=1 also measures the earlier wording of the access rules (before migration 0038).
 """
 
 import hashlib

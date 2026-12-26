@@ -1,4 +1,4 @@
-"""Searching company files (Phase 7, backlog E7-3 and E7-4; tables in migration 0037).
+"""Searching company files (Phase 7, backlog E7-3 and E7-4; tables in migration 0038).
 
   GET /v1/orgs/{org}/knowledge/search?q=...   pieces of files that answer a question (knowledge.read)
 

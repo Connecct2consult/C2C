@@ -227,7 +227,7 @@
     "homeTitle": "C2C staff",
     "loading": "Loading…",
     "yourRole": "Your staff role: {role}",
-    "rule": "Staff see information about client organizations (name, size, dates), never their business data. Seeing a client's own content will need a separate, time-limited and recorded support request (not built yet).",
+    "rule": "Staff see information about client organizations (name, size, dates), never their business data. A client's own records can only be read while that client gives support access, which is time-limited and recorded.",
     "canTitle": "What your role can do",
     "mfaNeeded": "Staff tools need two-factor sign-in. Set it up, then come back.",
     "mfaLink": "Go to Security",
@@ -2794,8 +2794,9 @@
       "intro": "Tasks asked in the last 7 days",
       "finished": "Finished",
       "other": "In progress or waiting",
+      "failed": "Failed",
       "empty": "No tasks in the last 7 days yet",
-      "day": "{day}: {finished} finished, {other} in progress or waiting"
+      "day": "{day}: {finished} finished, {other} in progress or waiting, {failed} failed"
     },
     "activity": {
       "title": "Recent AI work",

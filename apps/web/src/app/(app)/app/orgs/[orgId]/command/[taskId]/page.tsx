@@ -6,7 +6,7 @@ import { LoadingText } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
 import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatCredits, formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import { type Approval, approvalTone } from "@/lib/approvals";
 import {
@@ -62,7 +62,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
   const t = await getTranslations("command");
   const ta = await getTranslations("approvals");
   const base = `/app/orgs/${orgId}/command`;
-  const credit = (n: number) => formatNumber(Math.round(n * 10) / 10);
+  const credit = (n: number) => formatCredits(n);
   const finished = isFinished(task.status);
   // Work may be shared between several specialists (E4-1): show each one's work.
   const works = task.steps.filter((s) => s.kind === "specialist" && s.output);

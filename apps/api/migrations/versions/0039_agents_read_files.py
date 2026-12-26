@@ -25,12 +25,12 @@ history, which is never deleted from.
 
 from alembic import op
 
-revision = "0038_agents_read_files"
-down_revision = "0037_knowledge_search"
+revision = "0039_agents_read_files"
+down_revision = "0038_knowledge_search"
 branch_labels = None
 depends_on = None
 
-NOTE = "Company files: knowledge.search (migration 0038)"
+NOTE = "Company files: knowledge.search (migration 0039)"
 
 SQL = rf"""
 INSERT INTO c2c.agent_versions (agent_key, version, system_prompt, model_tier, allowed_tools, max_tool_calls,
