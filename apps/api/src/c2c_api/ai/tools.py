@@ -279,10 +279,23 @@ _MONTHS = (
     "november",
     "december",
 )
-_MONTH_NAME = r"\b(" + "|".join(m[:3] + m[3:].join(("(?:", ")")) + "?" for m in _MONTHS) + r")\.?\s+(20\d{2})\b"
+_MONTH_ONLY = r"\b(" + "|".join(m[:3] + m[3:].join(("(?:", ")")) + "?" for m in _MONTHS) + r")\b\.?"
+_MONTH_NAME = _MONTH_ONLY + r"\s+(20\d{2})\b"
 _UNTIL = r"\s*(?:to|until|through|thru|-|\u2013)\s*"
+_RELATIVE = r"\b(?:this|current|last|past|previous)\s+(?:\w+\s+)?(?:months?|years?)\b"
 # Words that ask for a period this tool does not understand: refused, never read as the default.
-_PERIOD_WORDS = r"\b(?:q[1-4]|quarter|week|weeks|day|days|yesterday|today|since|before|after|fiscal|fy)\b"
+_PERIOD_WORDS = (
+    r"\b(?:q[1-4]|h[12]|quarter|half|weeks?|days?|yesterday|today|since|before|after|fiscal|fy|all\s+time|ever)\b"
+)
+
+
+def _periods_named(words: str) -> int:
+    """How many months, days, years or 'last ...' the words name: more than one is only a range."""
+    count = 0
+    for pattern in (_YMD, _MONTH_NAME, _MONTH_ONLY, r"\b20\d{2}\b", _RELATIVE):
+        words, found = re.subn(pattern, " ", words)
+        count += found
+    return count
 
 
 def _month_start(year: int, month: int) -> date:
@@ -299,46 +312,59 @@ def _months_back(today: date, back: int) -> date:
     return _month_start(index // 12, index % 12 + 1)
 
 
+def _month_number(name: str) -> int:
+    return next(i for i, month in enumerate(_MONTHS, 1) if month.startswith(name[:3]))
+
+
 def _finance_period(words: str, today: date) -> tuple[date, date]:
-    """'2026-01 to 2026-06', '2026-03-01 to 2026-03-31', '2026-03', 'March 2026', '2025 to 2026',
-    '2026', 'this month', 'last month', 'this year', 'last year', 'last 6 months', 'last 2 years';
-    nothing about a period: the last 12 months, this one included. Anything else is refused."""
-    year_month_name = re.search(_MONTH_NAME, words)
+    """'2026-01 to 2026-06', '2026-03-01 to 2026-03-31', '2026-03', 'March 2026', 'January to March 2026',
+    '2025 to 2026', '2026', 'this month', 'last month', 'this year', 'last year', 'last 6 months', 'last 2
+    years'; nothing about a period: the last 12 months, this one included. Anything else is refused, and so
+    are two periods that are not one range: the tool never answers for only part of what was asked."""
+    unclear = ToolInputError(
+        "give one period as YYYY-MM to YYYY-MM (e.g. 2026-01 to 2026-03 for the first quarter), a month, a"
+        " year, or 'last 6 months'; use the tool once for each period you compare"
+    )
+    words = re.sub(r"\bbetween\b(.+?)\band\b", r"\1 to ", words)
+    named = _periods_named(words)
     try:
-        if m := re.search(rf"{_YMD}{_UNTIL}{_YMD}", words):
+        if named == 2 and (m := re.search(rf"{_YMD}{_UNTIL}{_YMD}", words)):
             y1, m1, d1, y2, m2, d2 = m.groups()
             start = date(int(y1), int(m1), int(d1)) if d1 else _month_start(int(y1), int(m1))
             end = date(int(y2), int(m2), int(d2)) if d2 else _month_end(int(y2), int(m2))
+        elif named == 2 and (m := re.search(rf"{_MONTH_ONLY}(?:\s+(20\d{{2}}))?{_UNTIL}{_MONTH_NAME}", words)):
+            start = _month_start(int(m[2] or m[4]), _month_number(m[1]))
+            end = _month_end(int(m[4]), _month_number(m[3]))
+        elif re.search(_PERIOD_WORDS, words):
+            raise unclear
+        elif named == 2 and (m := re.search(rf"\b(20\d{{2}}){_UNTIL}(20\d{{2}})\b", words)):
+            start, end = date(int(m[1]), 1, 1), date(int(m[2]), 12, 31)
+        elif named > 1:
+            raise unclear
         elif m := re.search(_YMD, words):
             y, mo, d = m.groups()
             start = date(int(y), int(mo), int(d)) if d else _month_start(int(y), int(mo))
             end = start if d else _month_end(int(y), int(mo))
-        elif year_month_name:
-            month = next(i for i, name in enumerate(_MONTHS, 1) if name.startswith(year_month_name[1][:3]))
-            start, end = _month_start(int(year_month_name[2]), month), _month_end(int(year_month_name[2]), month)
-        elif re.search(_PERIOD_WORDS, words):
-            raise ToolInputError(
-                "give the period as YYYY-MM to YYYY-MM (e.g. 2026-01 to 2026-03 for the first quarter),"
-                " a month, a year, or 'last 6 months'"
-            )
-        elif m := re.search(rf"\b(20\d{{2}}){_UNTIL}(20\d{{2}})\b", words):
-            start, end = date(int(m[1]), 1, 1), date(int(m[2]), 12, 31)
+        elif m := re.search(_MONTH_NAME, words):
+            start, end = _month_start(int(m[2]), _month_number(m[1])), _month_end(int(m[2]), _month_number(m[1]))
         elif m := re.search(r"\b(20\d{2})\b", words):
             start, end = date(int(m[1]), 1, 1), date(int(m[1]), 12, 31)
-        elif re.search(r"\bthis\s+month\b", words):
+        elif re.search(r"\b(?:this|current)\s+month\b", words):
             start, end = _month_start(today.year, today.month), today
-        elif re.search(r"\blast\s+month\b", words):
+        elif re.search(r"\b(?:last|previous)\s+month\b", words):
             start = _months_back(today, 1)
             end = _month_end(start.year, start.month)
-        elif re.search(r"\bthis\s+year\b", words):
+        elif re.search(r"\b(?:(?:this|current)\s+year|year[\s-]to[\s-]date|ytd)\b", words):
             start, end = date(today.year, 1, 1), today
-        elif re.search(r"\blast\s+year\b", words):
+        elif re.search(r"\b(?:last|previous)\s+year\b", words):
             start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
-        elif m := re.search(r"\b(?:last|past)\s+(\d{1,2})\s+(months?|years?)\b", words):
+        elif m := re.search(r"\b(?:last|past|previous)\s+(\d{1,2})\s+(months?|years?)\b", words):
             back = int(m[1]) * (12 if m[2].startswith("year") else 1)
             if not 1 <= back <= FINANCE_MAX_MONTHS:
                 raise ToolInputError(f"give a period of at most {FINANCE_MAX_MONTHS} months")
             start, end = _months_back(today, back - 1), today
+        elif named:  # e.g. "in march" without a year, "last six months"
+            raise unclear
         else:
             start, end = _months_back(today, 11), today
     except ToolInputError:

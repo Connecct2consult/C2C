@@ -313,6 +313,21 @@ async def test_tool_input() -> None:
     assert period("last month", today) == (date(2026, 11, 1), date(2026, 11, 30))
     assert period("this year", today) == (date(2026, 1, 1), today)
     assert period("last 2 years", today) == (date(2025, 1, 1), today)
+    for words in ("january 2026 to march 2026", "jan-mar 2026", "between 2026-01 and 2026-03", "2026-01 until 2026-03"):
+        assert period(words, today) == (date(2026, 1, 1), date(2026, 3, 31)), words
+    assert period("nov 2025 to feb 2026", today) == (date(2025, 11, 1), date(2026, 2, 28))
+    assert period("expenses may 2026", today) == (date(2026, 5, 1), date(2026, 5, 31))
+    assert period("previous month", today) == (date(2026, 11, 1), date(2026, 11, 30))
+    assert period("income year to date", today) == (date(2026, 1, 1), today)
+    # Never part of what was asked, or more than it, without a word: refused, so the AI asks again.
+    for unclear in (
+        "since march 2026", "before 2026-03", "first week of march 2026", "first half of 2026", "h1 2026",
+        "2026-01, 2026-02 and 2026-03", "2026-03 vs 2026-04", "2026 vs 2025", "this year vs last year",
+        "2026-01 to march 2026", "expenses in march", "last six months", "all time", "2026-01 2026-06",
+        "january 2026 to march 2026 and may 2026", "2026-01 to 2026-03 vs 2025-01 to 2025-03",
+    ):  # fmt: skip
+        with pytest.raises(tools.ToolInputError):
+            print(unclear, period(unclear, today))
     for bad, why in (
         ("2026-13", "YYYY-MM"),
         ("2026-06 to 2026-01", "before its start"),
