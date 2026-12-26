@@ -81,7 +81,7 @@ async def test_records_and_latest_report(client, admin_conn, monkeypatch) -> Non
     plan = next(c["messages"][-1].content for c in fake.calls if _phase(c["json_schema"]) == "plan")
     lines = {line.split(":")[0]: line for line in plan.splitlines() if line.startswith("- ")}
     assert "Can look up in C2C: " in lines["- fpa"] and "newest saved business report" in lines["- fpa"]
-    assert "Can look up in C2C: what the company's own files say" in lines["- marketing"]  # its only tool (0038)
+    assert "Can look up in C2C: what the company's own files say" in lines["- marketing"]  # its only tool (0039)
 
     overdue = seen[1]
     assert '"total": 1' in overdue and "Q3 board pack" in overdue and late in overdue

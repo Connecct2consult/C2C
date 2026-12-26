@@ -179,7 +179,7 @@ async def test_migration_gives_the_specialists_file_search(admin_conn) -> None: 
             row["key"],
             row["prompt_version"],
         )
-        assert "0038" in version["note"]
+        assert "0039" in version["note"]
     marketing = next(r for r in rows if r["key"] == "marketing")
     assert marketing["allowed_tools"] == ["knowledge.search"] and marketing["max_tool_calls"] == 2
     executive = await admin_conn.fetchval("SELECT allowed_tools FROM c2c.agents WHERE key = 'executive'")
