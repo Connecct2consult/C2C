@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import { textDirection } from "../../i18n/config";
-import { formatDate, formatDateTime, formatMoney, formatNumber } from "../format";
+import { formatCredits, formatDate, formatDateTime, formatMoney, formatNumber } from "../format";
 import { ORG_ROLES } from "../types";
 
 describe("textDirection", () => {
@@ -19,6 +19,11 @@ describe("formatting", () => {
   it("rejects non-decimal money input", () => {
     expect(() => formatMoney("1e3", "USD")).toThrow();
     expect(() => formatMoney("abc", "USD")).toThrow();
+  });
+  it("shows AI credits with one decimal at most", () => {
+    expect(formatCredits(49.071)).toBe("49.1");
+    expect(formatCredits(50)).toBe("50");
+    expect(formatCredits(1234.56)).toBe("1,234.6");
   });
   it("formats numbers and dates per locale", () => {
     expect(formatNumber(1234.5, "en")).toBe("1,234.5");
