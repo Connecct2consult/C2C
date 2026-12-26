@@ -15,6 +15,7 @@ from c2c_api.modules.billing.router import org_router as plans_org_router
 from c2c_api.modules.billing.router import staff_router as plans_staff_router
 from c2c_api.modules.business.router import router as business_router
 from c2c_api.modules.files.router import router as files_router
+from c2c_api.modules.finance.router import router as finance_router
 from c2c_api.modules.health.router import router as health_router
 from c2c_api.modules.identity.mfa import router as mfa_router
 from c2c_api.modules.identity.router import router as identity_router
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(tenancy_router)
     app.include_router(business_router)
     app.include_router(files_router)
+    app.include_router(finance_router)
     app.include_router(knowledge_router)
     app.include_router(reports_router)
     app.include_router(metrics_router)

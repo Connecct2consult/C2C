@@ -24,6 +24,7 @@ const NAV_LABEL_KEYS: Record<NavLabel, true> = {
   navDeliverables: true,
   navReports: true,
   navFiles: true,
+  navFinance: true,
   navCredits: true,
   navCommand: true,
   navApprovals: true,

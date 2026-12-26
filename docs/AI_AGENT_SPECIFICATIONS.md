@@ -165,9 +165,12 @@ request holds its permission. Anything else is refused and recorded on the reque
 | `business.records` | Up to 25 names or titles with status and due date, or priority and category for service requests; optionally only open or overdue | `business.read` | The same three |
 | `reports.latest` | Numbers and period of the newest saved business report | `business.read` | The same three |
 | `knowledge.search` | Up to 4 whole passages (about 1,500 characters each) from the company's own files that answer a question, best match first, each with its source (file, and page or sheet). Only files the person who asked may see: managers-only files only for people with `knowledge.manage`. Records which files it found on the task (`knowledge.found`) | `knowledge.read` | Finance, FP&A, Business Analyst, Marketing (migration 0039; Marketing may make 2 tool calls, the others one more than before) |
+| `finance.read_records` | The company's own income and expenses for a period: exact totals per currency, per month and per category, all worked out by the database, and the 15 newest records (descriptions cut to 150 characters). Never adds different currencies together. Periods: `2026-01 to 2026-06`, a month (`2026-03`, `March 2026`), a year or `2025 to 2026`, `this month`, `last month`, `this year`, `last year`, `last 6 months` (at most 36 months); a quarter or other period words are refused with how to ask. Cut to 6,000 characters (records first, then categories, then the oldest months; the totals always stay, and it says so) | `finance.records.read` | Finance, FP&A (migration 0042, one more tool call each) |
 | `actions.propose` | Asks a person to approve a change (section 5) | `business.read` | **Nobody yet** |
 
-The five tools in use only read. They never return contact details, descriptions or private notes.
+The six tools in use only read. They never return contact details or private notes; `finance.read_records` returns record descriptions, quoted as the client's data, not instructions (tested with hidden instructions in a description).
+
+**Financial records (0042).** The Executive AI is not told about a look-up the person who asked may not use, and is told that this person may not see the financial records, so it still assigns the work. The specialist is then refused (`tool.denied`) and says the person does not have access in C2C, never that there are no records. **Limit:** an answer given while someone held `finance.records.read` stays readable to them (and to its follow-ups and export) after they lose it.
 
 **Answers from files (E7-6).**
 
@@ -336,7 +339,6 @@ The current state is in MASTER_BACKLOG.md, row E5-7.
 
 | What | Waiting for |
 |---|---|
-| Reading financial records (`finance.read_records`) | C2C stores no financial records yet |
 | AI employees asking for approval of changes | Giving them `actions.propose`, then a new evaluation |
 | Sales, Operations and Communication AI | E5-8, after the first release |
 | Background worker | E2-5 |

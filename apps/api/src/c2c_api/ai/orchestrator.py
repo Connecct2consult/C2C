@@ -700,7 +700,10 @@ async def _use_tool(who: Who, position: int, agent: AgentSpec, action: Action, u
             return f"The tool '{name}' is not available to you. Continue without it."
         if tool.permission and not await has_permission(s, who.org_id, tool.permission):
             _event(s, who, "tool.denied", f"{agent.name} could not use {name}: you may not see that data.", tool=name)
-            return "The person who asked may not see this information, so it cannot be used."
+            return (
+                "The person who asked may not see this information, so it cannot be used. Say that they do not have"
+                " access to it in C2C (an owner or admin can give it), never that the information does not exist."
+            )
         try:
             context = ToolContext(
                 session=s,
@@ -730,10 +733,23 @@ async def _use_tool(who: Who, position: int, agent: AgentSpec, action: Action, u
 
 
 # ---------- the three steps ----------
-def _looks_up(agent: AgentSpec) -> str:
-    """What a specialist can read in C2C with its tools, so the Executive AI does not ask the person."""
-    found = [TOOLS[n].looks_up for n in agent.allowed_tools if n in TOOLS and TOOLS[n].looks_up]
+def _looks_up(agent: AgentSpec, denied: frozenset[str] = frozenset()) -> str:
+    """What a specialist can read in C2C with its tools, so the Executive AI does not ask the person.
+    Tools whose data the person who asked may not see (``denied`` permissions) are left out: the
+    Executive then never sends the work to be looked up there."""
+    found = [
+        TOOLS[n].looks_up
+        for n in agent.allowed_tools
+        if n in TOOLS and TOOLS[n].looks_up and TOOLS[n].permission not in denied
+    ]
     return f" Can look up in C2C: {'; '.join(found)}." if found else ""
+
+
+async def _denied(who: Who, specialists: list[AgentSpec]) -> frozenset[str]:
+    """The tool permissions of these specialists that the person who asked does not hold."""
+    wanted = {TOOLS[n].permission for a in specialists for n in a.allowed_tools if n in TOOLS}
+    async with task_session(who) as s:
+        return frozenset([p for p in wanted if p and not await has_permission(s, who.org_id, p)])
 
 
 def _attached_for_plan(given: Given) -> str:
@@ -774,7 +790,13 @@ async def _plan(
     notes: str = "",
     attached: str = "",
 ) -> Plan:
-    team = "\n".join(f"- {a.key}: {a.name}. {a.description}{_looks_up(a)}" for a in specialists)
+    denied = await _denied(who, specialists)
+    team = "\n".join(f"- {a.key}: {a.name}. {a.description}{_looks_up(a, denied)}" for a in specialists)
+    if "finance.records.read" in denied:
+        team += (
+            "\nThe person who asked may not see the company's financial records in C2C. If the request needs"
+            " them, still choose a specialist: they will say that this person does not have access."
+        )
     messages = [
         Message("system", executive.system_prompt),
         Message(

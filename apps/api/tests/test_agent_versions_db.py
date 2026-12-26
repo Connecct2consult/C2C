@@ -194,8 +194,9 @@ async def test_answer_checks_were_added_and_the_earlier_versions_kept(admin_conn
             " WHERE a.key = $1",
             key,
         )
-        # Later versions: Marketing AI 0033 (below); all three 0039 (file search, same instructions).
-        assert new["active"] == new["version"] + 1 + (key == "marketing"), key
+        # Later versions: Marketing AI 0033 (below); all three 0039 (file search, same instructions);
+        # Finance and FP&A AI 0042 (financial records, same instructions).
+        assert new["active"] == new["version"] + 1 + (key == "marketing") + (key in ("finance", "fpa")), key
         old = await admin_conn.fetchrow(
             "SELECT system_prompt, model_tier, allowed_tools FROM c2c.agent_versions"
             " WHERE agent_key = $1 AND version = $2",

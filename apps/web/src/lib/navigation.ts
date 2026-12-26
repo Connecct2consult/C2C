@@ -11,6 +11,7 @@ export type NavLabel =
   | "navDeliverables"
   | "navReports"
   | "navFiles"
+  | "navFinance"
   | "navCredits"
   | "navCommand"
   | "navApprovals"
@@ -58,6 +59,7 @@ export function orgNav(orgId: string): NavItem[] {
     { label: "navDeliverables", href: `/app/orgs/${orgId}/deliverables`, icon: "check", requires: "business.read", section: "records" },
     { label: "navReports", href: `/app/orgs/${orgId}/reports`, icon: "chart", requires: "business.read", section: "records" },
     { label: "navFiles", href: `/app/orgs/${orgId}/files`, icon: "file", requires: "knowledge.read", section: "records" },
+    { label: "navFinance", href: `/app/orgs/${orgId}/finance`, icon: "calculator", requires: "finance.records.read", section: "records" },
     { label: "navCredits", href: `/app/orgs/${orgId}/credits`, icon: "coins", requires: "billing.read", section: "company" },
     { label: "navMembers", href: `/app/orgs/${orgId}/members`, icon: "users", requires: "members.read", section: "company" },
     { label: "navSupport", href: `/app/orgs/${orgId}/support`, icon: "eye", requires: "support.manage", section: "company" },
@@ -116,6 +118,7 @@ const ORG_PAGES: Record<string, NavLabel> = {
   deliverables: "navDeliverables",
   reports: "navReports",
   files: "navFiles",
+  finance: "navFinance",
   credits: "navCredits",
   command: "navCommand",
   approvals: "navApprovals",
@@ -160,6 +163,7 @@ const BUSINESS_ALL = ["business.read", "business.write", "business.delete"];
 const TASKS = ["tasks.read", "tasks.create"];
 const FILES_ALL = ["knowledge.read", "knowledge.manage"];
 const DECIDE = "approvals.decide";
+const FINANCE_ALL = ["finance.records.read", "finance.records.write"];
 const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
   org_owner: [
     "members.read",
@@ -174,6 +178,7 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     DECIDE,
     ...FILES_ALL,
     ...BUSINESS_ALL,
+    ...FINANCE_ALL,
     ...TASKS,
   ],
   org_admin: [
@@ -188,9 +193,19 @@ const ROLE_UI_PERMISSIONS: Record<string, string[]> = {
     DECIDE,
     ...FILES_ALL,
     ...BUSINESS_ALL,
+    ...FINANCE_ALL,
     ...TASKS,
   ],
-  finance_manager: ["members.read", "billing.read", "business.read", "business.write", "knowledge.read", DECIDE, ...TASKS],
+  finance_manager: [
+    "members.read",
+    "billing.read",
+    "business.read",
+    "business.write",
+    "knowledge.read",
+    DECIDE,
+    ...FINANCE_ALL,
+    ...TASKS,
+  ],
   department_manager: ["members.read", ...BUSINESS_ALL, ...FILES_ALL, DECIDE, ...TASKS],
   standard_employee: ["members.read", "business.read", "business.write", "knowledge.read", ...TASKS],
   read_only_viewer: ["members.read", "business.read", "knowledge.read", "tasks.read"],
