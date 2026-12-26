@@ -2766,6 +2766,10 @@
             "title": "Kind",
             "type": "string"
           },
+          "max_file_bytes": {
+            "title": "Max File Bytes",
+            "type": "integer"
+          },
           "more_text": {
             "title": "More Text",
             "type": "boolean"
@@ -2835,6 +2839,7 @@
           "version",
           "created_at",
           "added_by",
+          "max_file_bytes",
           "parts",
           "more_text",
           "versions"

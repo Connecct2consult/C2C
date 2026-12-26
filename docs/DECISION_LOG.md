@@ -417,3 +417,13 @@ Decisions are never edited silently. To change one, add a new entry that superse
   - A company keeps the price, credits and features it agreed, even when the plan changes later.
   - Unused plan credits stay in the balance unless the plan is set to end them each month. Introductory and staff-given credits never end.
   - Every plan includes everything built so far (AI requests, files, reports) until the founder switches something off. A company without a plan may use everything, so the pilot works as before.
+
+## D-36 — An outside virus scanner until our own runs
+- **Date:** 2026-12-26 · **Status:** Chosen by the founder (Cloudmersive free plan); made-up data only until the founder decides otherwise
+- **Context:** Our own scanner (ClamAV, D-34) needs a server with more memory than the free one has.
+- **Decision:**
+  - `CLOUDMERSIVE_API_KEY` set and `CLAMAV_HOST` empty: files of companies with made-up data are checked by Cloudmersive before they are saved. The file's contents are sent to them, without its name or the company's.
+  - Real clients still cannot add files. Their files would go to an outside company, and Cloudmersive calls its free plan an evaluation plan. Opening it to them needs the founder's separate decision.
+  - Only a clear "clean" answer saves a file. No answer, a timeout, a used-up allowance or a wrong key refuses it.
+  - Free plan: files up to 3.5 MB (people are told 3.3 MB), 600 scans a month, one at a time.
+  - When `CLAMAV_HOST` is set, our own scanner is used instead and nothing is sent out.

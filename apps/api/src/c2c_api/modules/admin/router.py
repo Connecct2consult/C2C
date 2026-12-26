@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import text
 
-from c2c_api.core import audit
+from c2c_api.core import audit, virus_scan
 from c2c_api.core.config import get_settings
 from c2c_api.core.deps import Actor, get_actor, require_mfa
 from c2c_api.core.errors import Forbidden
@@ -194,8 +194,13 @@ async def switches(actor: Actor = Depends(health_reader)) -> Switches:
         Switch(key="files", name="File storage", on=s.supabase_secret_key is not None),
         Switch(
             key="virus_scanner",
-            name="Virus scanner for files (off: only made-up companies may upload)",
-            on=s.clamav_host is not None,
+            name="Our own virus scanner for files (off: only made-up companies may upload)",
+            on=virus_scan.own_scanner(),
+        ),
+        Switch(
+            key="virus_scanner_outside",
+            name="Cloudmersive virus scan (outside service, made-up companies only)",
+            on=s.cloudmersive_api_key is not None,
         ),
         Switch(key="rate_limits", name="Rate limits (Redis)", on=s.redis_url is not None),
         Switch(key="cal_webhook", name="Consultation bookings (Cal)", on=s.cal_webhook_secret is not None),

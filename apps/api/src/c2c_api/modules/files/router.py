@@ -8,9 +8,10 @@
   PUT    /v1/orgs/{org}/files/{id}/content   a new version of the file, same name (knowledge.manage)
   DELETE /v1/orgs/{org}/files/{id}           the file, its text and the stored copy (knowledge.manage)
 
-Who may upload: with a virus scanner (CLAMAV_HOST) every company, each file checked first. Without
-one only companies with made-up data (c2c.ai_test_organizations), and their files are marked
-"not scanned". A real client's upload is refused until a scanner is running.
+Who may upload: with our own virus scanner (CLAMAV_HOST) every company, each file checked first.
+Without it only companies with made-up data (c2c.ai_test_organizations): their files are checked by
+the outside scanner when its key is set (core/virus_scan.py), else marked "not scanned". A real
+client's upload is refused until our own scanner is running.
 
 A file's text is also cut into pieces for search (modules/knowledge, E7-3): saved, replaced and
 deleted in the same transaction as the file. Only the newest version's content is kept; earlier
@@ -86,6 +87,7 @@ class FilePart(BaseModel):
 
 
 class FileDetail(FileOut):
+    max_file_bytes: int  # for a new version
     parts: list[FilePart]
     more_text: bool
     versions: list[FileVersion]
@@ -114,7 +116,7 @@ class FilePatch(BaseModel):
 async def _upload_state(ctx: OrgContext) -> UploadState:
     if not storage.configured():
         return "not_set_up"
-    if virus_scan.configured():
+    if virus_scan.own_scanner():
         return "open"
     made_up = await ctx.session.execute(
         text("SELECT EXISTS (SELECT 1 FROM c2c.ai_test_organizations WHERE org_id = :o)"), {"o": ctx.org_id}
@@ -144,13 +146,17 @@ async def _audit(ctx: OrgContext, action: str, file_id: uuid.UUID | None, **meta
     )
 
 
+def _max_bytes() -> int:
+    return min(checks.MAX_FILE_BYTES, virus_scan.max_bytes() or checks.MAX_FILE_BYTES)
+
+
 async def _read_body(request: Request) -> bytes:
     """The request body, stopping as soon as it is too large instead of reading it all first."""
-    data = bytearray()
+    data, limit = bytearray(), _max_bytes()
     async for chunk in request.stream():
         data += chunk
-        if len(data) > checks.MAX_FILE_BYTES:
-            raise checks.FileRefused("The file is larger than 8 MB.", code="file_too_large")
+        if len(data) > limit:
+            raise checks.FileRefused(f"The file is larger than {limit / 1024 / 1024:g} MB.", code="file_too_large")
     return bytes(data)
 
 
@@ -263,7 +269,7 @@ async def list_files(
         folders=list(folders),
         uploads=Uploads(
             state=await _upload_state(ctx),
-            max_file_bytes=checks.MAX_FILE_BYTES,
+            max_file_bytes=_max_bytes(),
             used_bytes=(await _usage(ctx))[0],
             limit_bytes=MAX_COMPANY_BYTES,
         ),
@@ -440,7 +446,11 @@ async def get_file(file_id: uuid.UUID, ctx: OrgContext = READ) -> FileDetail:
         ).mappings()
     ]
     return FileDetail(
-        **{k: v for k, v in row.items() if k != "storage_path"}, parts=parts, more_text=more, versions=versions
+        **{k: v for k, v in row.items() if k != "storage_path"},
+        parts=parts,
+        more_text=more,
+        versions=versions,
+        max_file_bytes=_max_bytes(),
     )
 
 

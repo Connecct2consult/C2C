@@ -9,12 +9,15 @@ import struct
 import sys
 import uuid
 import zipfile
+from typing import Any, cast
 from urllib.parse import quote
 
 import asyncpg
+import httpx
 import pytest
+from pydantic import SecretStr
 
-from c2c_api.core import storage
+from c2c_api.core import storage, virus_scan
 from c2c_api.core.config import get_settings
 from c2c_api.modules.files import checks, extract
 from tests.conftest import TestUser
@@ -42,6 +45,7 @@ def stored(monkeypatch) -> dict[str, bytes]:  # type: ignore[no-untyped-def]
     monkeypatch.setattr(storage, "get", get)
     monkeypatch.setattr(storage, "remove", remove)
     monkeypatch.setattr(get_settings(), "clamav_host", None)
+    monkeypatch.setattr(get_settings(), "cloudmersive_api_key", None)
     return files
 
 
@@ -277,6 +281,91 @@ async def test_virus_scan(client, admin_conn, stored, monkeypatch) -> None:  # t
     r = await _add(client, owner, org, "later.txt", b"hello")  # the scanner is down: refused, not skipped
     assert (r.status_code, r.json()["error"]["code"]) == (503, "scanner_unavailable")
     assert len(stored) == 1
+
+
+async def test_outside_virus_scan(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Cloudmersive with pretend replies (D-36): only a clear "clean" saves a file, and never a real client's."""
+    reply: Any = None
+    asked: list[httpx.Request] = []
+    busy = most = 0
+
+    async def service(request: httpx.Request) -> httpx.Response:
+        nonlocal busy, most
+        asked.append(request)
+        busy, most = busy + 1, max(most, busy + 1)
+        await asyncio.sleep(0.01)
+        busy -= 1
+        if isinstance(reply, Exception):
+            raise reply
+        return cast(httpx.Response, reply)
+
+    monkeypatch.setattr(virus_scan, "_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(service)))
+    monkeypatch.setattr(virus_scan, "_GAP", 0)
+    monkeypatch.setattr(get_settings(), "cloudmersive_api_key", SecretStr("made-up-key"))
+    owner = TestUser("file-outside")
+    real = await _company(client, admin_conn, owner, "Real Outside Co", made_up=False)
+    r = await _add(client, owner, real, "a.txt", b"hello")
+    assert (r.status_code, r.json()["error"]["code"]) == (403, "uploads_closed")
+    assert asked == []  # nothing of a real client is sent out
+
+    org = await _company(client, admin_conn, owner, "Outside Co")
+    uploads = (await client.get(f"/v1/orgs/{org}/files", headers=owner.headers)).json()["uploads"]
+    assert (uploads["state"], uploads["max_file_bytes"]) == ("open", virus_scan.CLOUDMERSIVE_MAX_BYTES)
+    r = await _add(client, owner, org, "large.txt", b"x" * (virus_scan.CLOUDMERSIVE_MAX_BYTES + 1))
+    assert (r.status_code, r.json()["error"]["code"]) == (422, "file_too_large")
+    assert "3.3 MB" in r.json()["error"]["message"]
+    assert asked == []
+
+    reply = httpx.Response(200, json={"CleanResult": True, "FoundViruses": None})
+    r = await _add(client, owner, org, "secret plans.txt", b"made up")
+    assert (r.status_code, r.json()["scan_status"]) == (201, "clean")
+    saved = r.json()["id"]
+    sent = asked[0]
+    assert (str(sent.url), sent.headers["Apikey"]) == (virus_scan.CLOUDMERSIVE_URL, "made-up-key")
+    assert b"made up" in sent.content and b"secret plans" not in sent.content  # the bytes, not the name
+    detail = (await client.get(f"/v1/orgs/{org}/files/{saved}", headers=owner.headers)).json()
+    assert detail["max_file_bytes"] == virus_scan.CLOUDMERSIVE_MAX_BYTES
+
+    virus = [{"FileName": "file", "VirusName": "Test"}]
+    for answer, code in [
+        (httpx.Response(200, json={"CleanResult": False, "FoundViruses": virus}), "file_infected"),
+        (httpx.Response(200, json={"CleanResult": True, "FoundViruses": virus}), "file_infected"),
+        (httpx.Response(200, json={"CleanResult": None}), "scanner_unavailable"),
+        (httpx.Response(200, json={"CleanResult": "true"}), "scanner_unavailable"),
+        (httpx.Response(200, json=[]), "scanner_unavailable"),
+        (httpx.Response(200, text="<html>"), "scanner_unavailable"),
+        (httpx.Response(302, headers={"Location": "https://example.com"}), "scanner_unavailable"),
+        (httpx.Response(401, text="no"), "scanner_unavailable"),
+        (httpx.Response(429, json={"CleanResult": True}), "scanner_unavailable"),
+        (httpx.Response(500), "scanner_unavailable"),
+        (httpx.ConnectError("down"), "scanner_unavailable"),
+        (httpx.ReadTimeout("slow"), "scanner_unavailable"),
+    ]:
+        reply = answer
+        r = await _add(client, owner, org, "next.txt", b"hello")
+        assert r.json()["error"]["code"] == code, answer
+        r = await client.put(f"/v1/orgs/{org}/files/{saved}/content", content=b"newer", headers=owner.headers)
+        assert r.json()["error"]["code"] == code, answer  # a new version is checked the same way
+    assert len(stored) == 1
+
+    # One at a time, and too long a wait refuses the file.
+    reply = httpx.Response(200, json={"CleanResult": True})
+    assert await asyncio.gather(*(virus_scan.is_clean(b"x") for _ in range(4))) == [True] * 4
+    assert most == 1
+    monkeypatch.setattr(virus_scan, "_TIMEOUT", 0.001)
+    with pytest.raises(virus_scan.ScannerUnavailable):
+        await virus_scan.is_clean(b"x")
+
+    # Our own scanner, once there, takes over and opens uploads for real clients.
+    count = len(asked)
+    monkeypatch.setattr(get_settings(), "clamav_host", "127.0.0.1")
+    monkeypatch.setattr(get_settings(), "clamav_port", 9)
+    assert virus_scan.max_bytes() is None
+    assert (await client.get(f"/v1/orgs/{real}/files", headers=owner.headers)).json()["uploads"]["state"] == "open"
+    monkeypatch.setattr(virus_scan, "_TIMEOUT", 5)
+    with pytest.raises(virus_scan.ScannerUnavailable):  # it is down here: never the outside one instead
+        await virus_scan.is_clean(b"x")
+    assert len(asked) == count
 
 
 async def test_nothing_is_half_saved_when_storage_fails(client, admin_conn, stored, monkeypatch) -> None:  # type: ignore[no-untyped-def]

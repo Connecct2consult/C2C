@@ -109,7 +109,7 @@ async function FileDetails({ params }: Pick<Props, "params">) {
             <h2 id="file-version" className="mb-4 text-lg font-medium text-navy">
               {t("versionTitle")}
             </h2>
-            <VersionForm orgId={orgId} fileId={file.id} name={file.name} />
+            <VersionForm orgId={orgId} fileId={file.id} name={file.name} maxBytes={file.max_file_bytes} />
           </section>
           <section className="rounded-2xl glass-card p-6" aria-labelledby="file-change">
             <h2 id="file-change" className="mb-4 text-lg font-medium text-navy">
