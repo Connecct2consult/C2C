@@ -1290,6 +1290,31 @@
         "title": "ApprovalStats",
         "type": "object"
       },
+      "AttachmentOut": {
+        "description": "A company file attached to the request (E6-2); only while this person may see it.",
+        "properties": {
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "name",
+          "kind"
+        ],
+        "title": "AttachmentOut",
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -7252,6 +7277,16 @@
       "TaskIn": {
         "additionalProperties": false,
         "properties": {
+          "attachment_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Attachment Ids",
+            "type": "array"
+          },
           "follows_task_id": {
             "anyOf": [
               {
@@ -7279,6 +7314,14 @@
       },
       "TaskOut": {
         "properties": {
+          "attachments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AttachmentOut"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
           "attempts": {
             "title": "Attempts",
             "type": "integer"

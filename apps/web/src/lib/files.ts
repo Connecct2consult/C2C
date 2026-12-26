@@ -7,6 +7,13 @@ export type FilePage = ApiSchemas["FilePage"];
 /** Searching inside files (E7-3, E7-4): pieces of text, each with its file and place. */
 export type FileSearch = ApiSchemas["SearchResult"];
 
+/** How many files the request forms list to attach (the newest), and which can be: only files
+ *  with text C2C could read (E6-2). The API lists only files the person may see. */
+export const ATTACH_LIST = 200;
+export function attachable(page: FilePage): { id: string; name: string; folder: string; kind: string }[] {
+  return page.items.filter((f) => f.text_status === "ready").map(({ id, name, folder, kind }) => ({ id, name, folder, kind }));
+}
+
 /** A piece of found text shortened for a list, cut at a word: "…the words around it…". */
 export function excerpt(text: string, max = 280): string {
   const flat = text.replace(/\s+/g, " ").trim();

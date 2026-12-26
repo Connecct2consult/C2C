@@ -9,6 +9,7 @@ import { isUuid } from "@/lib/business";
 import { formatCredits, formatDateTime } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import type { Approval } from "@/lib/approvals";
+import { ATTACH_LIST, type FilePage, attachable } from "@/lib/files";
 import { type Agent, type Credits, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 import { AskForm } from "./ask-form";
@@ -34,12 +35,16 @@ async function CommandCenter({ params, searchParams }: Props) {
   let agents: Agent[];
   let credits: Credits;
   let waiting: Approval[];
+  let files: FilePage | null;
   try {
-    [tasks, agents, credits, waiting] = await Promise.all([
+    [tasks, agents, credits, waiting, files] = await Promise.all([
       apiRead<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
       apiRead<Agent[]>(`/v1/orgs/${orgId}/agents`),
       apiRead<Credits>(`/v1/orgs/${orgId}/credits`),
       apiRead<Approval[]>(`/v1/orgs/${orgId}/approvals?status=pending&limit=200`),
+      perms.has("tasks.create") && perms.has("knowledge.read")
+        ? apiRead<FilePage>(`/v1/orgs/${orgId}/files?limit=${ATTACH_LIST}`)
+        : null,
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
@@ -71,7 +76,12 @@ async function CommandCenter({ params, searchParams }: Props) {
                   {t("creditsOut")}
                 </p>
               ) : null}
-              <AskForm orgId={orgId} initial={prefill} />
+              <AskForm
+                orgId={orgId}
+                initial={prefill}
+                files={files ? attachable(files) : []}
+                listLimit={files && files.total > ATTACH_LIST ? ATTACH_LIST : undefined}
+              />
             </section>
           ) : (
             <p className="text-sm">{t("readOnly")}</p>

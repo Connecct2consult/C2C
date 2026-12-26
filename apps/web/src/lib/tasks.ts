@@ -18,6 +18,18 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export const REQUEST_MIN = 5;
 export const REQUEST_MAX = 4000; // the API and the database check the same limits
 
+/** Company files given to the AI team with a request (E6-2); the API checks the same limit, that
+ *  the person may see each file and that C2C could read its text. */
+export const ATTACH_MAX = 5;
+export type Attachable = { id: string; name: string; folder: string; kind: string };
+export type Attachment = ApiSchemas["AttachmentOut"];
+
+/** The attached file ids from a form, each once; null when there are too many. */
+export function attachmentIds(values: FormDataEntryValue[]): string[] | null {
+  const ids = [...new Set(values.map(String).filter((v) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)))];
+  return ids.length > ATTACH_MAX ? null : ids;
+}
+
 /** Statuses after which nothing changes any more (unless the person asks to try again). */
 export function isFinished(status: string): boolean {
   return status === "completed" || status === "failed" || status === "needs_input";

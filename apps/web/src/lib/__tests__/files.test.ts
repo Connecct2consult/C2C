@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
-import { FILE_ERRORS, excerpt, fileError, formatSize } from "../files";
+import { FILE_ERRORS, type FilePage, attachable, excerpt, fileError, formatSize } from "../files";
 import { orgNav, uiPermissions, visibleNav } from "../navigation";
 
 describe("company files", () => {
+  it("offers only files with readable text to attach", () => {
+    const file = (id: string, text_status: "ready" | "empty" | "failed") =>
+      ({ id, name: `${id}.txt`, folder: "", kind: "txt", text_status }) as FilePage["items"][number];
+    const page = { items: [file("a", "ready"), file("b", "empty"), file("c", "failed")], total: 3 } as FilePage;
+    expect(attachable(page)).toEqual([{ id: "a", name: "a.txt", folder: "", kind: "txt" }]);
+  });
+
   it("shows sizes people can read", () => {
     expect([0, 1023, 1024, 1536, 1048576, 3565158, 8388608].map(formatSize)).toEqual(["0 B", "1023 B", "1 KB", "2 KB", "1 MB", "3.4 MB", "8 MB"]);
   });

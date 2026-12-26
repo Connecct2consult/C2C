@@ -3552,6 +3552,18 @@
     "noDecisions": "No decisions yet."
   },
   "command": {
+    "attach": {
+      "summary": "Attach files",
+      "chosen": "{n} of {max} attached",
+      "hint": "The AI team reads the text of the files you attach. Up to {max} files, from Files.",
+      "search": "Find a file by name",
+      "none": "No file matches.",
+      "limit": "Your newest {n} files are listed.",
+      "addNew": "Add a new file in Files",
+      "tooMany": "Attach at most {max} files.",
+      "title": "Attached files",
+      "remove": "Remove {name}"
+    },
     "notes": {
       "title": "Notes for the AI team",
       "intro": "Notes are short facts the AI team keeps in mind on every request, so you don't have to repeat them. For example: \"Our financial year starts in July\" or \"We report in PKR\". Never add passwords, card or bank details.",

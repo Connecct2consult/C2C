@@ -9,6 +9,7 @@ import { isUuid } from "@/lib/business";
 import { formatCredits, formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import { type Approval, approvalTone } from "@/lib/approvals";
+import { ATTACH_LIST, type FilePage, attachable } from "@/lib/files";
 import {
   type Agent,
   type Credits,
@@ -47,13 +48,17 @@ async function TaskView({ params }: Pick<Props, "params">) {
   let tasks: TaskSummary[];
   let credits: Credits;
   let approvals: Approval[];
+  let files: FilePage | null;
   try {
-    [task, agents, tasks, credits, approvals] = await Promise.all([
+    [task, agents, tasks, credits, approvals, files] = await Promise.all([
       api<Task>(`/v1/orgs/${orgId}/tasks/${taskId}`),
       api<Agent[]>(`/v1/orgs/${orgId}/agents`),
       api<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
       api<Credits>(`/v1/orgs/${orgId}/credits`),
       api<Approval[]>(`/v1/orgs/${orgId}/approvals?task_id=${taskId}`),
+      perms.has("tasks.create") && perms.has("knowledge.read")
+        ? api<FilePage>(`/v1/orgs/${orgId}/files?limit=${ATTACH_LIST}`)
+        : null,
     ]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
@@ -142,6 +147,23 @@ async function TaskView({ params }: Pick<Props, "params">) {
               {t("yourRequest")}
             </h2>
             <p className="mt-2 text-sm whitespace-pre-wrap break-words">{task.request}</p>
+            {task.attachments?.length ? (
+              <div className="mt-3 border-t border-border pt-3">
+                <h3 className="text-xs font-medium text-text-muted">{t("attach.title")}</h3>
+                <ul className="mt-1 flex flex-wrap gap-2">
+                  {task.attachments.map((a) => (
+                    <li key={a.document_id}>
+                      <Link
+                        href={`/app/orgs/${orgId}/files/${a.document_id}`}
+                        className="inline-block max-w-[18rem] truncate rounded-full border border-border bg-surface px-3 py-1 text-xs hover:bg-surface-muted"
+                      >
+                        {a.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
 
           <section aria-labelledby="answer-title" className="rounded-2xl glass-card p-6">
@@ -223,7 +245,12 @@ async function TaskView({ params }: Pick<Props, "params">) {
                 {t("followUpTitle")}
               </h2>
               <p className="mt-1 mb-4 text-sm text-text-muted">{t("followUpIntro")}</p>
-              <AskForm orgId={orgId} follows={task.id} />
+              <AskForm
+                orgId={orgId}
+                follows={task.id}
+                files={files ? attachable(files) : []}
+                listLimit={files && files.total > ATTACH_LIST ? ATTACH_LIST : undefined}
+              />
             </section>
           ) : null}
 
