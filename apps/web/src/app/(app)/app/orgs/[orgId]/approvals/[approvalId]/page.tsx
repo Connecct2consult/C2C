@@ -2,11 +2,13 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AgentBot } from "@/components/app/agent-bot";
 import { LoadingText } from "@/components/loading";
 import { ApiError, api } from "@/lib/api";
 import { type ApprovalDetail, approvalTone } from "@/lib/approvals";
 import { isUuid } from "@/lib/business";
 import { formatDateTime } from "@/lib/format";
+import { fullName } from "@/lib/tasks";
 import { DecideForm } from "./decide-form";
 
 type Props = PageProps<"/app/orgs/[orgId]/approvals/[approvalId]">;
@@ -41,9 +43,10 @@ async function Approval({ params }: Props) {
           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${approvalTone(a.status)}`}>
             {t(`status.${a.status}`)}
           </span>
+          {a.agent_face ? <AgentBot face={a.agent_face} className="size-8" /> : null}
           <span className="text-text-muted">
             {t("askedBy", {
-              agent: a.agent_name ?? t("unknownAgent"),
+              agent: a.agent_name && a.agent_title ? fullName({ name: a.agent_name, title: a.agent_title }) : t("unknownAgent"),
               person: a.requested_by_me ? t("you") : (a.requested_by_name ?? t("someone")),
             })}
             {" · "}

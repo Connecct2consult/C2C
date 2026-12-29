@@ -760,6 +760,23 @@ export interface paths {
         patch: operations["change_member_role_v1_orgs__org_id__members__member_id__patch"];
         trace?: never;
     };
+    "/v1/orgs/{org_id}/office": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Office */
+        get: operations["get_office_v1_orgs__org_id__office_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{org_id}/plan": {
         parameters: {
             query?: never;
@@ -1041,6 +1058,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Team */
+        get: operations["get_team_v1_orgs__org_id__team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org_id}/team/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Member */
+        patch: operations["update_member_v1_orgs__org_id__team__key__patch"];
         trace?: never;
     };
     "/v1/orgs/{org_id}/usage": {
@@ -1903,12 +1954,16 @@ export interface components {
         AgentOut: {
             /** Description */
             description: string;
+            /** Face */
+            face: string;
             /** Key */
             key: string;
             /** Kind */
             kind: string;
             /** Name */
             name: string;
+            /** Title */
+            title: string;
         };
         /** AgentVersionAdded */
         AgentVersionAdded: {
@@ -2006,10 +2061,14 @@ export interface components {
             action_label: string;
             /** Action Type */
             action_type: string;
+            /** Agent Face */
+            agent_face: string | null;
             /** Agent Key */
             agent_key: string | null;
             /** Agent Name */
             agent_name: string | null;
+            /** Agent Title */
+            agent_title: string | null;
             /** Can Decide */
             can_decide: boolean;
             /**
@@ -2053,10 +2112,14 @@ export interface components {
             action_label: string;
             /** Action Type */
             action_type: string;
+            /** Agent Face */
+            agent_face: string | null;
             /** Agent Key */
             agent_key: string | null;
             /** Agent Name */
             agent_name: string | null;
+            /** Agent Title */
+            agent_title: string | null;
             /** Can Decide */
             can_decide: boolean;
             /**
@@ -2281,6 +2344,22 @@ export interface components {
             created_at: string | null;
             /** Remaining */
             remaining: number;
+        };
+        /**
+         * ColleagueWork
+         * @description The newest work for someone else in the company. Requests are private: nothing else is told.
+         */
+        ColleagueWork: {
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "working" | "next" | "done";
         };
         /** Conversion */
         Conversion: {
@@ -2612,19 +2691,77 @@ export interface components {
             /** Previous 30 Days */
             previous_30_days: number;
         };
-        /** EventOut */
-        EventOut: {
+        /** EventFacts */
+        EventFacts: {
+            /** Agent */
+            agent?: string | null;
+            /**
+             * Agents
+             * @default []
+             */
+            agents: string[];
             /**
              * At
              * Format: date-time
              */
             at: string;
+            /** Count */
+            count?: number | null;
+            /**
+             * Files
+             * @default []
+             */
+            files: string[];
+            /** Id */
+            id: number;
+            /** Position */
+            position?: number | null;
+            /** Tool */
+            tool?: string | null;
+            /** Type */
+            type: string;
+            /**
+             * Waits
+             * @default []
+             */
+            waits: number[][];
+        };
+        /** EventOut */
+        EventOut: {
+            /** Agent */
+            agent?: string | null;
+            /**
+             * Agents
+             * @default []
+             */
+            agents: string[];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count?: number | null;
+            /**
+             * Files
+             * @default []
+             */
+            files: string[];
             /** Id */
             id: number;
             /** Message */
             message: string;
+            /** Position */
+            position?: number | null;
+            /** Tool */
+            tool?: string | null;
             /** Type */
             type: string;
+            /**
+             * Waits
+             * @default []
+             */
+            waits: number[][];
         };
         /** FileDetail */
         FileDetail: {
@@ -3275,6 +3412,12 @@ export interface components {
         };
         /** NotificationOut */
         NotificationOut: {
+            /** Agent Face */
+            agent_face?: string | null;
+            /** Agent Name */
+            agent_name?: string | null;
+            /** Agent Title */
+            agent_title?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3311,6 +3454,53 @@ export interface components {
             total: number;
             /** Unread */
             unread: number;
+        };
+        /** OfficeOut */
+        OfficeOut: {
+            /** Approvals */
+            approvals: components["schemas"]["ApprovalOut"][];
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            /** Tasks */
+            tasks: components["schemas"]["OfficeTask"][];
+            /** Team */
+            team: components["schemas"]["TeamMemberOut"][];
+        };
+        /** OfficeTask */
+        OfficeTask: {
+            /** Agent */
+            agent: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Events */
+            events: components["schemas"]["EventFacts"][];
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Waits For */
+            waits_for: string | null;
         };
         /** OrgCreate */
         OrgCreate: {
@@ -4321,6 +4511,10 @@ export interface components {
         };
         /** TaskIn */
         TaskIn: {
+            /** Agent Key */
+            agent_key?: string | null;
+            /** Answers Task Id */
+            answers_task_id?: string | null;
             /**
              * Attachment Ids
              * @default []
@@ -4428,6 +4622,38 @@ export interface components {
             simulated: boolean;
             /** Status */
             status: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * TeamMemberIn
+         * @description Only what is sent changes; null goes back to the default.
+         */
+        TeamMemberIn: {
+            /** Face */
+            face?: ("adam" | "maya" | "sarah" | "david" | "omar" | "emma" | "adam-2" | "maya-2" | "sarah-2" | "david-2" | "omar-2" | "emma-2") | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** TeamMemberOut */
+        TeamMemberOut: {
+            colleague?: components["schemas"]["ColleagueWork"] | null;
+            /** Description */
+            description: string;
+            /** Face */
+            face: string;
+            /** Finished This Week */
+            finished_this_week: number;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Ready */
+            ready: boolean;
+            /** Renamed */
+            renamed: boolean;
             /** Title */
             title: string;
         };
@@ -6486,6 +6712,37 @@ export interface operations {
             };
         };
     };
+    get_office_v1_orgs__org_id__office_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_plan_v1_orgs__org_id__plan_get: {
         parameters: {
             query?: never;
@@ -7278,6 +7535,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_v1_orgs__org_id__team_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_member_v1_orgs__org_id__team__key__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamMemberIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberOut"];
+                };
             };
             /** @description Validation Error */
             422: {

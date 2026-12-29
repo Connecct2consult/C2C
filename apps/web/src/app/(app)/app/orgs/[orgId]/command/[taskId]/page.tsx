@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { AgentBot } from "@/components/app/agent-bot";
 import { Suspense } from "react";
 import { LoadingText } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
@@ -16,6 +17,7 @@ import {
   type Task,
   type TaskSummary,
   agentName,
+  fullName,
   EXPORT_FORMATS,
   canRetry,
   isFinished,
@@ -65,6 +67,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
     throw e;
   }
   const t = await getTranslations("command");
+  const lead = agents.find((a) => a.kind === "executive");
   const ta = await getTranslations("approvals");
   const base = `/app/orgs/${orgId}/command`;
   const credit = (n: number) => formatCredits(n);
@@ -169,7 +172,7 @@ async function TaskView({ params }: Pick<Props, "params">) {
 
           <section aria-labelledby="answer-title" className="rounded-2xl glass-card p-6">
             <h2 id="answer-title" className="mb-3 text-lg font-medium text-navy">
-              {task.status === "needs_input" ? t("questionTitle") : t("answerTitle")}
+              {task.status === "needs_input" ? t("questionTitle", { lead: lead ? fullName(lead) : ta("unknownAgent") }) : t("answerTitle")}
             </h2>
             {task.status === "completed" && task.result ? (
               <>
@@ -302,13 +305,21 @@ async function TaskView({ params }: Pick<Props, "params">) {
                 {t("stepsTitle")}
               </h2>
               <ol className="flex flex-col gap-2">
-                {task.steps.map((s) => (
+                {task.steps.map((s) => {
+                  const who = agents.find((a) => a.key === s.agent_key);
+                  return (
                   <li key={s.position} className="rounded-2xl glass-card p-3 text-sm">
                     <p className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-2.5">
+                      {who ? <AgentBot face={who.face} className="size-8" /> : null}
                       <span className="font-medium">
-                        {t(`kind.${s.kind === "plan" || s.kind === "consolidate" ? s.kind : "specialist"}`, {
-                          name: agentName(agents, s.agent_key),
-                        })}
+                        {who?.name ?? s.agent_key}
+                        <span className="block text-xs font-normal text-text-muted">
+                          {t(`kind.${s.kind === "plan" || s.kind === "consolidate" ? s.kind : "specialist"}`, {
+                            title: who?.title ?? s.agent_key,
+                          })}
+                        </span>
+                      </span>
                       </span>
                       <span className={`rounded-full px-2 py-0.5 text-xs ${statusTone(s.status === "completed" ? "completed" : s.status)}`}>
                         {t(`stepStatus.${s.status === "completed" || s.status === "failed" || s.status === "running" ? s.status : "pending"}`)}
@@ -325,7 +336,8 @@ async function TaskView({ params }: Pick<Props, "params">) {
                       </p>
                     ) : null}
                   </li>
-                ))}
+                  );
+                })}
               </ol>
               <p className="text-xs text-text-muted">
                 {t("totalUsage", {

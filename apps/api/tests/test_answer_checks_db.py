@@ -206,6 +206,11 @@ def _script(*finals: object):  # type: ignore[no-untyped-def]
     return answer, seen
 
 
+def _shown(answer: str) -> str:
+    """The sign-off is shown with the employee's name (migration 0043)."""
+    return answer.replace("Prepared by Finance AI", "Prepared by David (Finance AI)")
+
+
 WRONG = f"{TABLE}\nWebinar had the lowest cost per client at 250.\n\nPrepared by Finance AI"
 RIGHT = WRONG.replace(
     "Webinar had the lowest cost per client at 250", "The newsletter had the lowest cost per client at 150"
@@ -223,19 +228,19 @@ async def _ask(client, monkeypatch, name: str, *finals: object):  # type: ignore
 @pytest.mark.db
 async def test_a_faulty_answer_is_sent_back_once_with_the_problem(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     task, seen = await _ask(client, monkeypatch, "ac-fixed", WRONG, RIGHT)
-    assert task["status"] == "completed" and task["result"] == RIGHT
+    assert task["status"] == "completed" and task["result"] == _shown(RIGHT)
     assert len(seen) == 2 and "the lowest cost per client is 150, for newsletter" in seen[1][-1].content
 
 
 @pytest.mark.db
 async def test_a_good_answer_is_not_sent_back(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     task, seen = await _ask(client, monkeypatch, "ac-good", RIGHT)
-    assert task["result"] == RIGHT and len(seen) == 1
+    assert task["result"] == _shown(RIGHT) and len(seen) == 1
 
 
 @pytest.mark.db
 async def test_the_first_answer_is_kept_when_the_correction_fails(client, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     task, _ = await _ask(client, monkeypatch, "ac-down", WRONG, ProviderUnavailable("busy"))
-    assert task["status"] == "completed" and task["result"] == WRONG
+    assert task["status"] == "completed" and task["result"] == _shown(WRONG)
     task, seen = await _ask(client, monkeypatch, "ac-same", WRONG, WRONG)
-    assert task["result"] == WRONG and len(seen) == 2  # asked once more, never in a loop
+    assert task["result"] == _shown(WRONG) and len(seen) == 2  # asked once more, never in a loop

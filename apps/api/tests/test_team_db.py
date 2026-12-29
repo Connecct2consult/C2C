@@ -98,7 +98,10 @@ async def test_three_specialists_two_at_once_then_one_that_waits(client, monkeyp
     assert all(f"Work from {n}" in seen["summary"] for n in ("Finance AI", "Marketing AI", "Business Analyst AI"))
     assert "Prepared by Finance AI, Marketing AI and Business Analyst AI" in seen["summary"]
     shared = [e["message"] for e in task["events"] if e["type"] == "plan.shared"]
-    assert shared == ["The Executive AI shared the work between Finance AI, Marketing AI and Business Analyst AI."]
+    assert shared == [
+        "Adam (Executive AI) shared the work between David (Finance AI), Sarah (Marketing AI)"
+        " and Maya (Business Analyst AI)."
+    ]
 
     # The waits are saved, for the request's creator only.
     async with app_conn.transaction():

@@ -71,6 +71,7 @@ describe("navigation", () => {
     expect(items.map((i) => i.label)).toEqual([
       "navOverview",
       "navCommand",
+      "navTeam",
       "navClients",
       "navProjects",
       "navRequests",

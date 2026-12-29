@@ -9,6 +9,8 @@ export type TaskSummary = ApiSchemas["TaskSummaryOut"];
 export type TaskStep = ApiSchemas["StepOut"];
 export type TaskEvent = ApiSchemas["EventOut"];
 export type Agent = ApiSchemas["AgentOut"];
+/** An AI employee on the My team page: its name in this company, and what it finished lately. */
+export type TeamMember = ApiSchemas["TeamMemberOut"];
 export type AINote = ApiSchemas["NoteOut"];
 export type Credits = ApiSchemas["CreditsOut"];
 
@@ -53,9 +55,15 @@ export function statusTone(status: string): string {
   }
 }
 
-/** Name of an AI employee by key; the key itself if the registry no longer lists it. */
-export function agentName(agents: readonly Agent[], key: string): string {
-  return agents.find((a) => a.key === key)?.name ?? key;
+/** Name and job title on one line, e.g. "David (Finance AI)". The title says it is an AI. */
+export function fullName(agent: Pick<Agent, "name" | "title">): string {
+  return `${agent.name} (${agent.title})`;
+}
+
+/** The same by key; the key itself if the registry no longer lists it. */
+export function agentName(agents: readonly Pick<Agent, "key" | "name" | "title">[], key: string): string {
+  const agent = agents.find((a) => a.key === key);
+  return agent ? fullName(agent) : key;
 }
 
 /** "Work on it again" is offered for failed tasks only (the API also accepts interrupted ones). */

@@ -337,6 +337,6 @@ async def test_private_instructions_never_reach_the_client(client, monkeypatch) 
         assert "You are the" not in text
         assert "Knowledge cutoff" not in text and "ChatGPT" not in text
         assert "Profit is 30." in text and "## Summary" in text
-    assert task["result"].endswith("Prepared by Finance AI")
+    assert task["result"].endswith("Prepared by David (Finance AI)")
     removed = [e for e in task["events"] if e["type"] == "safety.instructions_removed"]
-    assert [e["message"].split(" repeated")[0] for e in removed] == ["Finance AI", "Executive AI"]
+    assert [e["message"].split(" repeated")[0] for e in removed] == ["David (Finance AI)", "Adam (Executive AI)"]

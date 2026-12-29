@@ -1,23 +1,27 @@
-import type { Agent, Task } from "./tasks";
+import { firstSentence } from "./summary";
+import type { Agent, Task, TeamMember } from "./tasks";
 
 /** What each AI employee is doing right now, worked out from the organisation's latest tasks
- *  (the dashboard's "Working for you right now" roster). Only shapes what the page shows: the API
- *  decides which tasks a person may see. */
+ *  ("My team"). Only shapes what the page shows: the API decides which tasks a person may see, and
+ *  says of a colleague's request only that there is one. */
 
-export const ROSTER_STATES = ["working", "waiting", "next", "done", "idle"] as const;
+export const ROSTER_STATES = ["working", "waiting", "next", "done", "idle", "soon"] as const;
 export type RosterState = (typeof ROSTER_STATES)[number];
 
 export type RosterEntry = {
-  agent: Agent;
+  agent: TeamMember;
   state: RosterState;
-  task: { id: string; title: string; at: string } | null;
+  /** The person's own request. `outcome`: the result in one sentence, once finished. */
+  task: { id: string; title: string; at: string; outcome: string | null } | null;
+  /** The state comes from a colleague's request, about which nothing else is known. */
+  colleague: boolean;
 };
 
 const ACTIVE = new Set(["queued", "running"]);
 /** Lower comes first: an employee shows the most pressing thing it is part of. */
-const RANK: Record<RosterState, number> = { working: 0, waiting: 1, next: 2, done: 3, idle: 4 };
+const RANK: Record<RosterState, number> = { working: 0, waiting: 1, next: 2, done: 3, idle: 4, soon: 5 };
 
-export type RosterTask = Pick<Task, "id" | "title" | "status" | "created_at" | "finished_at" | "steps">;
+export type RosterTask = Pick<Task, "id" | "title" | "status" | "created_at" | "finished_at" | "steps"> & { result?: string | null };
 
 function stateIn(task: RosterTask, agentKey: string, lead: boolean): RosterState | null {
   const steps = task.steps.filter((s) => s.agent_key === agentKey);
@@ -38,17 +42,33 @@ function stateIn(task: RosterTask, agentKey: string, lead: boolean): RosterState
   return null;
 }
 
+/** What an employee found, in its own words: the lead from the final answer, a specialist from its
+ *  own part of the work. */
+function outcomeOf(task: RosterTask, agentKey: string, lead: boolean): string | null {
+  if (lead) return firstSentence(task.result);
+  return firstSentence(task.steps.filter((s) => s.agent_key === agentKey && s.status === "completed").at(-1)?.output);
+}
+
 /** One entry per AI employee: the lead first, then busiest first, then by name. */
-export function buildRoster(agents: readonly Agent[], tasks: readonly RosterTask[]): RosterEntry[] {
+export function buildRoster(agents: readonly TeamMember[], tasks: readonly RosterTask[]): RosterEntry[] {
   const newest = [...tasks].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const entries = agents.map((agent): RosterEntry => {
     const lead = agent.kind === "executive";
-    let best: RosterEntry = { agent, state: "idle", task: null };
+    if (!agent.ready) return { agent, state: "soon", task: null, colleague: false };
+    let best: RosterEntry = { agent, state: "idle", task: null, colleague: false };
+    let askedAt = "";
     for (const task of newest) {
       const state = stateIn(task, agent.key, lead);
       if (state && RANK[state] < RANK[best.state]) {
-        best = { agent, state, task: { id: task.id, title: task.title, at: task.finished_at ?? task.created_at } };
+        const outcome = state === "done" ? outcomeOf(task, agent.key, lead) : null;
+        best = { agent, state, task: { id: task.id, title: task.title, at: task.finished_at ?? task.created_at, outcome }, colleague: false };
+        askedAt = task.created_at;
       }
+    }
+    const other = agent.colleague;
+    // Your own open work or question comes first; then work in progress; then whichever is newer.
+    if (other && RANK[best.state] >= RANK.done && (other.state !== "done" || Date.parse(other.asked_at) > (Date.parse(askedAt) || 0))) {
+      return { agent, state: other.state, task: null, colleague: true };
     }
     return best;
   });
@@ -95,13 +115,15 @@ export function weekActivity(
   return out;
 }
 
-/** Names of the specialists that worked on a task, or the lead's name when none did yet. */
-export function handledBy(task: Pick<Task, "steps">, agents: readonly Agent[]): string[] {
-  const name = (key: string) => agents.find((a) => a.key === key)?.name ?? key;
+type Named = Pick<Agent, "key" | "name" | "title" | "kind">;
+
+/** The specialists that worked on a task, or the lead when none did yet. */
+export function handledBy<T extends Named>(task: Pick<Task, "steps">, agents: readonly T[]): Pick<T, "key" | "name" | "title">[] {
+  const named = (key: string) => agents.find((a) => a.key === key) ?? { key, name: key, title: "" };
   const specialists = [...new Set(task.steps.filter((s) => s.kind === "specialist").map((s) => s.agent_key))];
-  if (specialists.length > 0) return specialists.map(name);
+  if (specialists.length > 0) return specialists.map(named);
   const lead = agents.find((a) => a.kind === "executive");
-  return lead ? [lead.name] : [];
+  return lead ? [lead] : [];
 }
 
 /** True while any employee is busy, so the page keeps itself up to date. */

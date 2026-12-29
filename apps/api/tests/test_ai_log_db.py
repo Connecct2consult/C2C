@@ -101,7 +101,7 @@ async def test_staff_see_runs_without_client_text(client, monkeypatch, database,
         ]
         assert detail["step_list"][1]["tool_calls"] == 2
         tools = [(e["type"], e["tool"]) for e in detail["events"] if e["tool"]]
-        assert tools == [("tool.blocked", "other"), ("tool.used", "calc.evaluate")]
+        assert tools == [("tool.blocked", "other"), ("tool.started", "calc.evaluate"), ("tool.used", "calc.evaluate")]
         assert "message" not in detail["events"][0]
         assert [c["outcome"] for c in detail["ai_calls"]] == ["ok"] * 4 + ["provider_error"] * 3
         assert {c["purpose"] for c in detail["ai_calls"]} == {

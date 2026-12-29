@@ -7,7 +7,7 @@ import { ApiError, api } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { formatDateTime } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
-import type { AINote, Agent } from "@/lib/tasks";
+import { type AINote, type Agent, fullName } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 import { DeleteNote } from "./delete-note";
 import { NoteForm } from "./note-form";
@@ -39,7 +39,7 @@ async function Notes({ params }: Pick<Props, "params">) {
     throw e;
   }
   const t = await getTranslations("command.notes");
-  const names = Object.fromEntries(agents.map((a) => [a.key, a.name]));
+  const names = Object.fromEntries(agents.map((a) => [a.key, fullName(a)]));
   const groups = [
     { key: "company", title: t("companyTitle"), hint: t("companyHint"), items: notes.filter((n) => n.scope === "company") },
     { key: "personal", title: t("personalTitle"), hint: t("personalHint"), items: notes.filter((n) => n.scope === "personal") },
@@ -60,7 +60,7 @@ async function Notes({ params }: Pick<Props, "params">) {
           <NoteForm
             orgId={orgId}
             canCompany={perms.has("settings.manage")}
-            agents={agents.map((a) => ({ key: a.key, name: a.name }))}
+            agents={agents.map((a) => ({ key: a.key, name: fullName(a) }))}
           />
         </section>
       ) : (

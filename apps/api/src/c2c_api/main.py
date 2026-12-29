@@ -29,6 +29,8 @@ from c2c_api.modules.search.router import router as search_router
 from c2c_api.modules.support.router import org_router as support_org_router
 from c2c_api.modules.support.router import staff_router as support_staff_router
 from c2c_api.modules.tasks.router import router as tasks_router
+from c2c_api.modules.team.office import router as office_router
+from c2c_api.modules.team.router import router as team_router
 from c2c_api.modules.tenancy.router import router as tenancy_router
 from c2c_api.modules.website.router import platform_router as website_platform_router
 from c2c_api.modules.website.router import public_router as website_public_router
@@ -103,6 +105,8 @@ def create_app() -> FastAPI:
     app.include_router(search_router)
     app.include_router(tasks_router)
     app.include_router(approvals_router)
+    app.include_router(team_router)
+    app.include_router(office_router)
     app.include_router(website_public_router)
     app.include_router(website_platform_router)
     return app

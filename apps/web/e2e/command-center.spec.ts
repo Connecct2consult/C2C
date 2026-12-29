@@ -23,8 +23,10 @@ test("an owner asks the AI team, watches the progress and reads the answer", asy
   await expect(page.getByRole("heading", { level: 1, name: "Command Center" })).toBeVisible();
   await expect(page.getByText("No requests yet.")).toBeVisible();
   const team = page.getByRole("complementary", { name: "Your AI team" });
-  for (const name of ["Executive AI", "Finance AI", "FP&A AI", "Business Analyst AI", "Marketing AI"])
+  for (const name of ["Adam", "David", "Omar", "Maya", "Sarah"])
     await expect(team.getByText(name, { exact: true })).toBeVisible();
+  for (const title of ["Executive AI", "Finance AI", "FP&A AI", "Business Analyst AI", "Marketing AI"])
+    await expect(team.getByText(title, { exact: true })).toBeVisible();
 
   // Too short: refused before anything is sent.
   const box = page.getByLabel("What do you need?");

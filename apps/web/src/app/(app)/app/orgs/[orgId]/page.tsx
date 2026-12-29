@@ -2,18 +2,18 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AgentRoster } from "@/components/app/agent-roster";
-import { agentIcon } from "@/components/app/agent-bot";
-import { LiveRefresh } from "@/components/app/live-refresh";
+import { AgentBot } from "@/components/app/agent-bot";
 import { LoadingText } from "@/components/loading";
+import { LiveOffice } from "@/components/office/live-office";
 import { Icon, type IconName } from "@/components/site/icons";
 import { ApiError, apiRead } from "@/lib/api";
 import { isUuid } from "@/lib/business";
 import { DASHBOARD_CARDS, type BusinessDashboard, cardCount, dueHref, dueState } from "@/lib/dashboard";
 import { formatCredits, formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
+import type { Snapshot } from "@/lib/office/real";
 import { buildRoster, handledBy, rosterCounts, rosterIsLive, weekActivity } from "@/lib/roster";
-import { type Agent, type Task, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
+import { type Task, type TaskSummary, type TeamMember, statusKey, statusTone } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 
 type Props = PageProps<"/app/orgs/[orgId]">;
@@ -23,8 +23,6 @@ export async function generateMetadata() {
 }
 
 const LATER = ["billing", "finance"] as const;
-/** The approvals list returns at most this many (approvals router limit). */
-const APPROVAL_LIMIT = 200;
 const CARD_ICONS: Record<string, IconName> = {
   activeClients: "handshake",
   openProjects: "briefcase",
@@ -33,7 +31,7 @@ const CARD_ICONS: Record<string, IconName> = {
 };
 /** The API returns at most this many tasks in its list (tasks router LIST_LIMIT). */
 const TASK_LIST_LIMIT = 50;
-/** How many of the newest tasks the roster and the activity table read in full (one request each). */
+/** How many of the newest tasks the activity table reads in full (one request each). */
 const ROSTER_TASKS = 8;
 
 const primary =
@@ -44,14 +42,16 @@ const panel = "rounded-3xl glass-card p-6";
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 
 async function loadTeam(orgId: string) {
-  const [agents, tasks] = await Promise.all([
-    apiRead<Agent[]>(`/v1/orgs/${orgId}/agents`),
+  const [agents, tasks, office] = await Promise.all([
+    apiRead<TeamMember[]>(`/v1/orgs/${orgId}/team`),
     apiRead<TaskSummary[]>(`/v1/orgs/${orgId}/tasks`),
+    // The company's figures still show when the office cannot be read; it says so itself.
+    apiRead<Snapshot>(`/v1/orgs/${orgId}/office`).catch(() => null),
   ]);
   const details = await Promise.all(
     tasks.slice(0, ROSTER_TASKS).map((x) => apiRead<Task>(`/v1/orgs/${orgId}/tasks/${x.id}`)),
   );
-  return { agents, tasks, details };
+  return { agents, tasks, details, office };
 }
 
 async function Dashboard({ params }: Pick<Props, "params">) {
@@ -64,17 +64,13 @@ async function Dashboard({ params }: Pick<Props, "params">) {
 
   let data: BusinessDashboard | null = null;
   let members: { status: string }[] | null = null;
-  let team: { agents: Agent[]; tasks: TaskSummary[]; details: Task[] } | null = null;
-  let pending: { id: string }[] | null = null;
+  let team: Awaited<ReturnType<typeof loadTeam>> | null = null;
   let wallet: { available: number } | null = null;
   try {
-    [data, members, team, pending, wallet] = await Promise.all([
+    [data, members, team, wallet] = await Promise.all([
       perms.has("business.read") ? apiRead<BusinessDashboard>(`/v1/orgs/${orgId}/business/dashboard`) : null,
       perms.has("members.read") ? apiRead<{ status: string }[]>(`/v1/orgs/${orgId}/members`) : null,
       perms.has("tasks.read") ? loadTeam(orgId) : null,
-      perms.has("approvals.decide")
-        ? apiRead<{ id: string }[]>(`/v1/orgs/${orgId}/approvals?status=pending&limit=${APPROVAL_LIMIT}`)
-        : null,
       perms.has("tasks.read") ? apiRead<{ available: number }>(`/v1/orgs/${orgId}/credits?changes_only=true`) : null,
     ]);
   } catch (e) {
@@ -84,7 +80,6 @@ async function Dashboard({ params }: Pick<Props, "params">) {
 
   const t = await getTranslations("dashboard");
   const r = await getTranslations("dashboard.roster");
-  const dec = await getTranslations("dashboard.decide");
   const c = await getTranslations("command");
   const b = await getTranslations("business");
   const app = await getTranslations("app");
@@ -100,7 +95,6 @@ async function Dashboard({ params }: Pick<Props, "params">) {
   const roster = team ? buildRoster(team.agents, team.details) : null;
   const counts = roster ? rosterCounts(roster) : { working: 0, waiting: 0, ready: 0 };
   const live = roster ? rosterIsLive(roster) : false;
-  const waiting = team ? team.tasks.filter((x) => x.status === "needs_input").slice(0, 4) : [];
 
   const today = data?.today ?? new Date().toISOString().slice(0, 10);
   const week = team ? weekActivity(team.tasks, today) : [];
@@ -207,45 +201,37 @@ async function Dashboard({ params }: Pick<Props, "params">) {
     </section>
   ) : null;
 
-  return (
+  const facts = (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-text-muted">
+      <span>{t("yourRole", { role: roles.has(membership.role) ? roles(membership.role) : membership.role })}</span>
+      {activeMembers !== undefined ? (
+        <Link href={`${base}/members`} className="hover:text-text hover:underline">
+          {t("team", { count: activeMembers })}
+        </Link>
+      ) : null}
+      {wallet ? (
+        perms.has("billing.read") ? (
+          <Link href={`${base}/credits`} className="tabular-nums hover:text-text hover:underline">
+            {t("credits", { amount: formatCredits(wallet.available) })}
+          </Link>
+        ) : (
+          <span className="tabular-nums">{t("credits", { amount: formatCredits(wallet.available) })}</span>
+        )
+      ) : null}
+    </p>
+  );
+  const page = (
     <div className="flex flex-col gap-6">
-      <LiveRefresh active={live} />
-
-      {/* ── Heading: who and where, the team's status, the two main actions ── */}
-      <section className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0">
-          <p className="text-sm text-text-muted">
-            {me.display_name ? app("welcomeName", { name: me.display_name }) : app("welcome")}
-          </p>
+      {/* ── Who and where. With the AI team, the live office above has the heading ── */}
+      {team ? (
+        facts
+      ) : (
+        <section className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm text-text-muted">{me.display_name ? app("welcomeName", { name: me.display_name }) : app("welcome")}</p>
           <h1 className="font-display text-4xl tracking-tight text-navy break-words sm:text-5xl">{membership.org_name}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-text-muted">
-            <span>{t("yourRole", { role: roles.has(membership.role) ? roles(membership.role) : membership.role })}</span>
-            {activeMembers !== undefined ? (
-              <Link href={`${base}/members`} className="hover:text-text hover:underline">
-                {t("team", { count: activeMembers })}
-              </Link>
-            ) : null}
-            {roster ? (
-              <span className="inline-flex items-center gap-2 rounded-full glass-card px-3 py-1 text-navy">
-                <span aria-hidden className={`size-2 rounded-full ${live || counts.waiting > 0 ? "bg-coral" : "bg-success"}`} />
-                {live
-                  ? r("live", { count: counts.working })
-                  : counts.waiting > 0
-                    ? r("count.waiting", { count: counts.waiting })
-                    : r("allReady")}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canAsk ? (
-            <Link href={`${base}/command`} className={primary}>
-              <Icon name="spark" className="size-4" />
-              {r("giveTask")}
-            </Link>
-          ) : null}
-        </div>
-      </section>
+          {facts}
+        </section>
+      )}
 
       {/* ── Bento: the AI week, the company in numbers, the week's activity ── */}
       {team || data ? (
@@ -405,140 +391,6 @@ async function Dashboard({ params }: Pick<Props, "params">) {
         </section>
       ) : null}
 
-      {/* ── The AI team at work, with the ask box and what waits for you ── */}
-      {roster || canAsk ? (
-        <div className="grid gap-6 xl:grid-cols-12">
-          {roster ? (
-            <section aria-labelledby="roster" className="rounded-[2rem] glass-stage p-5 sm:p-7 xl:col-span-8">
-              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 id="roster" className="text-xl font-medium text-navy">
-                    {r("title")}
-                  </h2>
-                  <p className="mt-1 text-sm text-text-muted">{r("intro")}</p>
-                </div>
-                <ul className="flex flex-wrap gap-1 rounded-full glass-card p-1 text-xs">
-                  {(["working", "waiting", "ready"] as const).map((k) => (
-                    <li
-                      key={k}
-                      className={`rounded-full px-3 py-1.5 font-medium ${k === "working" && counts.working > 0 ? "bg-navy text-bg" : k === "waiting" && counts.waiting > 0 ? "bg-accent/10 text-accent" : "text-text-muted"}`}
-                    >
-                      {r(`count.${k}`, { count: counts[k] })}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <AgentRoster entries={roster} orgId={orgId} />
-            </section>
-          ) : null}
-
-          <div className={`grid gap-6 lg:grid-cols-2 xl:flex xl:flex-col ${roster ? "xl:col-span-4" : "xl:col-span-12"}`}>
-            {canAsk ? (
-              <section aria-labelledby="ask" className="relative overflow-hidden rounded-3xl glass-card p-6">
-                <span aria-hidden className="hero-grid absolute inset-0 opacity-50" />
-                <div className="relative flex flex-col gap-4">
-                  <h2 id="ask" className="flex items-center gap-2 text-lg font-medium text-navy">
-                    <Icon name="spark" className="size-5 text-accent" />
-                    {t("ask.title")}
-                  </h2>
-                  <form action={`${base}/command`} className="flex flex-col gap-2">
-                    <label htmlFor="ask-input" className="sr-only">
-                      {t("ask.label")}
-                    </label>
-                    <textarea
-                      id="ask-input"
-                      name="ask"
-                      required
-                      minLength={5}
-                      maxLength={4000}
-                      rows={3}
-                      placeholder={t("ask.placeholder")}
-                      className="w-full resize-none rounded-2xl border border-border-strong bg-surface/80 px-3.5 py-3 text-sm text-navy transition-colors placeholder:text-text-muted focus:border-navy focus-visible:outline-none!"
-                    />
-                    <button type="submit" className={primary}>
-                      {t("ask.send")}
-                      <Icon name="arrowRight" className="size-4" />
-                    </button>
-                  </form>
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs text-text-muted">{t("ask.try")}</span>
-                    <div className="flex flex-wrap gap-2">
-                      {(t.raw("ask.suggestions") as string[]).map((q) => (
-                        <Link
-                          key={q}
-                          href={`${base}/command?ask=${encodeURIComponent(q)}`}
-                          className="rounded-full border border-border bg-surface/70 px-3 py-1.5 text-xs text-text transition-colors hover:border-border-strong hover:text-navy"
-                        >
-                          {q}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-xs text-text-muted">{t("ask.note")}</p>
-                </div>
-              </section>
-            ) : null}
-
-            {roster ? (
-              <section aria-labelledby="decide" className={panel}>
-                <h2 id="decide" className="flex items-center gap-2 text-lg font-medium text-navy">
-                  <Icon name="bell" className="size-4 text-accent" />
-                  {dec("title")}
-                </h2>
-                <p className="mt-1 text-sm text-text-muted">{dec("intro")}</p>
-                {pending && pending.length > 0 ? (
-                  <Link
-                    href={`${base}/approvals?status=pending`}
-                    className="group mt-4 flex items-center justify-between gap-3 rounded-xl border border-accent/40 bg-surface/70 px-3 py-2.5 text-sm font-medium text-navy transition-colors hover:bg-surface"
-                  >
-                    {dec("approvals", {
-                      count: pending.length,
-                      more: pending.length >= APPROVAL_LIMIT ? "more" : "exact",
-                    })}
-                    <Icon name="arrowRight" className="size-4 shrink-0 text-text-muted transition-colors group-hover:text-accent" />
-                  </Link>
-                ) : null}
-                {waiting.length === 0 && !pending?.length ? (
-                  <p className="mt-4 flex items-center gap-2 rounded-xl bg-surface-muted/70 px-3 py-2.5 text-sm text-text-muted">
-                    <Icon name="check" className="size-4 text-success" />
-                    {dec("empty")}
-                  </p>
-                ) : (
-                  <ul className={waiting.length ? "mt-4 flex flex-col gap-2" : "hidden"}>
-                    {waiting.map((w) => (
-                      <li key={w.id}>
-                        <Link
-                          href={`${base}/command/${w.id}`}
-                          className="group flex items-center justify-between gap-3 rounded-xl border border-accent/40 bg-surface/70 px-3 py-2.5 transition-colors hover:bg-surface"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium text-navy">{w.title}</span>
-                            <span className="text-xs text-text-muted">{dec("asked", { date: formatDateTime(w.created_at) })}</span>
-                          </span>
-                          <Icon name="arrowRight" className="size-4 shrink-0 text-text-muted transition-colors group-hover:text-accent" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {wallet ? (
-                  <p className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3 text-sm">
-                    <span className="text-text-muted">{dec("credits")}</span>
-                    {perms.has("billing.read") ? (
-                      <Link href={`${base}/credits`} className="font-medium text-navy tabular-nums hover:underline">
-                        {formatCredits(wallet.available)}
-                      </Link>
-                    ) : (
-                      <span className="font-medium text-navy tabular-nums">{formatCredits(wallet.available)}</span>
-                    )}
-                  </p>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-
       {/* ── Recent AI work beside what is due; or the two business lists ── */}
       {team ? (
         <div className="grid gap-6 xl:grid-cols-12">
@@ -564,7 +416,6 @@ async function Dashboard({ params }: Pick<Props, "params">) {
                       <th scope="col" className="px-4 py-3 font-medium">{t("activity.task")}</th>
                       <th scope="col" className="px-4 py-3 font-medium">{t("activity.by")}</th>
                       <th scope="col" className="px-4 py-3 font-medium">{t("activity.status")}</th>
-                      <th scope="col" className="px-4 py-3 text-right font-medium">{t("activity.when")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -580,22 +431,27 @@ async function Dashboard({ params }: Pick<Props, "params">) {
                             <Link href={`${base}/command/${task.id}`} className="line-clamp-1 font-medium break-words text-navy hover:underline">
                               {task.title}
                             </Link>
+                            <span className="block text-xs text-text-muted tabular-nums">
+                              {t("activity.when", { date: formatDateTime(task.created_at) })}
+                            </span>
                           </td>
                           <td className="px-4 py-3">
                             <span className="inline-flex items-center gap-2 text-text">
-                              <span className="inline-grid size-6 shrink-0 place-items-center rounded-lg bg-surface-muted text-accent">
-                                <Icon name={agentIcon(firstKey)} className="size-3.5" />
+                              <AgentBot face={team.agents.find((a) => a.key === firstKey)?.face ?? ""} className="size-8" />
+                              <span>
+                                {by.map((a) => (
+                                  <span key={a.key} className="block whitespace-nowrap">
+                                    {a.name}
+                                    <span className="block text-xs text-text-muted">{a.title}</span>
+                                  </span>
+                                ))}
                               </span>
-                              <span className="whitespace-nowrap">{by.join(", ")}</span>
                             </span>
                           </td>
                           <td className="px-4 py-3">
                             <span className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${statusTone(task.status)}`}>
                               {c(`status.${statusKey(task.status)}`)}
                             </span>
-                          </td>
-                          <td className="px-4 py-3 text-right text-xs whitespace-nowrap text-text-muted tabular-nums">
-                            {formatDateTime(task.created_at)}
                           </td>
                         </tr>
                       );
@@ -641,6 +497,19 @@ async function Dashboard({ params }: Pick<Props, "params">) {
         </ul>
       </section>
     </div>
+  );
+  if (!team) return page;
+  return (
+    <LiveOffice
+      orgId={orgId}
+      orgName={membership.org_name}
+      name={me.display_name || undefined}
+      first={team.office}
+      canAsk={canAsk}
+      suggestions={t.raw("ask.suggestions") as string[]}
+    >
+      {page}
+    </LiveOffice>
   );
 }
 

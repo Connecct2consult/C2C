@@ -30,7 +30,7 @@ test("the company overview shows real counts, work due soon and what comes later
   await expect(later).toContainText("Paying for plans and credits by card");
   await expect(later).not.toContainText("approvals"); // approvals are built and shown on the overview
   await expect(later).not.toContainText("AI employees"); // the AI team is live on the overview now
-  await expect(page.getByRole("region", { name: "Working for you right now" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your AI team at work" })).toBeVisible();
   const menu = page.getByRole("navigation", { name: `${orgName} menu` });
   await expect(menu.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AgentBot } from "@/components/app/agent-bot";
 import { LoadingText } from "@/components/loading";
 import { ApiError, apiRead } from "@/lib/api";
 import {
@@ -14,6 +15,7 @@ import {
 import { isUuid } from "@/lib/business";
 import { formatDateTime } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
+import { fullName } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 import { PolicyToggle } from "./policy-toggle";
 
@@ -77,13 +79,14 @@ async function Approvals({ params, searchParams }: Props) {
         <ul className="divide-y divide-border rounded-2xl glass-card">
           {items.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              {a.agent_face ? <AgentBot face={a.agent_face} className="size-8" /> : null}
               <div className="min-w-0 flex-1">
                 <Link href={`${base}/${a.id}`} className="font-medium break-words text-navy hover:underline">
                   {a.summary}
                 </Link>
                 <p className="mt-1 text-xs text-text-muted">
                   {t("askedBy", {
-                    agent: a.agent_name ?? t("unknownAgent"),
+                    agent: a.agent_name && a.agent_title ? fullName({ name: a.agent_name, title: a.agent_title }) : t("unknownAgent"),
                     person: a.requested_by_me ? t("you") : (a.requested_by_name ?? t("someone")),
                   })}
                   {" · "}

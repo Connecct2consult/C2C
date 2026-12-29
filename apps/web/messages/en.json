@@ -125,7 +125,8 @@
     "navCredits": "Credits & usage",
     "navMetrics": "How numbers are calculated",
     "howCalculated": "How these numbers are calculated",
-    "navCommand": "Command Center"
+    "navCommand": "Command Center",
+    "navTeam": "My team"
   },
   "members": {
     "title": "Members",
@@ -244,7 +245,7 @@
     "colAiUse": "AI use (30 days)",
     "aiCalls": "{n} AI calls",
     "aiUnits": "{n} units",
-    "aiNone": "None",
+    "aiNone": "None finished yet",
     "creditsAdjust": "Add or remove credits",
     "creditsAmount": "Amount (use a minus sign to remove)",
     "creditsReason": "Reason (kept in the history)",
@@ -341,7 +342,6 @@
     "aiRequestsHint": "{previous} in the 30 days before",
     "aiSuccess": "Finished successfully",
     "aiSuccessHint": "{completed} completed, {failed} failed; requests still running or waiting are not counted",
-    "aiNone": "None finished yet",
     "aiCredits": "Credits used, last 30 days",
     "aiCreditsHint": "{previous} in the 30 days before",
     "aiPerTask": "Credits per completed request",
@@ -642,7 +642,14 @@
         "note": "Approvals from banks and payment providers are their decision. We prepare you for them"
       },
       "industry": {
-        "short": {"startups": "Startups", "sme": "Small business", "services": "Services firms", "ecommerce": "E-commerce", "crossborder": "Founders abroad", "investors": "Investors"},
+        "short": {
+          "startups": "Startups",
+          "sme": "Small business",
+          "services": "Services firms",
+          "ecommerce": "E-commerce",
+          "crossborder": "Founders abroad",
+          "investors": "Investors"
+        },
         "title": "Pick your industry",
         "needs": "What matters most",
         "cta": "Talk to us about your business"
@@ -736,7 +743,11 @@
       "pricingTitle": "Choose your operating depth, from $299 a month",
       "pricingLead": "Standalone services remain available. Bundled plans deliver the strongest value and the simplest buying experience.",
       "pricingCta": "All services and prices",
-      "heroLayers": ["Your business", "AI team", "Advisor review"],
+      "heroLayers": [
+        "Your business",
+        "AI team",
+        "Advisor review"
+      ],
       "heroTeamLabel": "Your AI team",
       "heroRegions": "USA · UAE · UK · Canada · Pakistan · Global delivery",
       "pillars": [
@@ -787,7 +798,11 @@
         "Operate"
       ],
       "offerTitle": "New client offer",
-      "offerBody": "A free 30-minute business assessment, plus a $250 C2C credit with qualifying annual plans."
+      "offerBody": "A free 30-minute business assessment, plus a $250 C2C credit with qualifying annual plans.",
+      "officeEyebrow": "Live office",
+      "officeTitle": "Watch your AI team work",
+      "officeLead": "Every AI employee has a desk. You see who is working, what they are doing and when they need you.",
+      "officeHint": "Choose someone to see their steps"
     },
     "employees": [
       {
@@ -2741,21 +2756,15 @@
   "dashboard": {
     "title": "Overview",
     "ask": {
-      "title": "Ask your AI team",
-      "label": "What do you need done?",
-      "placeholder": "For example: summarise last month's sales and what changed",
-      "send": "Continue",
-      "try": "Or start from one of these",
       "suggestions": [
         "Explain our revenue change from last month",
         "Draft a follow-up email to a client",
         "Plan a budget for next quarter"
-      ],
-      "note": "Opens the Command Center with your request filled in. Nothing is sent until you press Send there"
+      ]
     },
     "roster": {
-      "title": "Working for you right now",
-      "intro": "Your AI employees and what each one is doing. This page updates by itself while they work",
+      "title": "My team",
+      "intro": "Your AI employees, what each one is doing and what they found. This page updates by itself while they work",
       "live": "{count, plural, one {# AI employee working now} other {# AI employees working now}}",
       "allReady": "Your AI team is ready",
       "count": {
@@ -2768,15 +2777,28 @@
         "waiting": "Needs you",
         "next": "Up next",
         "done": "Finished",
-        "idle": "Ready"
+        "idle": "Ready",
+        "soon": "Coming soon"
       },
       "say": {
-        "working": "Hi, I'm your {name}. I'm working on “{task}” for you right now.",
+        "working": "I'm working on “{task}” for you right now.",
         "waiting": "I need your answer on “{task}” before I can carry on.",
         "next": "I'm next on “{task}”. I'll start as soon as my teammate hands it over.",
         "done": "I finished “{task}”. Have a look when you have a moment.",
-        "idle": "Hi, I'm your {name}. I'm ready when you are."
+        "idle": "Hi, I'm {name}, your {title}. I'm ready when you are.",
+        "soon": "I'm not working yet. I'll join your team in a later update."
       },
+      "colleague": {
+        "working": "Working on a request for a colleague",
+        "next": "Up next on a request for a colleague",
+        "done": "Finished a request for a colleague"
+      },
+      "finished": "{count, plural, =0 {Nothing finished in the last 7 days} one {# request finished in the last 7 days} other {# requests finished in the last 7 days}}",
+      "giveWork": "Give work",
+      "giveWorkTo": "Give work: {name}",
+      "customise": "Name and face",
+      "customiseWho": "Name and face: {name}",
+      "viewTeam": "Open My team",
       "open": "Open task",
       "answer": "Answer now",
       "giveTask": "Give the team a task",
@@ -2805,16 +2827,8 @@
       "task": "Task",
       "by": "Handled by",
       "status": "Status",
-      "when": "Asked",
+      "when": "Asked {date}",
       "empty": "No tasks yet. Ask your AI team to get started"
-    },
-    "decide": {
-      "title": "Needs your decision",
-      "intro": "Questions from your AI team, and actions that wait for your approval",
-      "empty": "Nothing is waiting for you right now",
-      "asked": "Asked {date}",
-      "approvals": "{more, select, more {{count}+ actions} other {{count, plural, one {# action} other {# actions}}}} waiting for your approval",
-      "credits": "AI credits available"
     },
     "yourRole": "Your role: {role}",
     "team": "{count, plural, one {# member} other {# members}}",
@@ -2873,7 +2887,8 @@
         "when": "Phase 9"
       }
     },
-    "loading": "Loading overview…"
+    "loading": "Loading overview…",
+    "credits": "{amount} AI credits"
   },
   "sales": {
     "title": "Sales pipeline",
@@ -3196,8 +3211,8 @@
       "support_granted": "C2C support access was given: {subject}",
       "support_ended": "C2C support access was ended",
       "support_viewed": "C2C support looked at your {kind}",
-      "approval_requested": "Waiting for your approval: {subject}",
-      "approval_decided": "{outcome}: {subject}",
+      "approval_requested": "{agent, select, none {Waiting for your approval} other {{agent} asks for your approval}}: {subject}",
+      "approval_decided": "{outcome}{agent, select, none {} other { (asked by {agent})}}: {subject}",
       "staff_enquiry": "New website enquiry or booking",
       "staff_lead_assigned": "A sales lead was given to you"
     },
@@ -3616,6 +3631,24 @@
     "historyTitle": "Decisions",
     "noDecisions": "No decisions yet."
   },
+  "team": {
+    "title": "My team",
+    "intro": "Your AI employees. They are AI, not people: the job title under each name always says so.",
+    "loading": "Loading your team…",
+    "back": "← My team",
+    "editTitle": "Name and face",
+    "editIntro": "Everyone in your company sees this name and face, on earlier answers too. The job title stays {title}, so it is always clear that this is an AI employee.",
+    "nameLabel": "Name",
+    "nameHint": "2 to 30 characters: letters, spaces, hyphens and apostrophes. Leave it empty to go back to the usual name.",
+    "nameRule": "Use 2 to 30 characters: letters, spaces, hyphens and apostrophes only",
+    "faceLabel": "Face",
+    "faceOption": "Face {n}",
+    "faceHint": "Each face is a robot for small places and a picture for this page. Faces your other AI employees use are not listed.",
+    "aiMark": "AI",
+    "photoAlt": "Picture of {name}, an invented person made by AI",
+    "photoNote": "{name} is an AI employee, not a person. The picture was made by AI.",
+    "saved": "Saved"
+  },
   "command": {
     "attach": {
       "summary": "Attach files",
@@ -3663,7 +3696,7 @@
       "readOnly": "You can see the company's notes, but your role can't add notes."
     },
     "title": "Command Center",
-    "intro": "Ask your AI team for analysis, plans or written work. The Executive AI reads your request, hands it to the right specialist and then writes the answer for you.",
+    "intro": "Ask your AI team for analysis, plans or written work. {lead} reads your request, hands it to the right specialist and then writes the answer for you.",
     "loading": "Loading the Command Center…",
     "askTitle": "New request",
     "askIntro": "Describe what you need in plain words. Include the figures, dates and context the team should use: it works only from what you give it and your company's records in C2C.",
@@ -3696,7 +3729,7 @@
     "simulatedNote": "Simulated: no AI model was used for this request (this copy of C2C has no AI key), so the answers below are placeholders.",
     "yourRequest": "Your request",
     "answerTitle": "Answer",
-    "questionTitle": "The Executive AI needs more information",
+    "questionTitle": "{lead} needs more information",
     "needsInputHint": "Send a new request that includes this information.",
     "answer": {
       "label": "Your answer",
@@ -3724,9 +3757,9 @@
     "paused": "Live updates paused. Reload the page to see the latest.",
     "stepsTitle": "Who worked on it",
     "kind": {
-      "plan": "{name}: plan",
-      "specialist": "{name}: work",
-      "consolidate": "{name}: answer"
+      "plan": "{title}, plan",
+      "specialist": "{title}, work",
+      "consolidate": "{title}, answer"
     },
     "stepStatus": {
       "pending": "Waiting",
@@ -3984,6 +4017,306 @@
       "storage_unavailable": "File storage is not answering. Please try again.",
       "rate_limited": "Too many files in a short time. Please wait and try again.",
       "unknown": "Something went wrong. Please try again."
+    }
+  },
+  "office": {
+    "title": "Live office",
+    "label": "Your AI team at work",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "named": "{greeting}, {name}"
+    },
+    "exampleNote": "Example with made-up work",
+    "loading": "Your team is getting to their desks…",
+    "no3dTitle": "The 3D office cannot open on this device",
+    "no3dText": "Your team is still working. Choose a name to see their work.",
+    "summary": {
+      "working": "{names} {count, plural, one {is} other {are}} working.",
+      "leading": "{name} is planning the work.",
+      "ready": "The team is ready.",
+      "asks": "{name} needs an answer from you.",
+      "calm": "Nothing needs you right now."
+    },
+    "status": {
+      "plan": "Leading the team",
+      "rest": "Resting",
+      "work": "Working",
+      "ask": "Needs you",
+      "done": "Finished",
+      "wait": "Waiting for {name}",
+      "soon": "Coming soon",
+      "coming": "Starting"
+    },
+    "bubble": {
+      "plan": "{name} is giving out work and checking it",
+      "rest": "{name} is resting, ready for work",
+      "coming": "{name} is getting a new task from {lead}",
+      "work": "{name} is {doing}",
+      "ask": "{name} asks: {question}",
+      "done": "{name} finished: {title}",
+      "wait": "{name} is waiting for {other} to finish first",
+      "soon": "{name} joins your team in a later update",
+      "planColleague": "{name} is working on a request for a colleague"
+    },
+    "notes": {
+      "planRead": "Read your 5 requests",
+      "planSplit": "Split them into jobs for the team",
+      "given": "{lead} gave me this task",
+      "gave": "Gave \"{title}\" to {name}",
+      "sent": "Sent to {lead} for checking",
+      "checked": "Checked {name}'s work: {title}",
+      "waiting": "Waiting for {name} to finish first",
+      "handed": "{name} sent me the work I need",
+      "later": "I will start this next",
+      "laterPlan": "{name} will do this next",
+      "got": "Got a new request: {title}",
+      "deciding": "Reading it and choosing who should do it",
+      "chosen": "For {name}: {title}",
+      "retry": "Try again: {title}",
+      "resumed": "Went on with “{title}” after a short stop",
+      "savedNotes": "Read {count, plural, one {# saved note} other {# saved notes}}",
+      "earlier": "Read our earlier messages about this",
+      "opened": "Opened {count, plural, one {the file} other {# files}} you added: {files}",
+      "openedNone": "Could not open the files you added",
+      "shared": "Shared the work between {names}",
+      "received": "Got the finished part from {name}",
+      "checking": "Checking the work and writing your answer",
+      "correcting": "Found mistakes in the answer. Correcting them",
+      "asked": "Asked you a question about “{title}”",
+      "ready": "Your answer is ready: {title}",
+      "failed": "“{title}” stopped: {error}",
+      "again": "Starting this part again",
+      "reading": "Reading the request",
+      "searching": "Searching your company files",
+      "found": "Found {count, plural, one {# file} other {# files}}: {files}",
+      "foundNone": "Found nothing in your files about this",
+      "using": "Working with what came back",
+      "tidying": "Putting the work in the right order",
+      "calculated": "Working out the numbers",
+      "counted": "Counting your clients, projects and requests",
+      "records": "Reading your clients, projects and requests",
+      "report": "Reading your latest report",
+      "finance": "Reading your financial records",
+      "approval": "Asked for your approval",
+      "denied": "I may not see that data with your access",
+      "toolError": "That did not work, so I am trying another way",
+      "toolLimit": "I looked up as much as I may for one request",
+      "blocked": "Asked for something I may not use, and was stopped",
+      "restricted": "Noted a step only you can take yourself",
+      "stopped": "The work stopped: {error}",
+      "colleague": "Working on a request for a colleague"
+    },
+    "view": {
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "home": "Show the whole office"
+    },
+    "screen": {
+      "plan": "Today's plan",
+      "waiting": "Waiting"
+    },
+    "panel": {
+      "label": "Live work",
+      "close": "Close",
+      "ai": "AI",
+      "role": "{title} · {status}",
+      "plan": "Today's plan",
+      "log": "What {name} did",
+      "planItem": "{name}: {title}",
+      "planNone": "No job yet",
+      "planWaits": "waiting for {name}",
+      "planNext": "Next: {title}",
+      "state": {
+        "done": "Done",
+        "work": "Working",
+        "ask": "Needs you",
+        "wait": "Next",
+        "coming": "Starting",
+        "rest": "Resting",
+        "soon": "Coming soon"
+      },
+      "open": "Open",
+      "hide": "Close it",
+      "message": "Message {name}…",
+      "messageLabel": "Message {name}",
+      "send": "Send",
+      "logEmpty": "Nothing yet. New steps appear here as they happen",
+      "soon": "{name} is not working yet and joins your team in a later update",
+      "resting": "{name} is free. Write below to give a task",
+      "restingReadOnly": "{name} is free right now",
+      "sending": "Sending…",
+      "about": "About “{title}”",
+      "aboutNew": "Make it a new task",
+      "simulated": "Practice answer: no AI was used",
+      "answerLabel": "Your answer",
+      "answerPlaceholder": "Write your answer…",
+      "answer": "Answer",
+      "approve": "Approve",
+      "reject": "Reject",
+      "details": "See the details",
+      "example": "This is an example. Nothing here is real work"
+    },
+    "ask": {
+      "label": "Tell {name} what you need, or type @ to choose someone",
+      "placeholder": "Tell {name} what you need, or type @ to choose someone",
+      "placeholderShort": "Tell {name}, or type @",
+      "send": "Send",
+      "choose": "Choose who should do it",
+      "start": "Start with one of these"
+    },
+    "needs": {
+      "title": "Needs you",
+      "answer": "Answer",
+      "empty": "Nothing right now",
+      "emptyHint": "Questions and approvals appear here",
+      "from": "{name}, {title}",
+      "decide": "Decide"
+    },
+    "done": {
+      "title": "Done today",
+      "open": "Open",
+      "by": "{name}, {title}",
+      "empty": "Nothing finished yet today",
+      "emptyHint": "Finished work appears here",
+      "stopped": "Stopped before it was done"
+    },
+    "story": {
+      "workers": {
+        "adam": {
+          "name": "Adam",
+          "title": "Executive AI",
+          "jobs": []
+        },
+        "maya": {
+          "name": "Maya",
+          "title": "Business Analyst AI",
+          "jobs": [
+            {
+              "title": "Compare 5 local bakeries",
+              "doing": "comparing 5 local bakeries for you",
+              "steps": [
+                "Reading your request",
+                "Listing the 5 bakeries you named",
+                "Comparing prices and opening hours",
+                "Writing what you can learn from them",
+                "Checking my table"
+              ],
+              "result": "Two of the five open before 7:00, and your sourdough costs less than three of them.",
+              "question": "Should I count the new bakery on Elm Street too?"
+            }
+          ]
+        },
+        "omar": {
+          "name": "Omar",
+          "title": "FP&A AI",
+          "jobs": [
+            {
+              "title": "January budget",
+              "doing": "planning your January budget",
+              "steps": [
+                "Got David's November numbers",
+                "Setting a starting budget",
+                "Testing a slow month and a busy month",
+                "Drawing the forecast",
+                "Checking the totals"
+              ],
+              "result": "January stays in profit even in the slow month, if flour costs stay the same."
+            }
+          ]
+        },
+        "sarah": {
+          "name": "Sarah",
+          "title": "Marketing AI",
+          "jobs": [
+            {
+              "title": "Sourdough blog",
+              "doing": "writing your sourdough blog",
+              "steps": [
+                "Reading your request",
+                "Searching your company files",
+                "Found 2 files: Price list, Brand guide",
+                "Planning the headings",
+                "Writing the draft",
+                "Checking facts against your files"
+              ],
+              "result": "The draft has 5 short parts and uses the prices from your price list."
+            },
+            {
+              "title": "3 weekend posts",
+              "doing": "writing 3 posts for your weekend offer",
+              "steps": [
+                "Reading your request",
+                "Opening your brand guide",
+                "Writing post 1",
+                "Writing post 2",
+                "Writing post 3"
+              ],
+              "result": "Three short posts: Friday evening, Saturday morning and Sunday."
+            }
+          ]
+        },
+        "david": {
+          "name": "David",
+          "title": "Finance AI",
+          "jobs": [
+            {
+              "title": "November expenses",
+              "doing": "checking your November expenses",
+              "steps": [
+                "Reading your request",
+                "Opening your latest report",
+                "Sorting 84 expenses into groups",
+                "Adding up each group",
+                "Checking the total twice"
+              ],
+              "result": "All 84 expenses are in groups. Ingredients are the largest."
+            },
+            {
+              "title": "Unpaid invoices",
+              "doing": "listing invoices nobody has paid yet",
+              "steps": [
+                "Reading your request",
+                "Opening your invoice list",
+                "Finding the late ones",
+                "Sorting them by date"
+              ],
+              "result": "Four invoices are late. The oldest is from 2 November."
+            }
+          ]
+        },
+        "emma": {
+          "name": "Emma",
+          "title": "Sales AI",
+          "jobs": []
+        }
+      },
+      "finished": [
+        {
+          "by": "david",
+          "title": "Late payments list",
+          "result": "Three clients are more than 10 days late. Together they owe 1,240."
+        },
+        {
+          "by": "maya",
+          "title": "Opening hours check",
+          "result": "Your website and your map listing now show different Sunday hours. Pick one."
+        }
+      ],
+      "yes": "You said: yes, go ahead"
+    },
+    "stale": "Live updates stopped for a moment. Trying again.",
+    "doing": {
+      "work": "working on “{title}”",
+      "files": "looking in your files for “{title}”",
+      "colleague": "working on a request for a colleague",
+      "colleagueTitle": "A request for a colleague"
+    },
+    "failed": {
+      "title": "Your live office did not load",
+      "text": "Your work is safe. Try again in a moment.",
+      "retry": "Try again"
     }
   }
 }

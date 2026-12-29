@@ -9,6 +9,7 @@ import { OfferBanner, type Package } from "@/components/site/pricing";
 import { ArrowLink, ButtonLink, Container, Eyebrow, IconBadge, Section, SectionHeader, Tag } from "@/components/site/ui";
 import { HandOff, TeamStrip, type TeamMember } from "@/components/site/demos";
 import { Waves } from "@/components/site/waves";
+import { ExampleOffice } from "@/components/office/example-office";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site.home");
@@ -69,6 +70,13 @@ export default async function HomePage() {
           </Container>
         </div>
       </section>
+
+      {/* ── The live office, as an example: made-up work, no server ── */}
+      <Section>
+        <SectionHeader eyebrow={t("officeEyebrow")} title={t("officeTitle")} lead={t("officeLead")} />
+        <ExampleOffice />
+        <p className="mt-4 text-sm text-text-muted">{t("officeHint")}</p>
+      </Section>
 
       {/* ── Six service pillars + client journey ───────────────── */}
       <Section tone="muted">

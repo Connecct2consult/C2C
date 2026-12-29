@@ -310,6 +310,17 @@ class Agent(Base):
     active: Mapped[bool] = mapped_column(Boolean)
 
 
+class AgentProfile(Timestamped, Base):
+    """The name and face a company gave an AI employee (0043). Empty = the default."""
+
+    __tablename__ = "agent_profiles"
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.organizations.id"), primary_key=True)
+    agent_key: Mapped[str] = mapped_column(ForeignKey("c2c.agents.key"), primary_key=True)
+    name: Mapped[str | None] = mapped_column(Text)
+    face: Mapped[str | None] = mapped_column(Text)
+    updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("c2c.users.id"))
+
+
 class Task(Base):
     """One request to the AI team (0012). Visible only to its creator, inside their organisation."""
 

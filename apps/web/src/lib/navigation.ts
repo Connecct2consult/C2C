@@ -14,6 +14,7 @@ export type NavLabel =
   | "navFinance"
   | "navCredits"
   | "navCommand"
+  | "navTeam"
   | "navApprovals"
   | "navMetrics"
   | "navNew"
@@ -52,6 +53,7 @@ export function orgNav(orgId: string): NavItem[] {
   return [
     { label: "navOverview", href: `/app/orgs/${orgId}`, icon: "layers" },
     { label: "navCommand", href: `/app/orgs/${orgId}/command`, icon: "spark", requires: "tasks.read" },
+    { label: "navTeam", href: `/app/orgs/${orgId}/team`, icon: "users", requires: "tasks.read" },
     { label: "navApprovals", href: `/app/orgs/${orgId}/approvals`, icon: "clipboard", requires: "tasks.create" },
     { label: "navClients", href: `/app/orgs/${orgId}/clients`, icon: "handshake", requires: "business.read", section: "records" },
     { label: "navProjects", href: `/app/orgs/${orgId}/projects`, icon: "briefcase", requires: "business.read", section: "records" },
@@ -121,6 +123,7 @@ const ORG_PAGES: Record<string, NavLabel> = {
   finance: "navFinance",
   credits: "navCredits",
   command: "navCommand",
+  team: "navTeam",
   approvals: "navApprovals",
 };
 

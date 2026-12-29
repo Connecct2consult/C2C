@@ -11,14 +11,14 @@ import json
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import case, func, select, text
+from sqlalchemy import and_, case, func, or_, select, text
 from sqlalchemy.exc import DBAPIError
 
 from c2c_api.ai import credits, orchestrator
@@ -29,6 +29,8 @@ from c2c_api.core.errors import Conflict, Forbidden, NotFound
 from c2c_api.db.models import Agent, AgentMemory, CreditTransaction, Task, TaskEvent, TaskStep, UsageRecord
 from c2c_api.modules.billing.features import require_feature
 from c2c_api.modules.tasks import attachments, export
+from c2c_api.modules.tasks.timeline import EventOut, event_out, file_names
+from c2c_api.modules.team import names
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["tasks"])
 
@@ -60,6 +62,11 @@ class TaskIn(BaseModel):
     follows_task_id: uuid.UUID | None = None
     # Company files to give the AI team (E6-2): ones this person may see, with their text read.
     attachment_ids: Annotated[list[uuid.UUID], Field(max_length=MAX_ATTACHMENTS)] = []
+    # The AI employee it is for, chosen by the person. While that one still works on an earlier
+    # request of theirs, this one waits and starts next.
+    agent_key: Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")] | None = None
+    # The request whose question this answers.
+    answers_task_id: uuid.UUID | None = None
 
     @field_validator("attachment_ids")
     @classmethod
@@ -99,13 +106,6 @@ class StepOut(BaseModel):
     tool_calls: int
     attempts: int
     error: str | None
-
-
-class EventOut(BaseModel):
-    id: int
-    at: datetime
-    type: str
-    message: str
 
 
 class SourceOut(BaseModel):
@@ -151,7 +151,9 @@ class TaskOut(TaskSummaryOut):
 
 class AgentOut(BaseModel):
     key: str
-    name: str
+    name: str  # what this company calls it
+    title: str  # its job title, e.g. "Finance AI"
+    face: str
     description: str
     kind: str
 
@@ -260,19 +262,18 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
     steps = (
         await ctx.session.execute(select(TaskStep).where(TaskStep.task_id == t.id).order_by(TaskStep.position))
     ).scalars()
-    events = (
-        await ctx.session.execute(
-            select(TaskEvent).where(TaskEvent.task_id == t.id).order_by(TaskEvent.id.desc()).limit(EVENT_LIMIT)
-        )
-    ).scalars()
+    newest = select(TaskEvent).where(TaskEvent.task_id == t.id).order_by(TaskEvent.id.desc()).limit(EVENT_LIMIT)
+    events = list((await ctx.session.execute(newest)).scalars())[::-1]
+    files = await file_names(ctx.session, events)
     earlier, follow_ups = await _thread(ctx, t)
+    staff = await names.load(ctx.session, ctx.org_id)
     return TaskOut(
         **_summary(t).model_dump(),
         earlier=earlier,
         follow_ups=follow_ups,
         request=t.request,
-        result=t.result,
-        error=t.error,
+        result=names.in_answer(t.result, staff) if t.result else t.result,
+        error=names.in_message(t.error, staff) if t.error else t.error,
         failure_kind=t.failure_kind,
         can_retry=t.status == "failed" and (t.failure_kind or "internal") in orchestrator.RETRYABLE,
         input_tokens=t.input_tokens,
@@ -300,7 +301,7 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
             )
             for s in steps
         ],
-        events=[EventOut(id=e.id, at=e.at, type=e.type, message=e.message) for e in reversed(list(events))],
+        events=[event_out(e, staff, files) for e in events],
         sources=await _sources(ctx, t),
         attachments=await _attachments(ctx, t.id),
         attachments_cut=bool(
@@ -317,10 +318,12 @@ async def _out(ctx: OrgContext, t: Task) -> TaskOut:
 @router.get("/agents", response_model=list[AgentOut])
 async def list_agents(ctx: OrgContext = READ) -> list[AgentOut]:
     """The AI employees available to this organisation."""
-    rows = (
-        await ctx.session.execute(select(Agent).where(Agent.active.is_(True)).order_by(Agent.kind, Agent.name))
-    ).scalars()
-    return [AgentOut(key=a.key, name=a.name, description=a.description, kind=a.kind) for a in rows]
+    staff = await names.load(ctx.session, ctx.org_id)
+    return [
+        AgentOut(key=e.key, name=e.name, title=e.title, face=e.face, description=e.description, kind=e.kind)
+        for e in staff.values()
+        if e.active
+    ]
 
 
 @router.post("/tasks", response_model=TaskOut, status_code=status.HTTP_202_ACCEPTED)
@@ -331,7 +334,10 @@ async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
         earlier = await _get(ctx, body.follows_task_id)  # only your own requests are visible (RLS)
         if earlier.status != "completed":
             raise Conflict("Only a finished request can be followed up. Wait for its answer first.")
+    agent_key = await _addressee(ctx, body)
     await _check_attachments(ctx, body.attachment_ids)
+    # Locked until this request is saved, so that work cannot end unseen in between.
+    busy_with = await _busy_with(ctx, agent_key) if agent_key else None
     task = Task(
         id=uuid.uuid4(),
         org_id=ctx.org_id,
@@ -364,14 +370,90 @@ async def create_task(body: TaskIn, ctx: OrgContext = CREATE) -> TaskOut:
                 data={"count": n},
             )
         )
-    # Set credits aside before anything runs; refused (402) when the company has too few left.
-    await credits.reserve(ctx.session, task.id, 0)
+    _tell_who(ctx, body, task.id, agent_key, busy_with)
+    if busy_with is None:
+        # Set credits aside before anything runs; refused (402) when the company has too few left.
+        # A waiting request does this when it starts (orchestrator._load).
+        await credits.reserve(ctx.session, task.id, 0)
     await ctx.session.refresh(task)
     await audit.record(ctx.actor, "task.create", org_id=ctx.org_id, target_type="task", target_id=task.id)
     out = await _out(ctx, task)
     await ctx.session.commit()
-    orchestrator.schedule(task.id, ctx.org_id, ctx.actor.user.id)
+    if busy_with is None:  # otherwise it starts when that one ends (orchestrator.start_waiting)
+        orchestrator.schedule(task.id, ctx.org_id, ctx.actor.user.id)
     return out
+
+
+async def _addressee(ctx: OrgContext, body: TaskIn) -> str | None:
+    """The specialist this request is for: the one the person chose, or the one whose question it
+    answers. None = the Executive AI decides."""
+    key = body.agent_key
+    if body.answers_task_id is not None:
+        asked = await _get(ctx, body.answers_task_id)
+        if asked.status != "needs_input":
+            raise Conflict("The AI team is not waiting for an answer on this request.")
+        if key is None:
+            key = await ctx.session.scalar(
+                select(TaskEvent.data["agent"].as_string())
+                .where(TaskEvent.task_id == asked.id, TaskEvent.type == "task.addressed")
+                .limit(1)
+            )
+    if key is None:
+        return None
+    agent = await ctx.session.scalar(select(Agent).where(Agent.key == key, Agent.active.is_(True)))
+    if agent is None:
+        raise Conflict("This AI employee is not available yet. Send your request to the Executive AI instead.")
+    return agent.key if agent.kind == "specialist" else None
+
+
+async def _busy_with(ctx: OrgContext, agent_key: str) -> Task | None:
+    """This person's newest request that the AI employee still has to finish a part of."""
+    open_tasks = (
+        await ctx.session.execute(
+            select(Task)
+            .where(
+                Task.org_id == ctx.org_id,
+                Task.created_by == ctx.actor.user.id,
+                or_(
+                    Task.status == "queued",
+                    # A run that stopped would never let the next one start.
+                    and_(Task.status == "running", Task.updated_at > datetime.now(UTC) - orchestrator.STALE_AFTER),
+                ),
+            )
+            .order_by(Task.created_at.desc())
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalars()
+    for t in open_tasks:
+        events: Sequence[Any] = (
+            await ctx.session.execute(
+                select(TaskEvent.type, TaskEvent.data).where(
+                    TaskEvent.task_id == t.id,
+                    TaskEvent.type.in_(("task.addressed", "plan.shared", "step.started", "step.completed")),
+                )
+            )
+        ).all()
+        named = {
+            type_ for type_, d in events if d.get("agent") == agent_key or agent_key in list(d.get("agents") or [])
+        }
+        if named and "step.completed" not in named:
+            return t
+    return None
+
+
+def _tell_who(ctx: OrgContext, body: TaskIn, task_id: uuid.UUID, agent_key: str | None, busy: Task | None) -> None:
+    """On the timeline: who the request is for, what it waits for and which question it answers."""
+
+    def add(on: uuid.UUID, type_: str, message: str, **data: str) -> None:
+        ctx.session.add(TaskEvent(task_id=on, org_id=ctx.org_id, type=type_, message=message, data=data))
+
+    if agent_key:
+        add(task_id, "task.addressed", "You chose who should do this.", agent=agent_key)
+    if agent_key and busy:
+        add(task_id, "task.waiting", "This starts after the work before it.", agent=agent_key, after=str(busy.id))
+    if body.answers_task_id:
+        add(body.answers_task_id, "task.answered", "You answered the question.", by=str(task_id))
 
 
 @router.get("/tasks", response_model=list[TaskSummaryOut])
@@ -382,7 +464,7 @@ async def list_tasks(ctx: OrgContext = READ) -> list[TaskSummaryOut]:
     return [_summary(t) for t in rows.scalars()]
 
 
-async def _recover(ctx: OrgContext, task: Task) -> Literal["none", "resumed", "failed"]:
+async def recover(ctx: OrgContext, task: Task) -> Literal["none", "resumed", "failed"]:
     """Picks up a request whose run was interrupted (the server stopped while it ran, for example
     during a deploy) when its creator looks at it: it continues from its first unfinished step, at
     most MAX_RESUMES times; after that it is marked failed and can be tried again (E4-3). The
@@ -454,7 +536,7 @@ async def _after_recover(ctx: OrgContext, task: Task, outcome: str) -> None:
 @router.get("/tasks/{task_id}", response_model=TaskOut)
 async def get_task(task_id: uuid.UUID, ctx: OrgContext = READ) -> TaskOut:
     task = await _get(ctx, task_id)
-    outcome = await _recover(ctx, task)
+    outcome = await recover(ctx, task)
     out = await _out(ctx, task)
     await _after_recover(ctx, task, outcome)
     return out
@@ -471,7 +553,8 @@ async def export_task(task_id: uuid.UUID, format: export.Format = Query(...), ct
     task = await _get(ctx, task_id)
     if task.status != "completed" or not task.result:
         raise Conflict("Only a finished answer can be downloaded.")
-    doc = export.document(task.title, task.created_at, task.result)
+    staff = await names.load(ctx.session, ctx.org_id)
+    doc = export.document(task.title, task.created_at, names.in_answer(task.result, staff))
     content = await asyncio.to_thread(export.render, doc, format)
     name = export.filename(task.title, task.created_at, format)
     await audit.record(
@@ -716,11 +799,13 @@ async def stream_task(
     ``done`` with the final status. Sends nothing about other tasks. After a dropped connection the
     browser sends Last-Event-ID and continues from there."""
     task = await _get(ctx, task_id)  # 404 unless this person may see the task
-    await _after_recover(ctx, task, await _recover(ctx, task))
+    await _after_recover(ctx, task, await recover(ctx, task))
     start = after
     if last_event_id and last_event_id.isdigit():
         start = max(start, int(last_event_id))
     who = orchestrator.Who(task_id=task_id, org_id=ctx.org_id, user_id=ctx.actor.user.id)
+    async with orchestrator.task_session(who) as s:
+        staff = await names.load(s, ctx.org_id)
 
     async def events() -> AsyncIterator[str]:
         last, opened, pinged = start, time.monotonic(), time.monotonic()
@@ -739,12 +824,13 @@ async def stream_task(
                     .scalars()
                     .all()
                 )
+                files = await file_names(s, rows)
             if task is None:  # access removed meanwhile
                 yield _sse("done", {"status": "gone"})
                 return
             for e in rows:
                 last = e.id
-                yield _sse("progress", {"id": e.id, "at": e.at, "type": e.type, "message": e.message}, e.id)
+                yield _sse("progress", event_out(e, staff, files).model_dump(mode="json"), e.id)
             if task.status in FINISHED and not rows:
                 yield _sse("done", {"status": task.status})
                 return

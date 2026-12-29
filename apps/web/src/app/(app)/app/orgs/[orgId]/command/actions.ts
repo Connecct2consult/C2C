@@ -67,16 +67,10 @@ export async function followUpTask(
   redirect(`/app/orgs/${orgId}/command/${task.id}`);
 }
 
-/** Answers the AI team's question on a task that needs input: starts a new task that carries the
- *  first request, the question and the answer (the API has no way to continue a task), then opens it. */
-export async function answerTask(orgId: string, taskId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  if (!isUuid(orgId) || !isUuid(taskId)) return { error: (await getTranslations("common"))("invalidRequest") };
+/** Starts a new task that carries the first request, the question and the answer (the API has no way
+ *  to continue a task), and marks the question as answered. */
+async function sendAnswer(orgId: string, taskId: string, answer: string): Promise<{ task: Task } | { error: string }> {
   const t = await getTranslations("command");
-  const answer = String(formData.get("answer") ?? "").trim();
-  if (answer.length < 2) return { fieldErrors: { answer: t("answer.short") } };
-  if (answer.length > ANSWER_MAX) return { fieldErrors: { answer: t("answer.long", { max: ANSWER_MAX }) } };
-
-  let task: Task;
   try {
     const asked = await api<Task>(`/v1/orgs/${orgId}/tasks/${taskId}`);
     if (asked.status !== "needs_input" || !asked.result) return { error: t("answer.notWaiting") };
@@ -84,12 +78,63 @@ export async function answerTask(orgId: string, taskId: string, _prev: FormState
       asked: t("answer.askedLabel"),
       answer: t("answer.answerLabel"),
     });
-    task = await api<Task>(`/v1/orgs/${orgId}/tasks`, { method: "POST", body: JSON.stringify({ request }) });
+    const body = JSON.stringify({ request, answers_task_id: taskId });
+    return { task: await api<Task>(`/v1/orgs/${orgId}/tasks`, { method: "POST", body }) };
+  } catch (e) {
+    return { error: await apiMessage(e) };
+  }
+}
+
+/** Answers the AI team's question on a task that needs input, and opens the task that goes on with it. */
+export async function answerTask(orgId: string, taskId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  if (!isUuid(orgId) || !isUuid(taskId)) return { error: (await getTranslations("common"))("invalidRequest") };
+  const t = await getTranslations("command");
+  const answer = String(formData.get("answer") ?? "").trim();
+  if (answer.length < 2) return { fieldErrors: { answer: t("answer.short") } };
+  if (answer.length > ANSWER_MAX) return { fieldErrors: { answer: t("answer.long", { max: ANSWER_MAX }) } };
+
+  const sent = await sendAnswer(orgId, taskId, answer);
+  if ("error" in sent) return sent;
+  revalidatePath(`/app/orgs/${orgId}/command`);
+  redirect(`/app/orgs/${orgId}/command/${sent.task.id}`);
+}
+
+/** From the live office: a new request, for one AI employee when named, or about finished work. The
+ *  office shows it by itself, so no page opens. */
+export async function sendFromOffice(
+  orgId: string,
+  message: { text: string; agent?: string; follows?: string },
+): Promise<{ error?: string }> {
+  const { text, agent, follows } = message;
+  if (!isUuid(orgId) || (follows !== undefined && !isUuid(follows)) || (agent !== undefined && !/^[a-z_]{2,40}$/.test(agent))) {
+    return { error: (await getTranslations("common"))("invalidRequest") };
+  }
+  const request = String(text).trim();
+  const problem = requestProblem(request);
+  if (problem) return { error: (await getTranslations("command"))(`errors.${problem}`) };
+  try {
+    await api<Task>(`/v1/orgs/${orgId}/tasks`, {
+      method: "POST",
+      body: JSON.stringify({ request, agent_key: agent, follows_task_id: follows }),
+    });
   } catch (e) {
     return { error: await apiMessage(e) };
   }
   revalidatePath(`/app/orgs/${orgId}/command`);
-  redirect(`/app/orgs/${orgId}/command/${task.id}`);
+  return {};
+}
+
+/** From the live office: answers a question of the AI team without leaving the page. */
+export async function replyFromOffice(orgId: string, taskId: string, text: string): Promise<{ error?: string }> {
+  if (!isUuid(orgId) || !isUuid(taskId)) return { error: (await getTranslations("common"))("invalidRequest") };
+  const t = await getTranslations("command");
+  const answer = String(text).trim();
+  if (answer.length < 2) return { error: t("answer.short") };
+  if (answer.length > ANSWER_MAX) return { error: t("answer.long", { max: ANSWER_MAX }) };
+  const sent = await sendAnswer(orgId, taskId, answer);
+  if ("error" in sent) return sent;
+  revalidatePath(`/app/orgs/${orgId}/command`);
+  return {};
 }
 
 /** Runs a failed task again from where it stopped (finished steps are not repeated). */

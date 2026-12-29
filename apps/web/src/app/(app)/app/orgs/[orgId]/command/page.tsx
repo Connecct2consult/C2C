@@ -10,7 +10,7 @@ import { formatCredits, formatDateTime } from "@/lib/format";
 import { uiPermissions } from "@/lib/navigation";
 import type { Approval } from "@/lib/approvals";
 import { ATTACH_LIST, type FilePage, attachable } from "@/lib/files";
-import { type Agent, type Credits, type TaskSummary, statusKey, statusTone } from "@/lib/tasks";
+import { type Agent, type Credits, type TaskSummary, fullName, statusKey, statusTone } from "@/lib/tasks";
 import type { Me } from "@/lib/types";
 import { AskForm } from "./ask-form";
 
@@ -51,6 +51,7 @@ async function CommandCenter({ params, searchParams }: Props) {
     throw e;
   }
   const t = await getTranslations("command");
+  const lead = agents.find((a) => a.kind === "executive");
   const base = `/app/orgs/${orgId}/command`;
   const canCreate = perms.has("tasks.create");
   const credit = (n: number) => formatCredits(n);
@@ -60,7 +61,9 @@ async function CommandCenter({ params, searchParams }: Props) {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl text-navy">{t("title")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-muted">{t("intro")}</p>
+        <p className="mt-1 max-w-2xl text-sm text-text-muted">
+          {t("intro", { lead: lead ? fullName(lead) : t("teamTitle") })}
+        </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -147,7 +150,7 @@ async function CommandCenter({ params, searchParams }: Props) {
           <ul className="flex flex-col gap-3">
             {agents.map((a) => (
               <li key={a.key} className="flex gap-3 rounded-2xl glass-card p-4">
-                <AgentBot agentKey={a.key} state="idle" lead={a.kind === "executive"} size="sm" />
+                <AgentBot face={a.face} />
                 <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-navy">
                   <span>{a.name}</span>
@@ -157,6 +160,7 @@ async function CommandCenter({ params, searchParams }: Props) {
                     </span>
                   ) : null}
                 </p>
+                <p className="text-xs text-text-muted">{a.title}</p>
                 <p className="mt-1 text-xs text-text-muted">{a.description}</p>
                 </div>
               </li>

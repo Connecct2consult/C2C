@@ -101,7 +101,11 @@ async def _scenario(client, admin_conn, app_conn) -> None:  # type: ignore[no-un
     pending = next(a for a in mine if a["status"] == "pending")
     restricted = next(a for a in mine if a["status"] == "restricted")
     assert pending["summary"] == "Change project 'Audit 2026' from active to completed"
-    assert pending["agent_name"] == "Business Analyst AI"
+    assert (pending["agent_name"], pending["agent_title"], pending["agent_face"]) == (
+        "Maya",
+        "Business Analyst AI",
+        "maya",
+    )
 
     # Who may see and decide.
     assert (
@@ -141,6 +145,10 @@ async def _scenario(client, admin_conn, app_conn) -> None:  # type: ignore[no-un
     asked = "Change project 'Audit 2026' from active to completed"
     assert await notes(owner, "approval.requested") == [(asked, None)]
     assert await notes(manager, "approval.requested") == [(asked, None)]
+    # Each person reads which AI employee asked, by the name their company gave it (0043).
+    seen = (await client.get("/v1/me/notifications", headers=manager.headers)).json()["items"]
+    who = [(n["agent_name"], n["agent_title"], n["agent_face"]) for n in seen if n["kind"] == "approval.requested"]
+    assert who == [("Maya", "Business Analyst AI", "maya")]
     assert await notes(employee, "approval.requested") == []  # the person who asked, and no approval rights
     assert await notes(employee, "approval.decided") == [(asked, "executed")]
     assert await notes(owner, "approval.decided") == []

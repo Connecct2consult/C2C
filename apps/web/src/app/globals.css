@@ -241,6 +241,22 @@ html, body {
     var(--c2c-bg);
 }
 
+/* Each AI employee's robot has its own colour (components/app/agent-bot.tsx); lighter in dark mode. */
+:root { --bot-line: #1c2a40; --bot-shell: #ffffff; --bot-screen: #0b1426; --bot-laptop: #8794ab; }
+.dark { --bot-line: #dfe6f2; --bot-shell: #dfe6f2; --bot-laptop: #7485a3; }
+.bot-adam { --bot: #1f3d73; --bot-deep: #142b50; --bot-glow: #9cc0ff; }
+.bot-maya { --bot: #7a52c7; --bot-deep: #573697; --bot-glow: #d3bcff; }
+.bot-sarah { --bot: #d26061; --bot-deep: #a94d4c; --bot-glow: #ffc2bd; }
+.bot-david { --bot: #2f8f66; --bot-deep: #1f6a4a; --bot-glow: #b4f2d3; }
+.bot-omar { --bot: #2a8be0; --bot-deep: #1b66ab; --bot-glow: #b3deff; }
+.bot-emma { --bot: #ecb43a; --bot-deep: #b98312; --bot-glow: #ffe6a3; }
+.dark .bot-adam { --bot: #4d72b8; --bot-deep: #2f4f8c; }
+.dark .bot-maya { --bot: #9a74e3; --bot-deep: #6b48b3; }
+.dark .bot-sarah { --bot: #e07b79; --bot-deep: #b25553; }
+.dark .bot-david { --bot: #46a97d; --bot-deep: #2c7d5a; }
+.dark .bot-omar { --bot: #4ba3f0; --bot-deep: #2a78c0; }
+.dark .bot-emma { --bot: #f3c352; --bot-deep: #c2912a; }
+
 /* AI employee bots on the dashboard roster. The only looping motion in the app, and only while an
    employee is actually working (it tells you something is live); still for everyone else and for
    reduced motion (see the media query below). */
@@ -261,10 +277,17 @@ html, body {
   to { opacity: 1; transform: none; }
 }
 .bot-working { animation: c2c-bot-bob 1.8s ease-in-out infinite; }
+.bot-hand { animation: c2c-bot-bob 0.6s ease-in-out infinite; }
+.bot-hand + .bot-hand { animation-delay: 0.3s; }
 .bot-working .bot-eye { transform-box: fill-box; transform-origin: center; animation: c2c-bot-blink 3.6s ease-in-out infinite; }
 .typing-dot { animation: c2c-typing 1.2s ease-in-out infinite; }
 .typing-dot:nth-child(2) { animation-delay: 0.15s; }
 .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+/* Live office (components/office): the small moving sign on a current step and on a busy name. */
+@keyframes c2c-office-now {
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--bot) 26%, transparent); }
+}
+.office-now { animation: c2c-office-now 1.2s ease-in-out infinite; }
 .bubble-in { animation: c2c-bubble-in 0.5s var(--ease-out-soft) both; animation-delay: var(--d, 0ms); }
 
 /* Above-the-fold entrance: staggered with --d (delay). */

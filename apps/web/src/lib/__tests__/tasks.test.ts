@@ -39,8 +39,8 @@ describe("tasks", () => {
     expect(long).toContain("My answer:");
   });
   it("names AI employees and offers 'try again' only after a failure", () => {
-    const agents = [{ key: "finance", name: "Finance AI", description: "", kind: "specialist" }];
-    expect(agentName(agents, "finance")).toBe("Finance AI");
+    const agents = [{ key: "finance", name: "David", title: "Finance AI", face: "david", description: "", kind: "specialist" }];
+    expect(agentName(agents, "finance")).toBe("David (Finance AI)");
     expect(agentName(agents, "retired")).toBe("retired");
     expect(canRetry({ status: "failed" })).toBe(true);
     expect(canRetry({ status: "completed" })).toBe(false);

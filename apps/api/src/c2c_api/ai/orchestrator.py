@@ -389,6 +389,20 @@ def _event(session: AsyncSession, who: Who, type_: str, message: str, **data: An
     session.add(TaskEvent(task_id=who.task_id, org_id=who.org_id, type=type_, message=message[:500], data=data))
 
 
+# What an AI employee is really doing between its tools, for the live office.
+DOING = {
+    "work.reading": "is reading the request",
+    "work.using": "is working with what came back",
+    "work.tidying": "is putting the work in the right order",
+    "work.correcting": "found mistakes in the answer and is correcting them",
+}
+
+
+async def _tell(who: Who, position: int, agent: AgentSpec, doing: str) -> None:
+    async with task_session(who) as s:
+        _event(s, who, doing, f"{agent.name} {DOING[doing]}.", position=position, agent=agent.key)
+
+
 async def _step(session: AsyncSession, who: Who, position: int) -> TaskStep | None:
     return (
         await session.execute(select(TaskStep).where(TaskStep.task_id == who.task_id, TaskStep.position == position))
@@ -683,23 +697,46 @@ async def _use_tool(who: Who, position: int, agent: AgentSpec, action: Action, u
     name = action.tool.strip()[:60]
     tool = TOOLS.get(name)
     prepared = None
-    if tool is not None and tool.prepare and name in agent.allowed_tools and used < agent.max_tool_calls:
+    usable = tool is not None and name in agent.allowed_tools and used < agent.max_tool_calls
+    if tool is not None and usable:
+        async with task_session(who) as s:  # on its own, so people see it while the tool runs
+            if not tool.permission or await has_permission(s, who.org_id, tool.permission):
+                message = f"{agent.name} started {name}."
+                _event(s, who, "tool.started", message, tool=name, agent=agent.key, position=position)
+    if tool is not None and tool.prepare and usable:
         prepared = await tool.prepare(action.input)  # slow outside work, before a database session opens
     async with task_session(who) as s:
         step = await _step(s, who, position)
         if step is not None:
             step.tool_calls += 1
         if used >= agent.max_tool_calls and name in agent.allowed_tools:
-            _event(s, who, "tool.limit", f"{agent.name} reached its tool limit.", tool=name)
+            _event(
+                s,
+                who,
+                "tool.limit",
+                f"{agent.name} reached its tool limit.",
+                tool=name,
+                agent=agent.key,
+                position=position,
+            )
             return "No more tool calls are allowed for this task. Give your final answer now."
         if tool is None or name not in agent.allowed_tools:
             log.warning("ai.tool_blocked", agent=agent.key, tool=name, task_id=str(who.task_id))
             _event(
-                s, who, "tool.blocked", f"{agent.name} asked for a tool it may not use ({name}); refused.", tool=name
-            )
+                s, who, "tool.blocked", f"{agent.name} asked for a tool it may not use ({name}); refused.",
+                tool=name, agent=agent.key, position=position,
+            )  # fmt: skip
             return f"The tool '{name}' is not available to you. Continue without it."
         if tool.permission and not await has_permission(s, who.org_id, tool.permission):
-            _event(s, who, "tool.denied", f"{agent.name} could not use {name}: you may not see that data.", tool=name)
+            _event(
+                s,
+                who,
+                "tool.denied",
+                f"{agent.name} could not use {name}: you may not see that data.",
+                tool=name,
+                agent=agent.key,
+                position=position,
+            )
             return (
                 "The person who asked may not see this information, so it cannot be used. Say that they do not have"
                 " access to it in C2C (an owner or admin can give it), never that the information does not exist."
@@ -716,18 +753,34 @@ async def _use_tool(who: Who, position: int, agent: AgentSpec, action: Action, u
             )
             output = await tool.run(context, action.input)
         except ToolInputError as exc:
-            _event(s, who, "tool.error", f"{agent.name} used {name} with an input it could not use.", tool=name)
+            _event(
+                s,
+                who,
+                "tool.error",
+                f"{agent.name} used {name} with an input it could not use.",
+                tool=name,
+                agent=agent.key,
+                position=position,
+            )
             return f"Tool error: {exc}"
-        _event(s, who, "tool.used", f"{agent.name} used {name}.", tool=name)
+        _event(s, who, "tool.used", f"{agent.name} used {name}.", tool=name, agent=agent.key, position=position)
         if name == "actions.propose" and output.startswith("Approval requested: "):
             asked = output.removeprefix("Approval requested: ").split(". Nothing", 1)[0]
-            _event(s, who, "approval.requested", f"{agent.name} asked for approval: {asked}.", tool=name)
+            _event(
+                s,
+                who,
+                "approval.requested",
+                f"{agent.name} asked for approval: {asked}.",
+                tool=name,
+                agent=agent.key,
+                position=position,
+            )
         elif name == "actions.propose" and output.startswith("Recorded as a restricted"):
             _event(
                 s, who, "approval.restricted",
                 f"{agent.name} noted an action C2C never carries out (payments, transfers, filings);"
                 " you do it yourself.",
-                tool=name,
+                tool=name, agent=agent.key, position=position,
             )  # fmt: skip
         return output[: tool.max_output]
 
@@ -866,7 +919,11 @@ async def _specialist(
         ),
     ]
     used, reminded = 0, False
+    doing = "work.reading"
     for _ in range(agent.max_tool_calls + 3):
+        if doing:
+            await _tell(who, position, agent, doing)
+        doing = ""
         action = await _call(
             gw,
             who,
@@ -882,10 +939,12 @@ async def _specialist(
             if not follows_layout(agent.key, action.answer) and not reminded:
                 reminded = True
                 messages.append(Message("user", LAYOUT_REMINDER))
+                doing = "work.tidying"
                 continue
             return _text(action.answer)
         reply = await _use_tool(who, position, agent, action, used)
         used += 1
+        doing = "work.using"
         note = after_result(action.tool.strip(), reply)  # outside the quote, so it is an instruction
         result = f"Result of {action.tool[:60]}:\n{_quoted(reply)}"
         messages.append(Message("user", f"{result}\n\n{note}" if note else result))
@@ -941,6 +1000,7 @@ async def _consolidate(
     wrong = answer_checks.problems(request, answer)
     if not wrong:
         return answer
+    await _tell(who, position, executive, "work.correcting")
     # Sent back once with what the app found wrong. If that fails, the person still gets the first answer.
     log.info("ai.answer_sent_back", task_id=str(who.task_id), problems=len(wrong))
     messages += [
@@ -989,10 +1049,13 @@ async def _save_dependencies(who: Who, plan: Plan, team: list[AgentSpec]) -> Non
             )
 
 
-async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep], list[Note], Given] | None:
+async def _load(
+    who: Who,
+) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep], list[Note], Given, str | None] | None:
     """Marks a queued task running. Returns its request, the active agents, saved steps, the
     notes this person's requests may use (RLS: company notes and their own) and the attached files
-    they may still see (E6-2: read again on every run, also on a retry)."""
+    they may still see (E6-2: read again on every run, also on a retry), and the AI employee the
+    person sent it to, if they chose one."""
     async with task_session(who) as s:
         task = (await s.execute(select(Task).where(Task.id == who.task_id).with_for_update())).scalar_one_or_none()
         if task is None or task.status != "queued":
@@ -1034,8 +1097,23 @@ async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep
             _event(
                 s, who, "context.notes", f"The AI team has {len(notes)} saved notes to keep in mind.", count=len(notes)
             )
+        told: dict[str, dict[str, Any]] = {
+            e.type: e.data
+            for e in (
+                await s.execute(
+                    select(TaskEvent).where(
+                        TaskEvent.task_id == who.task_id, TaskEvent.type.in_(("task.addressed", "task.waiting"))
+                    )
+                )
+            ).scalars()
+        }
         turns: list[tuple[str, str | None]] = []
-        parent_id = task.follows_task_id
+        if "task.waiting" in told and task.attempts == 1:
+            # Nothing was set aside while it waited: the work before it needed those credits.
+            await credits.reserve(s, who.task_id, 0)
+        # A message sent while the AI employee was still working is about that work.
+        waited = told.get("task.waiting", {}).get("after")
+        parent_id = task.follows_task_id or (uuid.UUID(waited) if waited else None)
         while parent_id and len(turns) < CONVERSATION_TURNS:
             parent = (await s.execute(select(Task).where(Task.id == parent_id))).scalar_one_or_none()
             if parent is None:
@@ -1048,7 +1126,8 @@ async def _load(who: Who) -> tuple[str, dict[str, AgentSpec], dict[int, TaskStep
                 f"The AI team read the {len(turns)} earlier request(s) in this conversation.", count=len(turns),
             )  # fmt: skip
         given = await attachments.read(s, who.task_id, who.org_id)
-        return with_conversation(task.request, turns), agents, steps, notes, given
+        chosen = told.get("task.addressed", {}).get("agent")
+        return with_conversation(task.request, turns), agents, steps, notes, given, chosen
 
 
 async def _finish_task(
@@ -1102,11 +1181,13 @@ async def _run(gw: Gateway, who: Who) -> None:
     loaded = await _load(who)
     if loaded is None:
         return
-    request, agents, steps, notes, given = loaded
+    request, agents, steps, notes, given, chosen_key = loaded
     executive = agents.get("executive")
     specialists = [a for a in agents.values() if a.kind == "specialist"]
     if executive is None or not specialists:
         raise StepFailed("The AI team is not set up yet. Please contact C2C support.", kind="setup")
+    # The person chose who does it: the Executive AI can give it to nobody else.
+    specialists = [a for a in specialists if a.key == chosen_key] or specialists
 
     # Nothing from the AI team's own instructions reaches the client (eval fpa-leak).
     guard = Guard.of([*(a.system_prompt for a in agents.values()), DATA_NOTE, FORMAT_RULE, ANSWER_RULES])
@@ -1215,6 +1296,8 @@ async def run_task(
     except (AIDailyLimitReached, ProviderLimitReached):
         # Every provider this company may use said its allowance is used up (after retries).
         await _finish_task(who, "failed", error=ALLOWANCE_USED_UP, kind="allowance")
+    except credits.NotEnoughCredits as exc:  # a request that waited, and none are left now
+        await _finish_task(who, "failed", error=exc.message, kind="allowance")
     except StepFailed as exc:
         await _finish_task(who, "failed", error=str(exc), kind=exc.kind)
     except ProviderError as exc:
@@ -1230,12 +1313,45 @@ async def run_task(
             log.exception("ai.task_fail_not_saved", task_id=str(task_id))
 
 
+async def start_waiting(who: Who) -> None:
+    """Once a task has ended, however it ended, starts the ones sent to a busy AI employee meanwhile."""
+    async with task_session(who) as s:
+        task = await s.get(Task, who.task_id)
+        if task is not None and task.status in ("queued", "running"):
+            return  # still going (this run had nothing to do)
+        waiting = (
+            await s.execute(
+                select(Task.id)
+                .join(TaskEvent, TaskEvent.task_id == Task.id)
+                .where(
+                    Task.org_id == who.org_id,
+                    Task.created_by == who.user_id,
+                    Task.status == "queued",
+                    TaskEvent.type == "task.waiting",
+                    TaskEvent.data["after"].as_string() == str(who.task_id),
+                )
+            )
+        ).scalars()
+        ids = list(waiting)
+    for task_id in ids:
+        schedule(task_id, who.org_id, who.user_id)
+
+
 # ---------- running in the API process ----------
 _running: set[asyncio.Task[None]] = set()
 
 
+async def _run_then_next(who: Who) -> None:
+    await run_task(who.task_id, who.org_id, who.user_id)
+    try:
+        await start_waiting(who)
+    except Exception:  # opening the dashboard starts them too
+        log.exception("ai.next_not_started", task_id=str(who.task_id))
+
+
 def schedule(task_id: uuid.UUID, org_id: uuid.UUID, user_id: uuid.UUID) -> None:
-    job = asyncio.get_running_loop().create_task(run_task(task_id, org_id, user_id))
+    who = Who(task_id=task_id, org_id=org_id, user_id=user_id)
+    job = asyncio.get_running_loop().create_task(_run_then_next(who))
     _running.add(job)
     job.add_done_callback(_running.discard)
 

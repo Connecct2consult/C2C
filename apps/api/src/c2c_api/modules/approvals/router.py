@@ -19,10 +19,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from c2c_api.ai import actions
+from c2c_api.ai.tools import has_permission
 from c2c_api.core import audit, notify
 from c2c_api.core.deps import OrgContext, require
 from c2c_api.core.errors import Conflict, Forbidden, NotFound
-from c2c_api.db.models import Agent, ApprovalDecision, ApprovalPolicy, ApprovalRequest, User
+from c2c_api.db.models import ApprovalDecision, ApprovalPolicy, ApprovalRequest, User
+from c2c_api.modules.team import names
 
 router = APIRouter(prefix="/v1/orgs/{org_id}/approvals", tags=["approvals"])
 
@@ -50,7 +52,9 @@ class ApprovalOut(BaseModel):
     summary: str
     status: Status
     agent_key: str | None
-    agent_name: str | None
+    agent_name: str | None  # what this company calls it
+    agent_title: str | None  # its job title, e.g. "Finance AI"
+    agent_face: str | None
     task_id: str | None
     requested_by: str
     requested_by_name: str | None
@@ -101,7 +105,7 @@ class _Known:
     """What showing requests needs from other tables, read once for all of them."""
 
     people: dict[uuid.UUID, User]
-    agents: dict[str, str]  # key -> name
+    agents: names.Staff
     self_allowed: set[str]  # action types the person who asked may approve themselves
 
 
@@ -109,13 +113,12 @@ async def _known(ctx: OrgContext, rows: Sequence[ApprovalRequest], decisions: Se
     s = ctx.session
     users = {r.requested_by for r in rows} | {r.decided_by for r in rows if r.decided_by}
     users |= {d.decided_by for d in decisions}
-    keys = {r.agent_key for r in rows if r.agent_key}
     people = (await s.execute(select(User).where(User.id.in_(users)))).scalars().all()
-    agents = (await s.execute(select(Agent.key, Agent.name).where(Agent.key.in_(keys)))).all()
+    agents = await names.load(s, ctx.org_id)
     allowed = select(ApprovalPolicy.action_type).where(
         ApprovalPolicy.org_id == ctx.org_id, ApprovalPolicy.allow_self_approval
     )
-    return _Known({u.id: u for u in people}, {k: n for k, n in agents}, set((await s.execute(allowed)).scalars()))
+    return _Known({u.id: u for u in people}, agents, set((await s.execute(allowed)).scalars()))
 
 
 async def _detail(ctx: OrgContext, r: ApprovalRequest) -> ApprovalDetail:
@@ -146,6 +149,7 @@ async def _detail(ctx: OrgContext, r: ApprovalRequest) -> ApprovalDetail:
 
 
 def _out(ctx: OrgContext, r: ApprovalRequest, known: _Known) -> ApprovalOut:
+    agent = known.agents.get(r.agent_key) if r.agent_key else None
     mine = r.requested_by == ctx.actor.user.id
     can_decide = (
         r.status == "pending"
@@ -162,7 +166,9 @@ def _out(ctx: OrgContext, r: ApprovalRequest, known: _Known) -> ApprovalOut:
             "summary": r.summary,
             "status": r.status,
             "agent_key": r.agent_key,
-            "agent_name": known.agents.get(r.agent_key) if r.agent_key else None,
+            "agent_name": agent.name if agent else None,
+            "agent_title": agent.title if agent else None,
+            "agent_face": agent.face if agent else None,
             "task_id": str(r.task_id) if r.task_id else None,
             "requested_by": str(r.requested_by),
             "requested_by_name": _name(known.people.get(r.requested_by)),
@@ -192,6 +198,16 @@ async def list_approvals(
     rows = (await ctx.session.execute(stmt.order_by(ApprovalRequest.created_at.desc()).limit(limit))).scalars().all()
     known = await _known(ctx, rows, [])
     return [_out(ctx, r, known) for r in rows]
+
+
+async def waiting_for(ctx: OrgContext, limit: int = 20) -> list[ApprovalOut]:
+    """What waits for this person's decision, oldest first (the live office)."""
+    if not await has_permission(ctx.session, ctx.org_id, "approvals.decide"):
+        return []
+    pending = select(ApprovalRequest).where(ApprovalRequest.org_id == ctx.org_id, ApprovalRequest.status == "pending")
+    rows = (await ctx.session.execute(pending.order_by(ApprovalRequest.created_at).limit(200))).scalars().all()
+    known = await _known(ctx, rows, [])
+    return [a for a in (_out(ctx, r, known) for r in rows) if a.can_decide][:limit]
 
 
 @router.get("/policies", response_model=list[PolicyOut])

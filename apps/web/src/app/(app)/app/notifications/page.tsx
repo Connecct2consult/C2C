@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { AgentBot } from "@/components/app/agent-bot";
 import { LoadingText } from "@/components/loading";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { type AppNotification, NOTIFICATIONS_PAGE_SIZE, kindKey, notificationHref } from "@/lib/notifications";
+import { fullName } from "@/lib/tasks";
 import type { ApiSchemas } from "@/lib/types";
 import { markAllRead, openNotification, savePreferences } from "./actions";
 
@@ -45,6 +47,7 @@ async function Notifications({ searchParams }: Pick<Props, "searchParams">) {
     const detail = n.detail ?? "";
     return t(`kind.${kindKey(n.kind)}`, {
       subject: n.subject ?? "",
+      agent: n.agent_name && n.agent_title ? fullName({ name: n.agent_name, title: n.agent_title }) : "none",
       status: b.has(`options.status.${detail}`) ? b(`options.status.${detail}`) : detail,
       role: roles.has(detail) ? roles(detail) : detail,
       kind: t.has(`supportKinds.${detail}`) ? t(`supportKinds.${detail}`) : t("supportKinds.clients"),
@@ -107,6 +110,7 @@ async function Notifications({ searchParams }: Pick<Props, "searchParams">) {
                     aria-hidden="true"
                     className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-accent"}`}
                   />
+                  {n.agent_face ? <AgentBot face={n.agent_face} className="size-8" /> : null}
                   <div className="min-w-0">
                     <p className={`break-words ${n.read_at ? "" : "font-medium"}`}>
                       {n.read_at ? null : <span className="sr-only">{t("unreadMark")}: </span>}

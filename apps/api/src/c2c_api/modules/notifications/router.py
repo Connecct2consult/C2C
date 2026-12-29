@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import insert
 from c2c_api.core.deps import Actor, get_actor
 from c2c_api.core.errors import NotFound
 from c2c_api.db.models import Notification, NotificationPreference, Organization
+from c2c_api.modules.team.names import default_face, default_name
 
 router = APIRouter(prefix="/v1/me", tags=["notifications"])
 
@@ -61,6 +62,9 @@ class NotificationOut(BaseModel):
     entity_id: uuid.UUID | None
     subject: str | None
     detail: str | None
+    agent_name: str | None = None  # the AI employee an approval is about, as this company calls it
+    agent_title: str | None = None
+    agent_face: str | None = None
     created_at: datetime
     read_at: datetime | None
 
@@ -114,6 +118,10 @@ async def list_notifications(
             .offset(offset)
         )
     ).all()
+    asked = await actor.session.execute(
+        text("SELECT * FROM c2c.notification_agents(CAST(:ids AS uuid[]))"), {"ids": [n.id for n, _ in rows]}
+    )
+    who = {r.notification_id: r for r in asked}
     items = [
         NotificationOut(
             id=n.id,
@@ -123,6 +131,11 @@ async def list_notifications(
             entity_id=n.entity_id,
             subject=n.subject,
             detail=n.detail,
+            agent_name=(who[n.id].agent_name or default_name(who[n.id].agent_key, who[n.id].agent_title))
+            if n.id in who
+            else None,
+            agent_title=who[n.id].agent_title if n.id in who else None,
+            agent_face=(who[n.id].agent_face or default_face(who[n.id].agent_key)) if n.id in who else None,
             created_at=n.created_at,
             read_at=n.read_at,
         )
