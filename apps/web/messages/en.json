@@ -412,8 +412,8 @@
       "account": "Account",
       "legal": "Legal",
       "createAccount": "Create account",
-      "contactLine": "Office address, email and phone: to be confirmed",
-      "rights": "© Connect2Consult. Legal entity name to be confirmed.",
+      "contactLine": "Connect2Consult LLC · Albuquerque Plaza, Office 806, 201 Third Street NW, Albuquerque, NM 87102, United States",
+      "rights": "© Connect2Consult LLC.",
       "disclaimer": "Regulated services (such as tax, legal, audit and company formation) are delivered by appropriately licensed partner firms. Nothing on this website is legal, tax or investment advice.",
       "privacy": "Privacy Policy",
       "terms": "Terms of Service",
@@ -2358,6 +2358,7 @@
       "detailsTitle": "Other ways to reach us",
       "email": "Email",
       "office": "Office",
+      "officeValue": "Albuquerque Plaza, Office 806, 201 Third Street NW, Albuquerque, NM 87102, United States",
       "hours": "Hours",
       "toBeConfirmed": "To be confirmed",
       "bookTitle": "Prefer to talk it through?",
@@ -2461,7 +2462,7 @@
     },
     "legal": {
       "draftTitle": "Draft for legal review",
-      "draftBody": "This page is a working draft. It must be reviewed by a qualified lawyer and completed with the legal entity name, registered address and governing law before the website goes live.",
+      "draftBody": "This page is a working draft. It must be reviewed by a qualified lawyer and completed with the governing law before the website goes live.",
       "updated": "Last updated: to be confirmed",
       "contents": "Contents"
     },
@@ -2475,7 +2476,7 @@
           "id": "who",
           "title": "Who we are",
           "body": [
-            "Connect2Consult (“C2C”, “we”, “us”) provides business advisory services, the C2C AI platform and business solutions. The legal entity responsible for your data and its registered address are to be confirmed."
+            "Connect2Consult (“C2C”, “we”, “us”) provides business advisory services, the C2C AI platform and business solutions. The company responsible for your data is Connect2Consult LLC, Albuquerque Plaza, Office 806, 201 Third Street NW, Albuquerque, NM 87102, United States."
           ]
         },
         {
@@ -2530,7 +2531,7 @@
           "id": "contact",
           "title": "Contact",
           "body": [
-            "Questions about this policy can be sent to our privacy contact. The contact address is to be confirmed."
+            "Questions about this policy can be sent through the contact form on our website, or by post to Connect2Consult LLC at the address above."
           ]
         }
       ]
@@ -2545,7 +2546,7 @@
           "id": "about",
           "title": "About these terms",
           "body": [
-            "These terms apply to your use of the Connect2Consult website and the C2C AI platform. Separate written agreements apply to advisory and business-solutions engagements."
+            "These terms are between you and Connect2Consult LLC, Albuquerque Plaza, Office 806, 201 Third Street NW, Albuquerque, NM 87102, United States. They apply to your use of the Connect2Consult website and the C2C AI platform. Separate written agreements apply to advisory and business-solutions engagements."
           ]
         },
         {

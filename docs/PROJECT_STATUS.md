@@ -89,7 +89,7 @@ named here run in CI on every push (`apps/api/tests/`, `apps/web/e2e/`, `apps/we
 | 16 | Subscription plans are configured | 🟡 Built + tested; monthly credits not decided | Five plans with the published prices, changed on the staff page Plans (`test_plans_db.py`, `plans.spec.ts`). The founder still decides each plan's monthly AI credits. Payment is by hand until Stripe (SOFT_LAUNCH A9) |
 | 17 | Stripe test billing works | ⏳ Pending (outside credentials) | Needs a Stripe test account (backlog E0-7); Phase 8 |
 | 18 | Audit logs work | ✅ Tested | `test_audit_trail_written_and_append_only`, `test_db_trigger_separates_update_and_delete`, `test_staff_activity_log_shows_staff_events_only`; support access: "sees every look" in `support-access.spec.ts` |
-| 19 | Security tests pass | 🟡 5 of 8 Part 18 scenarios pass | TESTING.md "Part 18 critical tests": 1, 3, 4, 5, 7 pass; 2 partly (company finance records not built); 6 waits for billing; 8 waits for files. Security headers: `security-headers.test.ts` |
+| 19 | Security tests pass | 🟡 7 of 8 Part 18 scenarios pass | TESTING.md "Part 18 critical tests": 1 to 5, 7 and 8 pass; 6 waits for billing. Security headers: `security-headers.test.ts` |
 | 20 | Documentation is complete | ✅ Written | All Part 24 documents exist and were checked against the code. Added 2026-12-24: API_DOCUMENTATION.md, INTEGRATIONS.md, DEPLOYMENT.md, AI_AGENT_SPECIFICATIONS.md. They need updating as Phases 5–8 continue |
 
 **Summary:** 15 done, 2 in progress (9, 19), 3 pending (14, 16, 17: they need outside accounts
