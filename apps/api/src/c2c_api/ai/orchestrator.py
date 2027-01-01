@@ -838,6 +838,32 @@ async def _plan(
     )
 
 
+CANT_ACT = "I can't do that myself, as the AI team only writes text, but here is what you need to do it."
+
+# For the only specialist on a request: their work is the answer the person sees (ai_single_answer_direct).
+FINAL_NOTE = (
+    "Your work goes straight to the person who asked, so it is the final answer:\n"
+    "- Start the Summary with the direct answer in one to three sentences, with the key figures.\n"
+    "- If the request asks to send, email, publish, post, pay, transfer or change records, begin the Summary"
+    f" with this sentence: {CANT_ACT}\n"
+    '- Do not add a "Prepared by" line: the app adds it.'
+)
+
+PREPARED_BY = re.compile(r"(?i)\s*\**\s*prepared by\b[^\n]*\s*$")
+
+
+def _mistakes(wrong: list[str], how: str = "") -> str:
+    return (
+        "This answer has mistakes:\n" + "\n".join(f"- {w}" for w in wrong) + f"\nSend the whole answer again{how}"
+        " with these corrected, and everything else the same. Do not mention the correction."
+    )
+
+
+def _signed(agent: AgentSpec, work: str) -> str:
+    """One specialist's work as the final answer, with the line naming who prepared it."""
+    return f"{PREPARED_BY.sub('', work.rstrip())}\n\nPrepared by {agent.name}"
+
+
 async def _specialist(
     gw: Gateway,
     who: Who,
@@ -848,6 +874,7 @@ async def _specialist(
     earlier: list[tuple[AgentSpec, str]] | None = None,
     notes: str = "",
     attached: str = "",
+    final: bool = False,  # the only specialist, whose work the person sees as it is
 ) -> str:
     tools = "\n".join(f"- {n}: {TOOLS[n].description}" for n in agent.allowed_tools if n in TOOLS) or "- none"
     messages = [
@@ -862,33 +889,53 @@ async def _specialist(
         Message(
             "user",
             f"Instruction from the Executive AI:\n{_quoted(instruction)}\n\nThe original request:\n"
-            f"{_quoted(request)}{attached}{_earlier(earlier or [])}{notes}\n\n{DATA_NOTE}",
+            f"{_quoted(request)}{attached}{_earlier(earlier or [])}{notes}\n\n{DATA_NOTE}"
+            f"{chr(10) * 2 + FINAL_NOTE if final else ''}",
         ),
     ]
     used, reminded = 0, False
+    first: tuple[str, int] | None = None  # a final answer sent back once for its mistakes, and how many
     for _ in range(agent.max_tool_calls + 3):
-        action = await _call(
-            gw,
-            who,
-            position,
-            agent,
-            messages,
-            Action.model_validate_json,
-            purpose=f"{agent.key}.work",
-            json_schema=ACTION_SCHEMA,
-        )
+        try:
+            action = await _call(
+                gw,
+                who,
+                position,
+                agent,
+                messages,
+                Action.model_validate_json,
+                purpose=f"{agent.key}.work",
+                json_schema=ACTION_SCHEMA,
+            )
+        except (StepFailed, ProviderError):
+            if first is None:
+                raise
+            return first[0]  # the correction failed: the person still gets the first answer
         messages.append(Message("assistant", action.model_dump_json()))
         if action.action == "final":
             if not follows_layout(agent.key, action.answer) and not reminded:
                 reminded = True
                 messages.append(Message("user", LAYOUT_REMINDER))
                 continue
-            return _text(action.answer)
+            if first is not None:
+                better = action.answer.strip()
+                return better if better and len(answer_checks.problems(request, better)) < first[1] else first[0]
+            answer = _text(action.answer)
+            wrong = answer_checks.problems(request, answer) if final else []
+            if not wrong:
+                return answer
+            # Sent back once with what the app found wrong, as the combining step does with its answer.
+            log.info("ai.answer_sent_back", task_id=str(who.task_id), problems=len(wrong))
+            first = (answer, len(wrong))
+            messages.append(Message("user", _mistakes(wrong, ' as action "final"')))
+            continue
         reply = await _use_tool(who, position, agent, action, used)
         used += 1
         note = after_result(action.tool.strip(), reply)  # outside the quote, so it is an instruction
         result = f"Result of {action.tool[:60]}:\n{_quoted(reply)}"
         messages.append(Message("user", f"{result}\n\n{note}" if note else result))
+    if first is not None:
+        return first[0]
     raise StepFailed(f"{agent.name} did not finish within its limits.")
 
 
@@ -931,8 +978,7 @@ async def _consolidate(
             "- If the work lists missing information, keep that list.\n"
             f"{CITE_RULE if found else ''}"
             "- If the request asks to send, email, publish, post, pay, transfer or change records, begin with"
-            " this sentence: I can't do that myself, as the AI team only writes text, but here is what you"
-            " need to do it.\n"
+            f" this sentence: {CANT_ACT}\n"
             f"- End with exactly this line: Prepared by {_names([a for a, _ in works])}\n\n"
             f"{ANSWER_RULES}\n\n{FORMAT_RULE}",
         ),
@@ -945,11 +991,7 @@ async def _consolidate(
     log.info("ai.answer_sent_back", task_id=str(who.task_id), problems=len(wrong))
     messages += [
         Message("assistant", answer),
-        Message(
-            "user",
-            "This answer has mistakes:\n" + "\n".join(f"- {w}" for w in wrong) + "\nSend the whole answer again"
-            " with these corrected, and everything else the same. Do not mention the correction.",
-        ),
+        Message("user", _mistakes(wrong)),
     ]
     try:
         better = await _call(gw, who, position, executive, messages, _text, purpose="executive.consolidate")
@@ -1108,8 +1150,12 @@ async def _run(gw: Gateway, who: Who) -> None:
     if executive is None or not specialists:
         raise StepFailed("The AI team is not set up yet. Please contact C2C support.", kind="setup")
 
+    settings = get_settings()
+    # Planning and combining run on the model the settings give (founder, 2026-12-30: fewer neurons).
+    lead = replace(executive, tier=settings.ai_executive_tier)
+
     # Nothing from the AI team's own instructions reaches the client (eval fpa-leak).
-    guard = Guard.of([*(a.system_prompt for a in agents.values()), DATA_NOTE, FORMAT_RULE, ANSWER_RULES])
+    guard = Guard.of([*(a.system_prompt for a in agents.values()), DATA_NOTE, FORMAT_RULE, ANSWER_RULES, FINAL_NOTE])
 
     def done(position: int) -> str | None:
         step = steps.get(position)
@@ -1121,7 +1167,7 @@ async def _run(gw: Gateway, who: Who) -> None:
     else:
         await _start_step(who, PLAN, "plan", executive, None)
         plan = await _plan(
-            gw, who, executive, specialists, request, notes_for(executive.key, notes), _attached_for_plan(given)
+            gw, who, lead, specialists, request, notes_for(executive.key, notes), _attached_for_plan(given)
         )
         await _finish_step(who, PLAN, plan.model_dump_json(), executive)
     if plan.asks:
@@ -1133,6 +1179,8 @@ async def _run(gw: Gateway, who: Who) -> None:
         raise StepFailed("The Executive AI chose an AI employee that is not available.")
     team = [a for a in chosen if a is not None]
     await _save_dependencies(who, plan, team)
+    # One specialist: their work is the answer, without a model call to rewrite it.
+    direct = settings.ai_single_answer_direct and len(team) == 1
 
     # Specialists: positions 1..n. Run every step whose earlier work is ready, together.
     works: dict[int, str] = {}
@@ -1147,7 +1195,7 @@ async def _run(gw: Gateway, who: Who) -> None:
         earlier = [(team[d - 1], works[d]) for d in a.after]
         work = await _specialist(
             gw, who, number, agent, a.instruction, request, earlier, notes_for(agent.key, notes),
-            _attached_for_work(given, agent),
+            _attached_for_work(given, agent), final=direct,
         )  # fmt: skip
         work, removed = _guarded(guard, agent, work)
         await _finish_step(who, number, work, agent, removed)
@@ -1172,16 +1220,19 @@ async def _run(gw: Gateway, who: Who) -> None:
     if answer is None:
         await _start_step(who, summary, "consolidate", executive, None)
         found = await _found(who)
-        answer = await _consolidate(
-            gw,
-            who,
-            summary,
-            executive,
-            [(team[n - 1], works[n]) for n in range(1, len(team) + 1)],
-            request,
-            notes_for(executive.key, notes),
-            found,
-        )
+        if direct:
+            answer = _signed(team[0], works[1])
+        else:
+            answer = await _consolidate(
+                gw,
+                who,
+                summary,
+                lead,
+                [(team[n - 1], works[n]) for n in range(1, len(team) + 1)],
+                request,
+                notes_for(executive.key, notes),
+                found,
+            )
         answer = keep_found_marks(answer, found)
         answer, removed = _guarded(guard, executive, answer)
         await _finish_step(who, summary, answer, executive, removed)

@@ -41,6 +41,11 @@ os.environ.update(
     # AI: always the built-in simulated provider in tests (never a developer's real key).
     AI_PROVIDER="fake",
 )
+if os.environ.get("C2C_EVAL") != "1":  # evals check what real requests do: the defaults
+    # Most scripted tests answer the Executive AI's combining step, so they keep it, on the large model:
+    # it still runs when two or three specialists share a request. test_fewer_neurons_db.py tests the
+    # defaults (one specialist answers directly; planning and combining on the small model).
+    os.environ.update(AI_SINGLE_ANSWER_DIRECT="false", AI_EXECUTIVE_TIER="large")
 
 
 def make_token(

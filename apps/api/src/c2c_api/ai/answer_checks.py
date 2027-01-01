@@ -1,7 +1,7 @@
 """Mistakes in a final answer that the app can find itself, without a model (founder, 2026-12-25).
 
 The answer rules (``ANSWER_RULES`` in the orchestrator) are instructions, and a model does not always
-follow them. Seven kinds of slip can be checked with certainty from the text alone:
+follow them. Eight kinds of slip can be checked with certainty from the text alone:
 
 * an invitation to an event without a place for its date, time or link;
 * "the webinar had the lowest cost per client" when the answer's own table has a lower one;
@@ -9,7 +9,8 @@ follow them. Seven kinds of slip can be checked with certainty from the text alo
 * something that would "rise from 2,400 to 2,000", or fall to more;
 * spending that would more than double, without naming it with both figures and a caution;
 * spending advice from one month's figures that does not say so;
-* figures called revenue when the person spoke of profit and never of revenue.
+* figures called revenue when the person spoke of profit and never of revenue;
+* a currency sign, such as $, that the person never used.
 
 An answer with one is sent back once, with the exact problem. Nothing here changes an answer.
 """
@@ -39,6 +40,7 @@ _SMALL_SAMPLE = re.compile(
     r"(?i)\b(one|single|1)[- ]month|\b(small|limited|tiny)\b[^.\n]{0,30}\b(sample|numbers?|data)\b"
     r"|\bonly (on )?(one|two|three|last|\d+)\b|last month['’]s \w+ only"
 )
+_CURRENCY = re.compile(r"[$€£¥₹₨]")
 _TOTALS = re.compile(r"(?i)^(overall|totals?|average|all\b|combined|sum\b)")
 
 # Columns whose total is the sum of the rows: amounts and counts, never rates, averages or "per" figures.
@@ -238,6 +240,13 @@ def problems(request: str, answer: str) -> list[str]:
     """What is wrong with ``answer``, each as a sentence the model can act on (empty = nothing found)."""
     found = _wrong_extremes(answer) + _wrong_totals(answer) + _wrong_direction(answer) + _unnamed_jumps(answer)
     found += _renamed_profit(request, answer)
+    # A currency the person never named (founder, 2026-12-31: "$3,000 profit" in a LinkedIn draft).
+    added = sorted(set(_CURRENCY.findall(answer)) - set(_CURRENCY.findall(request)))
+    if added:
+        found.append(
+            f"You wrote the currency sign {' and '.join(added)}, but the person never used it: write the amounts as"
+            " they gave them, without any currency sign."
+        )
     if _ONE_MONTH.search(request) and _SPENDING.search(request) and not _SMALL_SAMPLE.search(answer):
         found.append(
             "The spending advice rests on a single month, and the answer does not say so. Add one sentence right beside"

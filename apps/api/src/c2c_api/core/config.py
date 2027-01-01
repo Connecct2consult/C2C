@@ -60,6 +60,16 @@ class Settings(BaseSettings):
     cloudflare_ai_token: SecretStr | None = None
     ai_model_large: str = "@cf/openai/gpt-oss-120b"
     ai_model_small: str = "@cf/openai/gpt-oss-20b"
+    # Neurons (founder, 2026-12-30: about 100-120 a request, not 300). gpt-oss writes hidden thinking
+    # before it answers, and Cloudflare charges for it: "low" cut it by more than half in a test, and
+    # it no longer uses up the answer's token limit. Sent to Cloudflare only.
+    ai_reasoning_effort: Literal["low", "medium", "high"] = "low"
+    # The Executive AI's planning and combining are short, structured steps: the small model does them
+    # for about half the neurons. "large" puts them back on the large model.
+    ai_executive_tier: Literal["large", "small"] = "small"
+    # When one specialist does the work, their answer goes to the person as it is, with the "Prepared by"
+    # line, instead of a third model call that rewrites it. Two or three specialists are still combined.
+    ai_single_answer_direct: bool = True
     # Our own stop at the provider's free allowance (Cloudflare: 10,000 neurons a day, reset 00:00
     # UTC). All of it is used before any backup (user, 2026-12-24); the free plan refuses calls past
     # it, never charges. 0 = no cap of our own.

@@ -220,6 +220,8 @@ def build_provider(settings: Settings) -> LLMProvider:
             # Cloudflare does not train on or keep prompts (D-09).
             allowed_for_client_data=True,
             timeout_seconds=settings.ai_timeout_seconds,
+            # Less hidden thinking, fewer neurons (founder, 2026-12-30).
+            extra_body={"reasoning_effort": settings.ai_reasoning_effort},
         )
     return FakeProvider()
 

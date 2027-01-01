@@ -172,6 +172,13 @@ def test_build_provider_from_settings() -> None:
     )
     assert isinstance(provider, OpenAICompatibleProvider)
     assert provider.allowed_for_client_data is True
+    assert provider._extra_body == {"reasoning_effort": "low"}  # less hidden thinking, fewer neurons
+    high = build_provider(
+        Settings(
+            ai_provider="cloudflare", cloudflare_account_id="abc", cloudflare_ai_token="t", ai_reasoning_effort="high"
+        )
+    )
+    assert isinstance(high, OpenAICompatibleProvider) and high._extra_body == {"reasoning_effort": "high"}
 
 
 # ---------- free backups for testing (D-09) ----------

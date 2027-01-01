@@ -187,6 +187,15 @@ def test_profit_is_not_called_revenue() -> None:
     assert problems(asked, "It would help to know your monthly revenue.") == []
 
 
+def test_a_currency_sign_the_person_never_used_is_found() -> None:
+    asked = "Each new client brings us 300 profit. Write a LinkedIn post."
+    [problem] = problems(asked, "Join us: we turned 10 clients into $3,000 profit.")
+    assert "currency sign $" in problem
+    assert problems(asked, "Join us: we turned 10 clients into 3,000 profit.") == []
+    assert problems("Ads cost $900. Which channel is best?", "Ads cost $900.") == []  # their own sign
+    assert problems("Rent is 800.", "Rent is £800 and €20.")[0].startswith("You wrote the currency sign £ and €")
+
+
 def _script(*finals: object):  # type: ignore[no-untyped-def]
     left = list(finals)
     seen: list[list] = []
