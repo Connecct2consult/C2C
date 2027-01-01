@@ -100,7 +100,7 @@ jobs:
 
       - name: Find the company files kept from the last run (encrypted)
         if: steps.setup.outputs.ready == 'true'
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: files-kept
           key: backup-files-${{ github.run_id }}-${{ github.run_attempt }}
@@ -126,7 +126,7 @@ jobs:
 
       - name: Keep the encrypted files for the next run
         if: steps.setup.outputs.ready == 'true' && hashFiles('files-kept/index.json') != ''
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: files-kept
           key: backup-files-${{ github.run_id }}-${{ github.run_attempt }}
