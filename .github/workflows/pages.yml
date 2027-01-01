@@ -36,7 +36,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - run: pnpm install --frozen-lockfile
       - name: Keep only the public website (the app needs a server)
         working-directory: apps/web
