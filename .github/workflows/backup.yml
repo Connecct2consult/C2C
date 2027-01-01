@@ -82,7 +82,7 @@ jobs:
             -e SOURCE_URL="$BACKUP_DATABASE_URL" -e OUT_DIR=/w/out "$PG_IMAGE" bash /w/scripts/backup/dump.sh
 
       - if: steps.setup.outputs.ready == 'true'
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v7
 
       - name: Build an empty database from our migrations
         if: steps.setup.outputs.ready == 'true'
